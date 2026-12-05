@@ -1,0 +1,49 @@
+problems/repeated-dna-sequences.js
+  s_4562c4d92b7de0::t_333b4e3a10ff10 92
+problems/find-k-closest-elements.js
+  s_4562c4d92b7de0::t_333b4e3a10ff10 79
+index.html
+  s_4562c4d92b7de0::t_2b6a6584b108a9 244-247,909
+problems/verifying-an-alien-dictionary.js
+  s_4562c4d92b7de0::t_333b4e3a10ff10 152
+learn.js
+  s_4562c4d92b7de0::t_c6a2e5beb57b9a 212,217
+  s_4562c4d92b7de0::t_2b6a6584b108a9 329-331
+problems/car-pooling.js
+  s_4562c4d92b7de0::t_333b4e3a10ff10 114
+build.js
+  s_4562c4d92b7de0::t_99af7b728366a2 14
+topics.js
+  s_4562c4d92b7de0::t_5e8eeab68003d8 93,723,735-736,749-752,1391,2934-2935,2938,2954-2955,3676
+  s_4562c4d92b7de0::t_333b4e3a10ff10 30-31,34-40,61-62,81-86,257,261-262,282-285,295,427-428,455-456,459-465,473,481-486,632-633,638,642-643,647-655,658-666,670-671,674-675,700,706-713,719-721,724-728,731-732,890,896,900-901,914-921,952,959-962,1065-1066,1099,1104-1110,1113,1136,1151-1152,1154,1157-1163,1169-1174,1189-1194,1292-1293,1321-1322,1336-1337,1355-1356,1359,1361,1366,1368,1383-1384,1392,1514,1525,1529,1536,1543-1550,1553,1559,1572-1578,1588,1592,1595-1598,1606-1609,1761,1772,1791,1795-1801,1803,1842-1845,1997-1998,2005-2013,2031,2034-2039,2189,2214,2381-2382,2405-2406,2528,2553-2559,2577-2580,2679-2682,2721-2729,2731-2732,2739-2744,2881-2882,2884,2889,2893-2899,2902,2921-2927,2941-2944,2952-2953,3091,3093-3095,3124,3315,3335,3338,3499-3500,3502-3503,3514-3515,3633-3634,3639,3642-3648,3680,3683-3685
+patterns.js
+  s_4562c4d92b7de0::t_333b4e3a10ff10 1-2046
+problems/count-of-smaller-numbers-after-self.js
+  s_4562c4d92b7de0::t_333b4e3a10ff10 153
+problems/design-circular-queue.js
+  s_4562c4d92b7de0::t_333b4e3a10ff10 134
+problems/extra-characters-in-a-string.js
+  s_4562c4d92b7de0::t_333b4e3a10ff10 117
+hints.js
+  s_4562c4d92b7de0::t_333b4e3a10ff10 2
+problems/shortest-subarray-with-sum-at-least-k.js
+  s_4562c4d92b7de0::t_333b4e3a10ff10 132
+problems/divide-two-integers.js
+  s_4562c4d92b7de0::t_333b4e3a10ff10 132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.3",
+  "base_commit_sha": "a790e37902f53fc6467cbfaa122db8a6b70b2327",
+  "prompts": {},
+  "sessions": {
+    "s_4562c4d92b7de0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "553a9c9b-eedb-4c32-b1f9-070993b8e7b2",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "ganapathyg981 <40750061+ganapathyg981@users.noreply.github.com>"
+    }
+  }
+}
