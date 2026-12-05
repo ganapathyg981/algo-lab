@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Algo Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Design system. Layout idea: one calm column per screen. A slim top bar, then a single job per view:
+   pick a topic, study a topic through tabs, or work one problem in two steps (the idea, then the run).
+   The brand colour (cyan in light mode, blue in dark mode) also marks "working on it now" in every picture; sun yellow is for streaks and the next action.
+   Role colours in the pictures never change: blue = current, amber = comparing, green = accepted,
+   red = rejected, purple = remembered, grey = finished, faded = ruled out. */
+:root {
+  --bg: #eff6f8; --surface: #ffffff; --sunk: #e0edf1; --ink: #0d2530; --muted: #4d6772; --line: #d2e3e9;
+  --cur: #0a7ea8; --read: #b0720e; --match: #0f9468; --path: #8440d4; --bad: #d4352b;
+  --sun: #ffa62b; --on-sun: #3a2000; --on-cur: #ffffff;
+  --s1: #0a7ea8; --s2: #6a5ae0; --s3: #e8672a; --s4: #cf3f8a;
+  --shadow: 0 1px 2px rgba(22, 28, 70, 0.06), 0 6px 18px -12px rgba(22, 28, 70, 0.25);
+  --r: 14px;
+  --font-display: "Bricolage Grotesque", "Figtree", system-ui, sans-serif;
+  --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0e1120; --surface: #181c30; --sunk: #11152a; --ink: #e9ecf9; --muted: #969dba; --line: #2a3052;
+    --cur: #8098ff; --read: #f0be5a; --match: #45d6a5; --path: #c9a0ff; --bad: #ff8073;
+    --sun: #ffd35c; --on-sun: #2e2300; --on-cur: #0e1120;
+    --s1: #8098ff; --s2: #3fd0cf; --s3: #ff9a62; --s4: #f27bb4;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 20px -14px rgba(0, 0, 0, 0.7);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1120; --surface: #181c30; --sunk: #11152a; --ink: #e9ecf9; --muted: #969dba; --line: #2a3052;
+  --cur: #8098ff; --read: #f0be5a; --match: #45d6a5; --path: #c9a0ff; --bad: #ff8073;
+  --sun: #ffd35c; --on-sun: #2e2300; --on-cur: #0e1120;
+  --s1: #8098ff; --s2: #3fd0cf; --s3: #ff9a62; --s4: #f27bb4;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 20px -14px rgba(0, 0, 0, 0.7);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--font-body); padding: 0 20px 48px; }
+.app { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+main { min-width: 0; }
+h1 { font: 600 30px/1.15 var(--font-display); letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+h2 { font: 600 19px/1.25 var(--font-display); letter-spacing: -0.01em; margin: 0; }
+h3 { font: 600 13px/1.3 var(--font-body); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); margin: 0; }
+p { margin: 0; }
+a { color: var(--cur); }
+code, .mono { font-family: var(--font-mono); font-size: 0.9em; }
+* { font-variant-ligatures: none !important; }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--cur) 55%, transparent); outline-offset: 2px; }
+.grow { flex: 1; }
+.eyebrow, .gk { font: 600 12.5px/1.3 var(--font-body); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+
+/* controls */
+button, select { font: 500 15px var(--font-body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer; }
+button:hover, select:hover { border-color: var(--muted); }
+button:disabled { opacity: 0.4; cursor: default; }
+.btn { display: inline-flex; align-items: center; gap: 6px; font: 500 15px var(--font-body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 16px; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.btn:hover { border-color: var(--cur); }
+.btn.primary, .btn.hot { background: var(--cur); border-color: var(--cur); color: var(--on-cur); font-weight: 600; box-shadow: 0 2px 0 color-mix(in srgb, var(--cur) 65%, #000); }
+.btn.primary:hover, .btn.hot:hover { filter: brightness(1.07); }
+.btn.big { font-size: 16px; padding: 12px 20px; }
+.btn.isdone { color: var(--match); border-color: color-mix(in srgb, var(--match) 50%, var(--line)); background: color-mix(in srgb, var(--match) 9%, var(--surface)); }
+button.link { font: inherit; background: none; border: 0; padding: 0; color: var(--cur); cursor: pointer; text-align: left; }
+button.link:hover { text-decoration: underline; }
+input[type="text"], input[type="search"], input[type="password"] { font: 400 16px var(--font-body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 13px; }
+input:focus { outline: 3px solid color-mix(in srgb, var(--cur) 35%, transparent); border-color: var(--cur); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 20px; min-width: 0; box-shadow: var(--shadow); }
+.pbar { display: block; height: 8px; border-radius: 4px; background: var(--sunk); overflow: hidden; }
+.pbar i { display: block; height: 100%; background: var(--tone, var(--match)); border-radius: 4px; transition: width .3s; }
+.df { font: 600 12.5px var(--font-body); border-radius: 999px; padding: 3px 11px; white-space: nowrap; background: color-mix(in srgb, currentColor 13%, transparent); }
+.dd { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin-right: 8px; }
+.df-E { color: var(--match); } .df-M { color: var(--read); } .df-H { color: var(--bad); }
+.cx { font: 400 13px var(--font-mono); color: var(--muted); background: var(--sunk); border-radius: 999px; padding: 3px 11px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--line); }
+.tab { border: 0; background: none; border-radius: 10px 10px 0 0; padding: 10px 16px; font: 500 15.5px var(--font-body); color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--cur); font-weight: 600; }
+.tab .tn { font: 500 12.5px var(--font-body); color: var(--muted); background: var(--sunk); border-radius: 999px; padding: 1px 8px; margin-left: 6px; }
+
+/* top bar */
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; align-items: center; gap: 10px; font: 700 21px var(--font-display); letter-spacing: -0.02em; color: var(--ink); text-decoration: none; }
+.logo { display: inline-flex; align-items: flex-end; gap: 3px; height: 22px; }
+.logo i { width: 6px; border-radius: 2px; background: var(--cur); }
+.logo i:nth-child(1) { height: 9px; background: var(--s2); } .logo i:nth-child(2) { height: 22px; } .logo i:nth-child(3) { height: 15px; background: var(--sun); }
+.top #q { flex: 1 1 240px; max-width: 420px; }
+.streak { font: 600 14px var(--font-body); background: var(--sun); color: var(--on-sun); border-radius: 999px; padding: 5px 13px; white-space: nowrap; }
+.who { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--cur); color: var(--on-cur); display: grid; place-items: center; font: 600 15px var(--font-display); text-transform: uppercase; }
+.foot { color: var(--muted); font-size: 14px; text-align: center; }
+
+/* drawer with every problem */
+.scrim { position: fixed; inset: 0; background: rgba(10, 14, 35, 0.45); z-index: 20; }
+.drawer { position: fixed; top: 0; left: 0; bottom: 0; width: min(360px, 92vw); background: var(--surface); border-right: 1px solid var(--line); z-index: 21; padding: 18px 18px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow); }
+.dhead { display: flex; align-items: center; justify-content: space-between; }
+.mgrp { border-bottom: 1px solid var(--line); padding: 2px 0; }
+.mcat { font: 500 16px var(--font-body); padding: 9px 2px; cursor: pointer; }
+.mcat .mn { color: var(--muted); font-size: 13.5px; margin-left: 6px; }
+.mlink { display: block; color: var(--ink); text-decoration: none; font-size: 15px; padding: 6px 10px; border-radius: 8px; }
+.mlink:hover { background: color-mix(in srgb, var(--cur) 8%, transparent); }
+.mlink.on { background: color-mix(in srgb, var(--cur) 14%, transparent); font-weight: 500; }
+.mtopic { color: var(--cur); font-size: 14px; }
+.mlink.st-done { color: var(--muted); }
+.mlink.st-done::after { content: " ✓"; color: var(--match); }
+.mlink.st-seen::after { content: " ●"; color: var(--cur); font-size: 9px; vertical-align: 2px; }
+
+/* status mark and problem rows */
+.mk { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: 12px; color: #fff; }
+.mk-seen { border-color: var(--cur); background: conic-gradient(var(--cur) 50%, transparent 0); }
+.mk-done { border-color: var(--match); background: var(--match); }
+.mk-done::before { content: "✓"; line-height: 1; }
+.rows { display: flex; flex-direction: column; }
+.prow { display: flex; align-items: center; gap: 14px; padding: 13px 4px; color: var(--ink); text-decoration: none; border-top: 1px solid var(--line); }
+.prow:hover .pt { color: var(--cur); }
+.panel > .rows > .prow:first-child { border-top: 0; }
+.pmain { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.prow .pt { font-size: 16.5px; font-weight: 500; }
+.prow .ps { color: var(--muted); font-size: 14.5px; }
+.prow .pc, .prow .nc { flex: none; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.prow .nc { background: var(--sunk); border-radius: 999px; padding: 2px 9px; font-size: 12px; }
+.prow .df { flex: none; min-width: 74px; text-align: center; }
+
+/* home */
+#home { display: flex; flex-direction: column; gap: 28px; }
+.hero { display: flex; flex-wrap: wrap; gap: 20px 40px; align-items: center; justify-content: space-between; }
+.hello { display: flex; flex-direction: column; gap: 8px; flex: 1 1 360px; }
+.hello p { color: var(--muted); font-size: 17px; max-width: 52ch; }
+.score { display: flex; align-items: center; gap: 22px; }
+.ring { flex: none; }
+.ring .rt { fill: none; stroke: var(--sunk); stroke-width: 10; }
+.ring .rv { fill: none; stroke: var(--match); stroke-width: 10; stroke-linecap: round; }
+.ring .rn { font: 700 26px var(--font-display); fill: var(--ink); text-anchor: middle; }
+.ring .rl { font: 500 11px var(--font-body); fill: var(--muted); text-anchor: middle; }
+.bydiff { display: grid; grid-template-columns: auto 110px auto; gap: 8px 12px; align-items: center; font-size: 14.5px; }
+.bydiff .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+.gorow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+.gorow:empty { display: none; }
+.gocard { display: flex; align-items: center; gap: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 20px; color: var(--ink); text-decoration: none; box-shadow: var(--shadow); }
+.gocard:hover { border-color: var(--cur); }
+.gocard .gm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.gocard .gt { font: 600 20px/1.25 var(--font-display); }
+.gocard .gs { font-size: 14.5px; color: var(--muted); }
+.gocard.main { background: var(--cur); border-color: var(--cur); color: var(--on-cur); }
+.gocard.main .gk, .gocard.main .gs { color: color-mix(in srgb, var(--on-cur) 82%, transparent); }
+.gocard .arrow { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--sunk); font-size: 18px; }
+.gocard.main .arrow { background: var(--sun); color: var(--on-sun); }
+.level { display: flex; flex-direction: column; gap: 14px; }
+.lhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.lhead .lno { font: 600 12.5px var(--font-body); letter-spacing: 0.07em; text-transform: uppercase; color: var(--on-cur); background: var(--tone); border-radius: 999px; padding: 3px 11px; }
+.lhead .lnote { color: var(--muted); flex: 1 1 260px; }
+.lhead .lc { color: var(--muted); font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 16px; }
+.tcard { display: flex; flex-direction: column; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--tone); border-radius: var(--r); padding: 16px 18px 18px; color: var(--ink); text-decoration: none; box-shadow: var(--shadow); }
+.tcard:hover { border-color: var(--tone); transform: translateY(-1px); }
+.tcard .th { display: flex; align-items: baseline; gap: 10px; }
+.tcard .tno { font: 600 14px var(--font-mono); color: var(--tone); }
+.tcard .tn { font: 600 19px/1.25 var(--font-display); flex: 1; }
+.tcard .tcnt { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tcard .tsub { font-size: 14.5px; color: var(--muted); }
+.tcard.full .tsub { color: var(--match); }
+.pathtop { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+
+/* search results */
+.rhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.fset { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fchip { font: 500 14.5px var(--font-body); color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.fchip:hover { color: var(--ink); }
+.fchip.on { color: var(--on-cur); border-color: var(--cur); background: var(--cur); }
+.fsep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
+.fhead { font-size: 14.5px; color: var(--muted); }
+.none { color: var(--muted); }
+
+/* topic page */
+.crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 15px; color: var(--muted); }
+.crumb a { color: var(--cur); text-decoration: none; }
+.crumb a:hover { text-decoration: underline; }
+.crumb .sep { opacity: .5; }
+.crumb .pos { background: var(--sunk); border-radius: 999px; padding: 2px 10px; font-size: 13.5px; }
+.thead { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
+.thead .tinfo { flex: 1 1 380px; display: flex; flex-direction: column; gap: 8px; }
+.thead .tblurb { font-size: 17px; color: var(--muted); max-width: 62ch; }
+.tprog { display: flex; align-items: center; gap: 12px; font-size: 14.5px; color: var(--muted); }
+.tprog .pbar { width: 200px; }
+.tbody { display: flex; flex-direction: column; gap: 16px; }
+.grp { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
+.grp > summary { list-style: none; display: grid; grid-template-columns: auto 1fr auto; gap: 2px 14px; align-items: center; padding: 16px 20px; cursor: pointer; }
+.grp > summary::-webkit-details-marker { display: none; }
+.grp .gno { grid-row: span 2; width: 34px; height: 34px; border-radius: 10px; background: color-mix(in srgb, var(--tone) 14%, transparent); color: var(--tone); display: grid; place-items: center; font: 600 15px var(--font-mono); }
+.grp .gn { font: 600 18px/1.25 var(--font-display); }
+.grp .gc { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.grp .gc::after { content: " ▾"; }
+.grp[open] .gc::after { content: " ▴"; }
+.grp .gnote { grid-column: 2 / -1; color: var(--muted); font-size: 15px; }
+.grp .rows { padding: 0 20px 8px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+.card { display: flex; flex-direction: column; gap: 10px; }
+.card ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.ana { font-size: 18px; max-width: 60ch; }
+.choose { display: flex; flex-direction: column; }
+.choose .crow { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; padding: 11px 0; border-top: 1px solid var(--line); align-items: baseline; }
+.choose .crow:first-child { border-top: 0; }
+.choose button::before { content: "→ "; color: var(--muted); }
+.tplh { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.tplu { color: var(--muted); }
+.tplc { font: 400 13.5px/1.7 var(--font-mono); margin: 0; padding: 14px 16px; background: var(--sunk); border-radius: 10px; overflow-x: auto; }
+.tplc .kw, .ln .kw { color: var(--cur); } .tplc .cm, .ln .cm { color: var(--muted); font-style: italic; }
+.slips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.slips li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 18px; padding: 11px 0; border-top: 1px solid var(--line); }
+.slips li:first-child { border-top: 0; }
+.slips .bad { color: var(--bad); font-weight: 500; }
+.rel { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; }
+.rel span { color: var(--muted); }
+.tnav { display: flex; justify-content: space-between; }
+.tnav a { text-decoration: none; }
+
+/* problem page */
+.wrap { display: flex; flex-direction: column; gap: 18px; }
+.ptitle { display: flex; flex-direction: column; gap: 8px; }
+.ptitle .l1 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+#sub { color: var(--muted); font-size: 17px; }
+.idea { display: flex; flex-direction: column; gap: 16px; }
+.goal { display: flex; flex-direction: column; gap: 12px; }
+.goal > div { display: flex; flex-direction: column; gap: 3px; }
+#goal { font-size: 19px; line-height: 1.45; max-width: 70ch; }
+#thisrun { font-family: var(--font-mono); font-size: 14.5px; overflow-wrap: anywhere; background: var(--sunk); border-radius: 10px; padding: 10px 14px; }
+#thisrun .res { color: var(--match); }
+.ideabody { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px 32px; padding-top: 16px; border-top: 1px solid var(--line); }
+.ideabody > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+#idea { max-width: 66ch; font-size: 16.5px; }
+.rec { font-family: var(--font-mono); font-size: 13.5px; line-height: 1.8; white-space: pre; overflow-x: auto; }
+.rec .k { color: var(--muted); }
+.trying #sub, .trying .ideabody, .trying #runpane, .trying #ltabs { display: none !important; }
+.tab-idea #runpane { display: none; }
+.tab-run .idea, .tab-run #try, .tab-run #sub { display: none; }
+.try { display: flex; flex-direction: column; gap: 14px; }
+.tryhead { display: flex; flex-direction: column; gap: 4px; }
+.tryhead span { color: var(--muted); }
+.hints { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.hints li { display: flex; flex-direction: column; gap: 2px; border-left: 4px solid var(--sun); padding: 4px 0 4px 14px; }
+.trybtns { display: flex; flex-wrap: wrap; gap: 10px; }
+.try summary { cursor: pointer; font-weight: 500; }
+.try details[open] summary { margin-bottom: 12px; }
+#runpane { display: flex; flex-direction: column; gap: 14px; }
+.infold { padding: 12px 20px; }
+.infold > summary { cursor: pointer; font-weight: 500; color: var(--muted); }
+.infold[open] > summary { margin-bottom: 12px; color: var(--ink); }
+.inputs { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: 14px; color: var(--muted); }
+.field input[type="text"] { font: 400 15px var(--font-mono); letter-spacing: 0.06em; background: var(--sunk); width: 180px; }
+input.i-ints, input.i-words { width: 300px !important; max-width: 100%; }
+input.i-int { width: 96px !important; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.presets span { font-size: 14px; color: var(--muted); }
+.err { flex-basis: 100%; color: var(--bad); font-size: 14.5px; }
+.err:empty { display: none; }
+.chip { font: 400 13.5px var(--font-mono); padding: 6px 11px; border-radius: 999px; }
+.chip.on { border-color: var(--cur); background: color-mix(in srgb, var(--cur) 10%, var(--surface)); }
+.dock { position: sticky; top: 8px; z-index: 2; display: flex; flex-direction: column; gap: 10px; }
+.transport { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; }
+.transport .trow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.transport .trow2:not(:has(.phase)):has(#skipbox[hidden]) { display: none; }
+.transport .btns { display: flex; gap: 6px; }
+.transport .btns button { min-width: 42px; padding: 8px 10px; }
+#play { min-width: 88px; background: var(--cur); border-color: var(--cur); color: var(--on-cur); font-weight: 600; }
+#scrub { flex: 1 1 200px; accent-color: var(--cur); min-width: 120px; }
+#count { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 104px; text-align: right; }
+.phases { display: flex; flex-wrap: wrap; gap: 6px; }
+.phase { font-size: 14px; padding: 5px 12px; color: var(--muted); border-radius: 999px; }
+.phase.on { color: var(--cur); border-color: var(--cur); background: color-mix(in srgb, var(--cur) 9%, var(--surface)); }
+.skip { display: flex; align-items: center; gap: 7px; font-size: 14.5px; color: var(--muted); cursor: pointer; }
+.skip input { accent-color: var(--cur); margin: 0; width: 16px; height: 16px; }
+#speed { font-size: 14.5px; padding: 6px 10px; }
+.say { min-height: 112px; padding: 14px 20px; display: flex; flex-wrap: wrap; gap: 12px 24px; border-left: 5px solid var(--cur); }
+.saytext { flex: 1 1 420px; min-width: 0; font-size: 17px; display: flex; flex-direction: column; gap: 6px; }
+.say p { margin: 0; max-width: 74ch; }
+.say .calc { font-family: var(--font-mono); font-size: 14.5px; color: var(--ink); overflow-x: auto; background: var(--sunk); border-radius: 8px; padding: 6px 12px; }
+.say b { font-weight: 600; }
+.say .eq { color: var(--match); font-weight: 500; } .say .rd { color: var(--read); } .say .no { color: var(--bad); font-weight: 500; }
+.say .skipnote { font-size: 14.5px; color: var(--muted); padding: 8px 14px; border-left: 3px solid var(--path); background: color-mix(in srgb, var(--path) 7%, transparent); border-radius: 0 8px 8px 0; max-width: 74ch; display: flex; flex-direction: column; gap: 2px; }
+.say .skipnote ul { margin: 2px 0; padding-left: 20px; color: var(--ink); }
+.say .skipnote .x { color: var(--muted); }
+.say .skipnote .how { font-size: 13.5px; }
+.answer { flex: 0 1 330px; display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 8px 12px; padding-left: 20px; border-left: 1px solid var(--line); }
+.answer .lbl { font-size: 14px; color: var(--muted); }
+.answer .atext { font-family: var(--font-mono); color: var(--match); font-size: 16px; }
+.slots { display: flex; flex-wrap: wrap; gap: 4px; }
+.slot { min-width: 30px; height: 32px; padding: 0 6px; display: grid; place-items: center; font-family: var(--font-mono); border: 1px dashed var(--line); border-radius: 6px; }
+.slot.full { border: 1px solid var(--path); color: var(--path); background: color-mix(in srgb, var(--path) 10%, transparent); }
+.strs { font-family: var(--font-mono); letter-spacing: 0.14em; line-height: 1.6; }
+.strs u { text-decoration: none; color: var(--path); border-bottom: 2px solid var(--path); }
+.bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.code { overflow-x: auto; margin: 12px -20px -6px; }
+.code ol { list-style: none; margin: 0; padding: 0; counter-reset: ln; min-width: max-content; }
+.ln { counter-increment: ln; font: 400 13.5px/1.8 var(--font-mono); white-space: pre; padding: 0 20px 0 0; border-left: 4px solid transparent; }
+.ln::before { content: counter(ln); display: inline-block; width: 38px; padding-right: 14px; text-align: right; color: var(--muted); opacity: 0.6; }
+.ln.on { background: color-mix(in srgb, var(--cur) 13%, transparent); border-left-color: var(--cur); }
+.keys { color: var(--muted); font-size: 14px; }
+kbd { font: 400 12.5px var(--font-mono); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; background: var(--surface); }
+
+/* sign in */
+body.gated .app { display: none; }
+.gate { min-height: 86vh; display: flex; align-items: center; justify-content: center; padding: 24px 0; }
+.gatebox { width: min(420px, 100%); background: var(--surface); border: 1px solid var(--line); border-top: 5px solid var(--cur); border-radius: var(--r); padding: 28px 30px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow); }
+.gatebox label { font: 600 12.5px var(--font-body); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); margin-top: 10px; }
+.gatebox .glead { color: var(--muted); font-size: 16.5px; }
+.gatebox .ghint { color: var(--muted); font-size: 14.5px; background: var(--sunk); border-radius: 10px; padding: 9px 13px; margin-top: 6px; }
+.gatebox code { color: var(--ink); font-weight: 500; }
+.gatebox input { width: 100%; }
+.gatebox .btn { margin-top: 10px; justify-content: center; }
+.gknown { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); margin-top: 10px; }
+.gknown:empty { display: none; }
+
+/* stage and views */
+#stage { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+.view { min-width: 0; }
+.vl { font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+.scroll { overflow-x: auto; }
+.none { color: var(--muted); font-size: 14px; min-height: 44px; display: grid; align-items: center; }
+
+.arr { display: flex; align-items: flex-start; overflow-x: auto; padding-bottom: 2px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.slotc { padding: 3px 2px; border-top: 2px solid transparent; border-bottom: 2px solid transparent; }
+.slotc.win { background: color-mix(in srgb, var(--cur) 11%, transparent); border-color: color-mix(in srgb, var(--cur) 55%, transparent); }
+.col { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 36px; }
+.cell { min-width: 36px; height: 36px; padding: 0 5px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); font-size: 14px; white-space: nowrap; transition: background-color .15s, border-color .15s; }
+.arr.has-ptr:not(.k-stack):not(.k-bars) .col { min-height: 80px; }  /* room for two pointer rows, so steps do not shift */
+.arr.k-linked.has-ptr .col { min-height: 68px; }
+.cell.ghost { border-style: dashed; color: var(--muted); font-size: 11px; }
+.ix { font-size: 9.5px; color: var(--muted); line-height: 1.3; }
+.ptr { font-size: 11px; color: var(--cur); line-height: 1.25; white-space: nowrap; }
+.ptr::before { content: "▲ "; font-size: 7px; vertical-align: 1px; }
+.ptr.tag { color: var(--muted); }
+.ptr.tag::before { content: ""; }
+.lnk { height: 42px; display: grid; place-items: center; color: var(--muted); padding: 0 1px; }
+.arr.k-bars { align-items: flex-start; }
+.barbox { height: 80px; display: flex; align-items: flex-end; }
+.arr.k-bars.has-ptr .col { min-height: 142px; }
+.arr.k-bars .col { min-width: 30px; }
+.bar { width: 24px; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--muted) 35%, var(--surface)); border: 1px solid var(--muted); transition: height .15s, background-color .15s; }
+.bv { font-size: 12px; }
+.arr.k-stack { flex-direction: column-reverse; align-items: flex-start; }
+.arr.k-stack .col { flex-direction: row; gap: 8px; }
+.arr.k-stack .ptr::before { content: "◀ "; }
+.arr.k-stack .ptr.tag::before { content: ""; }
+
+table { border-collapse: separate; border-spacing: 3px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+th, td { width: 36px; height: 36px; min-width: 36px; text-align: center; padding: 0; font-weight: 400; }
+th { color: var(--muted); font-size: 14px; position: relative; border-radius: 5px; }
+th small { position: absolute; right: 3px; bottom: 0; font-size: 9px; opacity: 0.7; }
+th.cmp { color: var(--ink); background: color-mix(in srgb, var(--read) 20%, transparent); }
+th.cmp.eq { color: var(--match); background: color-mix(in srgb, var(--match) 18%, transparent); }
+td { position: relative; border: 1px solid var(--line); border-radius: 5px; font-size: 14px; background: var(--surface); transition: background-color .15s, border-color .15s; }
+td.empty { border-style: dashed; }
+td.base { color: var(--muted); background: var(--bg); }
+td .ar { position: absolute; left: 3px; top: 0; font-size: 9px; color: var(--muted); }
+td.read { border-color: var(--read); background: color-mix(in srgb, var(--read) 18%, var(--surface)); }
+td.path { border-color: var(--path); background: color-mix(in srgb, var(--path) 12%, var(--surface)); }
+td.path.take { background: color-mix(in srgb, var(--path) 30%, var(--surface)); }
+td.cur { border-color: var(--cur); background: var(--cur); color: var(--surface); }
+td.cur .ar { color: inherit; }
+td.cur.path { border-color: var(--path); background: var(--path); }
+
+/* tones, shared by cells, bars, grid cells and legend swatches */
+.t-cur { border-color: var(--cur); background: var(--cur); color: var(--surface); }
+.t-read { border-color: var(--read); background: color-mix(in srgb, var(--read) 20%, var(--surface)); }
+.t-match { border-color: var(--match); background: color-mix(in srgb, var(--match) 20%, var(--surface)); }
+.t-path { border-color: var(--path); background: color-mix(in srgb, var(--path) 20%, var(--surface)); }
+.t-bad { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 22%, var(--surface)); }
+.t-done { border-color: var(--muted); background: color-mix(in srgb, var(--muted) 22%, var(--surface)); }
+.t-dim { opacity: 0.38; }
+
+svg { display: block; font-family: var(--font-mono); }
+svg .e { stroke: var(--muted); stroke-width: 1.2; opacity: 0.55; }
+svg .ah { fill: var(--muted); opacity: 0.7; }
+svg .e.t-cur { stroke: var(--cur); stroke-width: 2.5; opacity: 1; } svg .ah.t-cur { fill: var(--cur); opacity: 1; }
+svg .e.t-read { stroke: var(--read); stroke-width: 2.5; opacity: 1; } svg .ah.t-read { fill: var(--read); opacity: 1; }
+svg .e.t-match { stroke: var(--match); stroke-width: 2.5; opacity: 1; } svg .ah.t-match { fill: var(--match); opacity: 1; }
+svg .e.t-path { stroke: var(--path); stroke-width: 2.5; opacity: 1; } svg .ah.t-path { fill: var(--path); opacity: 1; }
+svg .e.t-bad { stroke: var(--bad); stroke-width: 2.5; opacity: 1; } svg .ah.t-bad { fill: var(--bad); opacity: 1; }
+svg .e.t-dim, svg .ah.t-dim { opacity: 0.18; }
+svg .n circle { fill: var(--surface); stroke: var(--muted); stroke-width: 1.2; transition: fill .15s; }
+svg .n text { fill: var(--ink); font-size: 13px; text-anchor: middle; dominant-baseline: central; }
+svg .n.t-cur { opacity: 1; } svg .n.t-cur circle { fill: var(--cur); stroke: var(--cur); } svg .n.t-cur text { fill: var(--surface); }
+svg .n.t-read circle { stroke: var(--read); stroke-width: 2; fill: color-mix(in srgb, var(--read) 20%, var(--surface)); }
+svg .n.t-match circle { stroke: var(--match); stroke-width: 2; fill: color-mix(in srgb, var(--match) 20%, var(--surface)); }
+svg .n.t-path circle { stroke: var(--path); stroke-width: 2; fill: color-mix(in srgb, var(--path) 20%, var(--surface)); }
+svg .n.t-bad circle { stroke: var(--bad); stroke-width: 2; fill: color-mix(in srgb, var(--bad) 22%, var(--surface)); }
+svg .n.t-done circle { fill: color-mix(in srgb, var(--muted) 26%, var(--surface)); }
+svg .n.t-cur, svg .n.t-read, svg .n.t-match, svg .n.t-path, svg .n.t-done { background: none; }
+svg .note { fill: var(--muted); font-size: 10.5px; text-anchor: middle; stroke: var(--surface); stroke-width: 4px; paint-order: stroke; }
+svg .w { fill: var(--ink); font-size: 11px; text-anchor: middle; dominant-baseline: central; stroke: var(--surface); stroke-width: 4px; paint-order: stroke; }
+
+.vars { display: flex; flex-wrap: wrap; gap: 8px; font-family: var(--font-mono); font-size: 14px; }
+.var { border: 1px solid var(--line); border-radius: 5px; padding: 2px 8px; color: var(--muted); }
+.var b { font-weight: 500; color: var(--ink); }
+.var.hot { border-color: var(--cur); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 14px; font-size: 14px; color: var(--muted); }
+.legend:empty { display: none; }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; border: 1px solid var(--line); margin-right: 5px; vertical-align: -1px; }
+.legend i.t-done { background: color-mix(in srgb, var(--muted) 40%, var(--surface)); border-color: var(--muted); }
+.legend i.t-bad { background: var(--bad); border-color: var(--bad); }
+.legend i.t-cur { background: var(--cur); border-color: var(--cur); } .legend i.t-read { background: var(--read); border-color: var(--read); }
+.legend i.t-match { background: var(--match); border-color: var(--match); } .legend i.t-path { background: var(--path); border-color: var(--path); }
+
+
+@media (max-width: 860px) {
+  body { padding: 0 16px 40px; }
+  h1 { font-size: 25px; }
+  .bench { grid-template-columns: minmax(0, 1fr); }
+  .dock { position: static; }
+  .answer { flex-basis: 100%; padding: 12px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+  .top { gap: 10px; }
+  .top #browse { order: 5; }
+  .top #q { order: 6; flex: 1 1 80px; max-width: none; min-width: 0; }
+  .top #theme { order: 7; }
+  .who .wn { display: none; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; }
+  .tab { white-space: nowrap; flex: none; }
+  .choose .crow, .slips li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .score { flex-wrap: wrap; }
+  .prow .nc { display: none; }
+  .bydiff { grid-template-columns: auto minmax(60px, 110px) auto; }
+  .crumb .grow { flex-basis: 100%; height: 0; }
+}
+@media (prefers-reduced-motion: reduce) { td, .cell, .bar, svg .n circle, .pbar i, .tcard { transition: none; } .tcard:hover { transform: none; } }
+</style>
+</head>
+<body>
+<div id="gate" class="gate" hidden>
+  <form id="gform" class="gatebox" autocomplete="off">
+    <div class="brand"><span class="logo"><i></i><i></i><i></i></span>Algo Lab</div>
+    <p class="glead">Learn data structures and algorithms one pattern at a time. Sign in so your progress is kept.</p>
+    <label for="gu">Username</label>
+    <input id="gu" type="text" maxlength="20" autocapitalize="none" autocomplete="off" spellcheck="false">
+    <label for="gp">Password</label>
+    <input id="gp" type="password" autocomplete="off">
+    <p class="ghint" id="ghint"></p>
+    <div class="err" id="gerr" role="alert"></div>
+    <button class="btn primary big" type="submit">Sign in</button>
+    <div class="gknown" id="gknown"></div>
+  </form>
+</div>
+<div class="app">
+  <div class="top">
+    <a class="brand" href="#"><span class="logo"><i></i><i></i><i></i></span>Algo Lab</a>
+    <button id="browse" class="btn">All problems</button>
+    <input id="q" type="search" placeholder="Search problems" autocomplete="off" spellcheck="false" aria-label="Search problems by name or technique">
+    <span class="grow"></span>
+    <button id="theme" class="btn" aria-label="Switch between light and dark mode"></button>
+    <span id="streak" class="streak" hidden></span>
+    <div id="who" class="who" hidden></div>
+  </div>
+
+  <div id="scrim" class="scrim" hidden></div>
+  <aside id="drawer" class="drawer" aria-label="All problems" hidden>
+    <div class="dhead"><h2>All problems</h2><button id="dclose" class="btn">Close</button></div>
+    <input id="mq" type="search" placeholder="Find a problem" autocomplete="off" spellcheck="false" aria-label="Find a problem in the list">
+    <nav id="menu"></nav>
+  </aside>
+
+  <main>
+    <section id="home"></section>
+
+    <div class="wrap" id="lab" hidden>
+      <nav id="crumb" class="crumb" aria-label="Where this problem sits"></nav>
+      <div class="ptitle">
+        <div class="l1"><h1 id="title"></h1><span id="df"></span><span class="cx" id="cx"></span></div>
+        <span id="sub"></span>
+      </div>
+      <div class="tabs" id="ltabs" role="tablist">
+        <button class="tab" role="tab" data-t="idea">1 · The idea</button>
+        <button class="tab" role="tab" data-t="run">2 · Step through the code</button>
+      </div>
+
+      <section class="panel idea" aria-label="The problem and the idea">
+        <div class="goal">
+          <div><span class="gk">Goal</span><span id="goal"></span></div>
+          <div><span class="gk">Example</span><span id="thisrun"></span></div>
+        </div>
+        <div class="ideabody">
+          <div><span class="gk">The idea</span><p id="idea"></p></div>
+          <div><span class="gk">Key rules</span><div class="rec" id="rec"></div></div>
+        </div>
+      </section>
+
+      <section class="panel try" id="try" aria-label="Hints" hidden></section>
+
+      <div id="runpane">
+      <details class="panel infold" id="inputs">
+        <summary>Try a different input</summary>
+        <div class="inputs">
+          <div class="inputs" id="fields"></div>
+          <div class="presets" id="presets"></div>
+          <div class="err" id="err" role="alert"></div>
+        </div>
+      </details>
+
+      <div class="dock">
+      <section class="panel transport" aria-label="Playback">
+        <div class="trow">
+          <div class="btns">
+            <button id="first" title="Back to start" aria-label="Back to start">⏮</button>
+            <button id="prev" title="Step back (←)" aria-label="Step back">◀</button>
+            <button id="play">Play</button>
+            <button id="next" title="Step forward (→)" aria-label="Step forward">▶</button>
+            <button id="last" title="Jump to end" aria-label="Jump to end">⏭</button>
+          </div>
+          <input id="scrub" type="range" min="0" value="0" aria-label="Step">
+          <span id="count"></span>
+          <select id="speed" aria-label="Speed">
+            <option value="4000">Slow · 4s a step</option>
+            <option value="2200" selected>Normal · 2s</option>
+            <option value="900">Fast · 1s</option>
+          </select>
+        </div>
+        <div class="trow trow2">
+          <div class="phases" id="phases"></div>
+          <span class="grow"></span>
+          <label class="skip" id="skipbox" hidden><input type="checkbox" id="skip" checked> <span id="skip-l">Skip repeated steps</span></label>
+        </div>
+      </section>
+
+      <section class="panel say" aria-live="polite">
+        <div class="saytext">
+          <h3 id="say-h">What is happening</h3>
+          <div id="say"></div>
+        </div>
+        <div class="answer" id="answer"></div>
+      </section>
+      </div>
+
+      <div class="bench">
+        <section class="panel" aria-label="Code">
+          <h3 id="code-h">Code</h3>
+          <div class="code"><ol id="code"></ol></div>
+        </section>
+
+        <div class="stack">
+          <section class="panel" aria-label="Data">
+            <h3>What the code sees</h3>
+            <div id="stage"></div>
+            <div class="legend" id="legend"></div>
+          </section>
+        </div>
+      </div>
+
+      <div class="keys"><kbd>←</kbd> <kbd>→</kbd> step &nbsp; <kbd>Space</kbd> play or pause</div>
+      </div>
+    </div>
+  </main>
+  <div class="foot" id="foot"></div>
+</div>
+
+<script src="engine.js"></script>
+<script src="meta.js"></script>
+<script src="problems/concatenation-of-array.js"></script>
+<script src="problems/contains-duplicate.js"></script>
+<script src="problems/valid-anagram.js"></script>
+<script src="problems/two-sum.js"></script>
+<script src="problems/longest-common-prefix.js"></script>
+<script src="problems/group-anagrams.js"></script>
+<script src="problems/remove-element.js"></script>
+<script src="problems/majority-element.js"></script>
+<script src="problems/design-hashset.js"></script>
+<script src="problems/design-hashmap.js"></script>
+<script src="problems/quick-sort.js"></script>
+<script src="problems/sort-colors.js"></script>
+<script src="problems/top-k-frequent-elements.js"></script>
+<script src="problems/encode-and-decode-strings.js"></script>
+<script src="problems/range-sum-query-2d-immutable.js"></script>
+<script src="problems/product-of-array-except-self.js"></script>
+<script src="problems/valid-sudoku.js"></script>
+<script src="problems/longest-consecutive-sequence.js"></script>
+<script src="problems/best-time-to-buy-and-sell-stock-ii.js"></script>
+<script src="problems/majority-element-ii.js"></script>
+<script src="problems/subarray-sum-equals-k.js"></script>
+<script src="problems/first-missing-positive.js"></script>
+<script src="problems/range-sum-query-immutable.js"></script>
+<script src="problems/running-sum-of-1d-array.js"></script>
+<script src="problems/continuous-subarray-sum.js"></script>
+<script src="problems/subarray-sums-divisible-by-k.js"></script>
+<script src="problems/maximum-size-subarray-sum-equals-k.js"></script>
+<script src="problems/reverse-string.js"></script>
+<script src="problems/valid-palindrome.js"></script>
+<script src="problems/valid-palindrome-ii.js"></script>
+<script src="problems/merge-strings-alternately.js"></script>
+<script src="problems/merge-sorted-array.js"></script>
+<script src="problems/remove-duplicates-from-sorted-array.js"></script>
+<script src="problems/two-sum-sorted.js"></script>
+<script src="problems/3sum.js"></script>
+<script src="problems/4sum.js"></script>
+<script src="problems/rotate-array.js"></script>
+<script src="problems/container-with-most-water.js"></script>
+<script src="problems/boats-to-save-people.js"></script>
+<script src="problems/trapping-rain-water.js"></script>
+<script src="problems/3sum-closest.js"></script>
+<script src="problems/move-zeroes.js"></script>
+<script src="problems/contains-duplicate-ii.js"></script>
+<script src="problems/best-time-to-buy-and-sell-stock.js"></script>
+<script src="problems/longest-unique-substring.js"></script>
+<script src="problems/longest-repeating-character-replacement.js"></script>
+<script src="problems/permutation-in-string.js"></script>
+<script src="problems/minimum-size-subarray-sum.js"></script>
+<script src="problems/find-k-closest-elements.js"></script>
+<script src="problems/minimum-window-substring.js"></script>
+<script src="problems/sliding-window-maximum.js"></script>
+<script src="problems/maximum-average-subarray-i.js"></script>
+<script src="problems/fruit-into-baskets.js"></script>
+<script src="problems/find-all-anagrams-in-a-string.js"></script>
+<script src="problems/substring-with-concatenation-of-all-words.js"></script>
+<script src="problems/binary-search.js"></script>
+<script src="problems/search-insert-position.js"></script>
+<script src="problems/guess-number-higher-or-lower.js"></script>
+<script src="problems/sqrt-x.js"></script>
+<script src="problems/search-a-2d-matrix.js"></script>
+<script src="problems/koko-eating-bananas.js"></script>
+<script src="problems/capacity-to-ship-packages-within-d-days.js"></script>
+<script src="problems/find-minimum-in-rotated-sorted-array.js"></script>
+<script src="problems/search-in-rotated-sorted-array.js"></script>
+<script src="problems/search-in-rotated-sorted-array-ii.js"></script>
+<script src="problems/time-based-key-value-store.js"></script>
+<script src="problems/split-array-largest-sum.js"></script>
+<script src="problems/median-of-two-sorted-arrays.js"></script>
+<script src="problems/find-in-mountain-array.js"></script>
+<script src="problems/first-bad-version.js"></script>
+<script src="problems/peak-index-in-a-mountain-array.js"></script>
+<script src="problems/count-negative-numbers-in-a-sorted-matrix.js"></script>
+<script src="problems/find-first-and-last-position-of-element-in-sorted-array.js"></script>
+<script src="problems/find-peak-element.js"></script>
+<script src="problems/search-a-2d-matrix-ii.js"></script>
+<script src="problems/divide-two-integers.js"></script>
+<script src="problems/minimum-limit-of-balls-in-a-bag.js"></script>
+<script src="problems/magnetic-force-between-two-balls.js"></script>
+<script src="problems/minimized-maximum-of-products-distributed-to-any-store.js"></script>
+<script src="problems/kth-smallest-element-in-a-sorted-matrix.js"></script>
+<script src="problems/count-of-smaller-numbers-after-self.js"></script>
+<script src="problems/max-sum-of-rectangle-no-larger-than-k.js"></script>
+<script src="problems/shortest-subarray-with-sum-at-least-k.js"></script>
+<script src="problems/reverse-linked-list.js"></script>
+<script src="problems/merge-two-sorted-lists.js"></script>
+<script src="problems/linked-list-cycle.js"></script>
+<script src="problems/reorder-list.js"></script>
+<script src="problems/remove-nth-node-from-end-of-list.js"></script>
+<script src="problems/copy-list-with-random-pointer.js"></script>
+<script src="problems/add-two-numbers.js"></script>
+<script src="problems/find-the-duplicate-number.js"></script>
+<script src="problems/reverse-linked-list-ii.js"></script>
+<script src="problems/design-circular-queue.js"></script>
+<script src="problems/lru-cache.js"></script>
+<script src="problems/lfu-cache.js"></script>
+<script src="problems/merge-k-sorted-lists.js"></script>
+<script src="problems/reverse-nodes-in-k-group.js"></script>
+<script src="problems/linked-list-cycle-ii.js"></script>
+<script src="problems/middle-of-the-linked-list.js"></script>
+<script src="problems/baseball-game.js"></script>
+<script src="problems/valid-parentheses.js"></script>
+<script src="problems/implement-stack-using-queues.js"></script>
+<script src="problems/implement-queue-using-stacks.js"></script>
+<script src="problems/min-stack.js"></script>
+<script src="problems/evaluate-reverse-polish-notation.js"></script>
+<script src="problems/asteroid-collision.js"></script>
+<script src="problems/daily-temperatures.js"></script>
+<script src="problems/online-stock-span.js"></script>
+<script src="problems/car-fleet.js"></script>
+<script src="problems/simplify-path.js"></script>
+<script src="problems/decode-string.js"></script>
+<script src="problems/maximum-frequency-stack.js"></script>
+<script src="problems/largest-rectangle-in-histogram.js"></script>
+<script src="problems/next-greater-element-i.js"></script>
+<script src="problems/next-greater-element-ii.js"></script>
+<script src="problems/maximal-rectangle.js"></script>
+<script src="problems/sum-of-subarray-minimums.js"></script>
+<script src="problems/binary-tree-inorder-traversal.js"></script>
+<script src="problems/binary-tree-preorder-traversal.js"></script>
+<script src="problems/binary-tree-postorder-traversal.js"></script>
+<script src="problems/invert-binary-tree.js"></script>
+<script src="problems/maximum-depth-of-binary-tree.js"></script>
+<script src="problems/diameter-of-binary-tree.js"></script>
+<script src="problems/balanced-binary-tree.js"></script>
+<script src="problems/same-tree.js"></script>
+<script src="problems/subtree-of-another-tree.js"></script>
+<script src="problems/lowest-common-ancestor-of-a-binary-search-tree.js"></script>
+<script src="problems/insert-into-a-binary-search-tree.js"></script>
+<script src="problems/delete-node-in-a-bst.js"></script>
+<script src="problems/level-order.js"></script>
+<script src="problems/binary-tree-right-side-view.js"></script>
+<script src="problems/construct-quad-tree.js"></script>
+<script src="problems/count-good-nodes-in-binary-tree.js"></script>
+<script src="problems/validate-bst.js"></script>
+<script src="problems/kth-smallest-element-in-a-bst.js"></script>
+<script src="problems/construct-binary-tree-from-preorder-and-inorder-traversal.js"></script>
+<script src="problems/house-robber-iii.js"></script>
+<script src="problems/delete-leaves-with-a-given-value.js"></script>
+<script src="problems/binary-tree-maximum-path-sum.js"></script>
+<script src="problems/serialize-and-deserialize-binary-tree.js"></script>
+<script src="problems/lowest-common-ancestor-of-a-binary-tree.js"></script>
+<script src="problems/trie.js"></script>
+<script src="problems/design-add-and-search-words-data-structure.js"></script>
+<script src="problems/extra-characters-in-a-string.js"></script>
+<script src="problems/word-search-ii.js"></script>
+<script src="problems/replace-words.js"></script>
+<script src="problems/maximum-xor-of-two-numbers-in-an-array.js"></script>
+<script src="problems/sum-of-all-subsets-xor-total.js"></script>
+<script src="problems/subsets.js"></script>
+<script src="problems/combination-sum.js"></script>
+<script src="problems/combination-sum-ii.js"></script>
+<script src="problems/combinations.js"></script>
+<script src="problems/permutations.js"></script>
+<script src="problems/subsets-ii.js"></script>
+<script src="problems/permutations-ii.js"></script>
+<script src="problems/generate-parentheses.js"></script>
+<script src="problems/word-search.js"></script>
+<script src="problems/palindrome-partitioning.js"></script>
+<script src="problems/letter-combinations-of-a-phone-number.js"></script>
+<script src="problems/matchsticks-to-square.js"></script>
+<script src="problems/partition-to-k-equal-sum-subsets.js"></script>
+<script src="problems/n-queens.js"></script>
+<script src="problems/n-queens-ii.js"></script>
+<script src="problems/word-break-ii.js"></script>
+<script src="problems/combination-sum-iii.js"></script>
+<script src="problems/palindrome-permutation-ii.js"></script>
+<script src="problems/permutation-sequence.js"></script>
+<script src="problems/beautiful-arrangement.js"></script>
+<script src="problems/kth-happy-string.js"></script>
+<script src="problems/sudoku-solver.js"></script>
+<script src="problems/kth-largest-element-in-a-stream.js"></script>
+<script src="problems/last-stone-weight.js"></script>
+<script src="problems/k-closest-points-to-origin.js"></script>
+<script src="problems/kth-largest.js"></script>
+<script src="problems/task-scheduler.js"></script>
+<script src="problems/design-twitter.js"></script>
+<script src="problems/single-threaded-cpu.js"></script>
+<script src="problems/reorganize-string.js"></script>
+<script src="problems/longest-happy-string.js"></script>
+<script src="problems/car-pooling.js"></script>
+<script src="problems/find-median-from-data-stream.js"></script>
+<script src="problems/ipo.js"></script>
+<script src="problems/island-perimeter.js"></script>
+<script src="problems/verifying-an-alien-dictionary.js"></script>
+<script src="problems/find-the-town-judge.js"></script>
+<script src="problems/number-of-islands.js"></script>
+<script src="problems/max-area-of-island.js"></script>
+<script src="problems/clone-graph.js"></script>
+<script src="problems/walls-and-gates.js"></script>
+<script src="problems/rotting-oranges.js"></script>
+<script src="problems/pacific-atlantic-water-flow.js"></script>
+<script src="problems/surrounded-regions.js"></script>
+<script src="problems/open-the-lock.js"></script>
+<script src="problems/course-schedule.js"></script>
+<script src="problems/course-schedule-ii.js"></script>
+<script src="problems/graph-valid-tree.js"></script>
+<script src="problems/course-schedule-iv.js"></script>
+<script src="problems/number-of-connected-components-in-an-undirected-graph.js"></script>
+<script src="problems/redundant-connection.js"></script>
+<script src="problems/accounts-merge.js"></script>
+<script src="problems/evaluate-division.js"></script>
+<script src="problems/minimum-height-trees.js"></script>
+<script src="problems/word-ladder.js"></script>
+<script src="problems/shortest-path-in-binary-matrix.js"></script>
+<script src="problems/is-graph-bipartite.js"></script>
+<script src="problems/parallel-courses.js"></script>
+<script src="problems/sequence-reconstruction.js"></script>
+<script src="problems/number-of-islands-ii.js"></script>
+<script src="problems/smallest-string-with-swaps.js"></script>
+<script src="problems/path-with-minimum-effort.js"></script>
+<script src="problems/dijkstra.js"></script>
+<script src="problems/reconstruct-itinerary.js"></script>
+<script src="problems/min-cost-to-connect-all-points.js"></script>
+<script src="problems/swim-in-rising-water.js"></script>
+<script src="problems/alien-dictionary.js"></script>
+<script src="problems/cheapest-flights-within-k-stops.js"></script>
+<script src="problems/find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree.js"></script>
+<script src="problems/build-a-matrix-with-conditions.js"></script>
+<script src="problems/greatest-common-divisor-traversal.js"></script>
+<script src="problems/climbing-stairs.js"></script>
+<script src="problems/min-cost-climbing-stairs.js"></script>
+<script src="problems/tribonacci.js"></script>
+<script src="problems/house-robber.js"></script>
+<script src="problems/house-robber-ii.js"></script>
+<script src="problems/longest-palindromic-substring.js"></script>
+<script src="problems/palindromic-substrings.js"></script>
+<script src="problems/decode-ways.js"></script>
+<script src="problems/coin-change.js"></script>
+<script src="problems/maximum-product-subarray.js"></script>
+<script src="problems/word-break.js"></script>
+<script src="problems/longest-increasing-subsequence.js"></script>
+<script src="problems/partition-equal-subset-sum.js"></script>
+<script src="problems/combination-sum-iv.js"></script>
+<script src="problems/perfect-squares.js"></script>
+<script src="problems/integer-break.js"></script>
+<script src="problems/stone-game-iii.js"></script>
+<script src="problems/best-time-to-buy-and-sell-stock-with-transaction-fee.js"></script>
+<script src="problems/unique-paths.js"></script>
+<script src="problems/unique-paths-ii.js"></script>
+<script src="problems/minimum-path-sum.js"></script>
+<script src="problems/lcs.js"></script>
+<script src="problems/last-stone-weight-ii.js"></script>
+<script src="problems/stock-cooldown.js"></script>
+<script src="problems/coin-change-ii.js"></script>
+<script src="problems/target-sum.js"></script>
+<script src="problems/interleaving-string.js"></script>
+<script src="problems/stone-game.js"></script>
+<script src="problems/stone-game-ii.js"></script>
+<script src="problems/longest-increasing-path.js"></script>
+<script src="problems/distinct-subsequences.js"></script>
+<script src="problems/edit-distance.js"></script>
+<script src="problems/burst-balloons.js"></script>
+<script src="problems/regular-expression-matching.js"></script>
+<script src="problems/triangle.js"></script>
+<script src="problems/longest-palindromic-subsequence.js"></script>
+<script src="problems/ones-and-zeroes.js"></script>
+<script src="problems/minimum-cost-tree-from-leaf-values.js"></script>
+<script src="problems/best-time-to-buy-and-sell-stock-iii.js"></script>
+<script src="problems/best-time-to-buy-and-sell-stock-iv.js"></script>
+<script src="problems/lemonade-change.js"></script>
+<script src="problems/maximum-subarray.js"></script>
+<script src="problems/maximum-sum-circular-subarray.js"></script>
+<script src="problems/longest-turbulent-subarray.js"></script>
+<script src="problems/jump-game.js"></script>
+<script src="problems/jump-game-ii.js"></script>
+<script src="problems/jump-game-vii.js"></script>
+<script src="problems/gas-station.js"></script>
+<script src="problems/hand-of-straights.js"></script>
+<script src="problems/dota2-senate.js"></script>
+<script src="problems/merge-triplets-to-form-target-triplet.js"></script>
+<script src="problems/partition-labels.js"></script>
+<script src="problems/valid-parenthesis-string.js"></script>
+<script src="problems/candy.js"></script>
+<script src="problems/assign-cookies.js"></script>
+<script src="problems/remove-k-digits.js"></script>
+<script src="problems/wiggle-subsequence.js"></script>
+<script src="problems/queue-reconstruction-by-height.js"></script>
+<script src="problems/divide-array-in-sets-of-k-consecutive-numbers.js"></script>
+<script src="problems/minimum-add-to-make-parentheses-valid.js"></script>
+<script src="problems/remove-duplicate-letters.js"></script>
+<script src="problems/minimum-number-of-arrows-to-burst-balloons.js"></script>
+<script src="problems/insert-interval.js"></script>
+<script src="problems/merge-intervals.js"></script>
+<script src="problems/non-overlapping-intervals.js"></script>
+<script src="problems/meeting-rooms.js"></script>
+<script src="problems/meeting-rooms-ii.js"></script>
+<script src="problems/meeting-rooms-iii.js"></script>
+<script src="problems/minimum-interval-to-include-each-query.js"></script>
+<script src="problems/employee-free-time.js"></script>
+<script src="problems/my-calendar-i.js"></script>
+<script src="problems/my-calendar-ii.js"></script>
+<script src="problems/my-calendar-iii.js"></script>
+<script src="problems/single-number.js"></script>
+<script src="problems/number-of-1-bits.js"></script>
+<script src="problems/counting-bits.js"></script>
+<script src="problems/add-binary.js"></script>
+<script src="problems/reverse-bits.js"></script>
+<script src="problems/missing-number.js"></script>
+<script src="problems/sum-of-two-integers.js"></script>
+<script src="problems/reverse-integer.js"></script>
+<script src="problems/bitwise-and-of-numbers-range.js"></script>
+<script src="problems/minimum-array-end.js"></script>
+<script src="problems/single-number-ii.js"></script>
+<script src="problems/single-number-iii.js"></script>
+<script src="problems/hamming-distance.js"></script>
+<script src="problems/power-of-two.js"></script>
+<script src="problems/power-of-four.js"></script>
+<script src="problems/xor-queries-of-a-subarray.js"></script>
+<script src="problems/bitwise-ors-of-subarrays.js"></script>
+<script src="problems/minimum-flips-to-make-a-or-b-equal-to-c.js"></script>
+<script src="problems/count-triplets-that-can-form-two-arrays-of-equal-xor.js"></script>
+<script src="problems/maximum-product-of-word-lengths.js"></script>
+<script src="problems/repeated-dna-sequences.js"></script>
+<script src="problems/decode-xored-permutation.js"></script>
+<script src="problems/excel-sheet-column-title.js"></script>
+<script src="problems/greatest-common-divisor-of-strings.js"></script>
+<script src="problems/insert-greatest-common-divisors-in-linked-list.js"></script>
+<script src="problems/transpose-matrix.js"></script>
+<script src="problems/rotate-image.js"></script>
+<script src="problems/spiral-matrix.js"></script>
+<script src="problems/set-matrix-zeroes.js"></script>
+<script src="problems/happy-number.js"></script>
+<script src="problems/plus-one.js"></script>
+<script src="problems/roman-to-integer.js"></script>
+<script src="problems/pow-x-n.js"></script>
+<script src="problems/multiply-strings.js"></script>
+<script src="problems/detect-squares.js"></script>
+<script src="problems/range-sum-query-mutable.js"></script>
+<script src="problems/range-module.js"></script>
+<script src="problems/falling-squares.js"></script>
+<script src="topics.js"></script>
+<script src="hints.js"></script>
+<script src="learn.js"></script>
+<script>AlgoLab.learn(); AlgoLab.start();</script>
+</body>
+</html>
