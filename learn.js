@@ -68,15 +68,16 @@
     out.current = a.current || (b.current && out.users[b.current] ? b.current : null);
     return out;
   }
+  const shot = location.protocol === 'file:' && location.search === '?shot';
   let saveTimer = null;
-  function save() {
+  let save = function () {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* in memory only */ } }, 300);
     if (cloudOff || !state.current) return;
     cloudDirty = true;
     clearTimeout(cloudTimer);
     cloudTimer = setTimeout(push, 3000);
-  }
+  };
 
   /* ---------- cloud copy: one record per username behind /api/sync ---------- */
 
@@ -491,7 +492,8 @@
       if (problem) {
         u.last = problem.id;
         if (!u.seen[problem.id]) u.seen[problem.id] = { t: Date.now(), s: 0, h: 0, r: 0 };
-        labTab = u.seen[problem.id].s > 0 ? 'run' : 'idea';
+        if (shot) u.seen[problem.id].r = 1;
+        labTab = shot || u.seen[problem.id].s > 0 ? 'run' : 'idea';
         save(); crumb(); tryPanel();
         return;
       }
@@ -545,6 +547,8 @@
     });
     /* a profile from before accounts existed has no session: it signs in (or signs up) once, then carries on */
     if (me() && !cloudOff && !tokens[state.current]) state.current = null;
+    /* shot.sh opens index.html?shot from disk: skip the gate and show the solution, for screenshots only */
+    if (shot) { state = { current: 'shot', users: { shot: { since: Date.now(), last: null, done: {}, seen: {}, days: {} } } }; save = () => {}; }
     if (me()) { visit(); who(); pull(); } else gate();
     /* leaving the page: send what has not been sent yet */
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') push(true); });

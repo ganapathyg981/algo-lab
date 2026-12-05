@@ -1,6 +1,6 @@
 # Adding a problem to Algo Lab
 
-One problem = one file in `problems/`, plus one `<script>` tag in `index.html`.
+One problem = one file in `problems/`, plus one entry in each of five shared files (see "The other files a problem touches" at the end).
 Copy `problems/binary-search.js` (the reference) and change it. Never edit `engine.js` for one problem.
 
 ## Shape of a problem file
@@ -158,9 +158,59 @@ and the page shows that message). Preset `values` may carry extra keys that are 
 graph); they are passed to `build()` as given. A problem with presets and no inputs is fine.
 The first preset is what loads first. Give 3 or 4 presets that show different behaviour (typical, edge case, failure case).
 
+## The other files a problem touches
+
+A problem is not finished until all five are done. `node check.js` (with no arguments) fails if one is missing.
+
+| File | What to add |
+| --- | --- |
+| `index.html` | `<script src="problems/your-id.js"></script>` after the last problem tag, before `topics.js` (order does not matter) |
+| `meta.js` | `"your-id":{"d":"E"}` with `d` = LeetCode's difficulty (`E`, `M` or `H`); add `"nc":1` only if it is in NeetCode 250 |
+| `topics.js` | the id inside exactly one subtopic (`groups[].ids`) of the topic named in `category` |
+| `hints.js` | `"your-id":[hint 1, hint 2, hint 3]` |
+| `patterns.js` | `"your-id":{"pattern":"...","also":[...],"spot":"..."}` |
+
+`hints.js` is one long line of JSON and `topics.js` / `patterns.js` are JSON after an assignment: edit them
+with a small script (parse, change, write back) instead of by hand, so the JSON stays valid.
+
+### Choosing the topic and subtopic
+
+- `category` is the topic whose technique the taught solution uses. If the solution is a monotonic deque,
+  the problem goes in Sliding Window even if a list files it under Binary Search.
+- Put the id in the subtopic whose sub-pattern it uses, placed so each problem is a small step from the one
+  before it (easiest first).
+- If no subtopic fits, add one: a name of 2 to 5 plain words that names a sub-pattern ("Prefix sums with a
+  hash map"), never a bucket ("Harder problems", "Mixed"), plus a one-sentence `note`.
+- A new subtopic also needs a row in that topic's `guide.choose` (`{ "if": the clue, "then": the subtopic
+  name }`), so the "Spot the pattern" tab leads to it.
+
+### Hints
+
+Three per problem, each at most 40 words, each adding something new:
+
+1. **A nudge.** A question or observation that points at the key property. It must not name the technique
+   or the data structure.
+2. **The tool.** Names the technique or data structure and what it holds.
+3. **The key step.** The invariant or the exact move, without being the full code.
+
+All three must match the solution the problem file teaches (same approach, same table shape).
+
+### Pattern card
+
+- `pattern`: the main technique. Reuse a name already in `patterns.js` whenever one fits, so the same
+  technique has the same name everywhere. Names in use:
+  1-D DP on a line; Backtracking combinations; Backtracking on a board; Backtracking permutations; Backtracking subsets; Backtracking with pruning; Bellman-Ford; Binary search on a rotated or mountain array; Binary search on a sorted array; Binary search on the answer; Binary search tree property; Bit by bit counting; Bit tricks; Bitmask as a set; Boyer-Moore voting; Coordinate compression; Cycle detection; DP over two strings; DP with extra state; Design / data structure; Dijkstra; Divide and conquer; Dummy head merging; Dynamic node creation; Eulerian path; Farthest reach greedy; Fenwick tree; Fixed-size window; Frequency counting; Game DP; Geometry with hashing; Graph DFS/BFS; Greedy choice; Grid DFS/BFS flood fill; Grid DP; Growing and shrinking window; Hash map + linked list design; Hash map lookup; Hash set membership; Heap greedy; Heap top-k; In-place partitioning; Interval DP; Interval sorting and merging; K-way merge; Kadane running best; Knapsack DP; Lazy propagation; Linked list pointer rewiring; Linked list reversal; Math and number theory; Matrix index manipulation; Memoised DFS; Merge sort counting; Minimum spanning tree; Monotonic deque; Monotonic stack; Multi-source BFS; Palindrome expansion; Prefix sums; Prefix sums + hash map; Queue simulation; Quickselect; Reader and writer pointers; Segment tree; Shortest path BFS; Simulation; Slow and fast pointers; Sorted matrix staircase; Sorted set / ordered map; Sorting first; Stack matching; Stack-based design; Sweep line; Topological sort; Tree BFS by level; Tree DFS (answer passed up); Tree DFS (top-down); Tree construction; Trie; Two heaps; Two pointers inward; Union-find; XOR cancelling
+- `also`: zero to two more names, for the other techniques the solution leans on.
+- `spot`: one sentence, at most 30 words: the clue in the problem statement that tells you to reach for
+  this pattern. It is shown only after the solution is open.
+
 ## Check your work
 
 ```bash
 node check.js problems/your-file.js      # builds every preset, renders every view, checks the contract
-./shot.sh your-id /path/out.png 1150     # headless screenshot at the openAt step
+./shot.sh your-id /path/out.png 1150     # headless screenshot at the openAt step, solution open, no sign-in
+node check.js                            # everything: all problems plus hints, patterns, topics, script tags
 ```
+
+Then compile the Java you show (`javac`) and, where you can, compare it with a brute-force solution on
+random inputs. Look at the screenshot: every view must be readable without scrolling sideways.

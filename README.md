@@ -35,11 +35,14 @@ Without step 2 the site still works and keeps progress in the browser only.
 | `meta.js` | Difficulty per problem |
 | `topics.js` | Topic guides and subtopics |
 | `hints.js` | Three hints per problem |
+| `patterns.js` | Pattern card per problem: main technique, related ones, how to spot it |
 | `api/sync.js` | The whole backend: one function, one record per username in Upstash Redis |
+
+Coding agents: start with `CLAUDE.md`.
 
 ## Check and build
 
 ```bash
-node check.js   # builds every preset of every problem and checks the step contract
+node check.js   # builds every preset of every problem, then checks hints, patterns, topics and script tags
 node build.js   # writes dist/ with all problems bundled into one file
 ```
