@@ -1,205 +1,343 @@
-/* Range Module: a sorted list of ranges that never overlap. add, query and remove each walk the list once.
-   Ranges are drawn as rows of a grid whose columns are the unit cells 0..11 of the number line. */
+/* Range Module: a segment tree over the number line. Every node stores one flag, "is my whole span tracked?",
+   plus a lazy note for its children. Nodes are created only when an operation has to look below a node.
+   The picture uses the line 0..8 so the whole tree fits; the code uses 0..1,000,000,000. */
 (function () {
   const { recorder } = AlgoLab;
-  const T = 12;                                   /* numbers 0..12, so 12 unit cells: what fits the picture pane */
-  const COLS = Array.from({ length: T }, (_, c) => String(c));
-  const show = iv => `[${iv[0]}, ${iv[1]})`;
-  const tag = iv => `[${iv[0]},${iv[1]})`;
-  const pad = s => s.padStart(11).replace(/ /g, ' ');
+  const N = 8;                                    /* the picture's number line is [0, 8): 8 unit boxes, so the whole tree fits the pane */
 
-  /* rows: [{ name, iv: [start, end), tone }]. The end is not included, so [2, 5) fills cells 2, 3 and 4. */
-  function timeline(label, rows, emptyText) {
-    const cells = [], marks = {}, rowLabels = [];
-    (rows.length ? rows : [{ name: emptyText || '(empty)' }]).forEach((row, r) => {
-      rowLabels.push(pad(row.iv ? (row.name ? row.name + ' ' : '') + tag(row.iv) : row.name));
-      cells.push(COLS.map((_, c) => {
-        const on = row.iv && c >= row.iv[0] && c < row.iv[1];
-        if (on && row.tone) marks[r + ',' + c] = row.tone;
-        return on && !row.tone ? '•' : '';
-      }));
-    });
-    return { type: 'grid', label, cells, marks, rowLabels, colLabels: COLS };
-  }
+  const CODE = [
+    'class RangeModule {',
+    '    static final int MAX = 1_000_000_000;',
+    '    class Node {',
+    '        Node left, right;  // made only when needed',
+    '        boolean all;       // is my whole span tracked?',
+    '        int lazy;          // note for my children:',
+    '    }                      // 1 track all, -1 untrack all, 0 none',
+    '    Node root = new Node();',
+    '    void addRange(int left, int right) {',
+    '        update(root, 0, MAX, left, right, true);',
+    '    }',
+    '    void removeRange(int left, int right) {',
+    '        update(root, 0, MAX, left, right, false);',
+    '    }',
+    '    boolean queryRange(int left, int right) {',
+    '        return query(root, 0, MAX, left, right);',
+    '    }',
+    '    // node covers [lo, hi); the request is [l, r)',
+    '    void update(Node node, int lo, int hi,',
+    '                int l, int r, boolean val) {',
+    '        if (r <= lo || hi <= l) return;           // outside',
+    '        if (l <= lo && hi <= r) {                 // fully inside',
+    '            node.all = val;',
+    '            node.lazy = val ? 1 : -1;',
+    '            return;',
+    '        }',
+    '        pushDown(node);',
+    '        int mid = lo + (hi - lo) / 2;',
+    '        update(node.left, lo, mid, l, r, val);',
+    '        update(node.right, mid, hi, l, r, val);',
+    '        node.all = node.left.all && node.right.all;',
+    '    }',
+    '    boolean query(Node node, int lo, int hi, int l, int r) {',
+    '        if (r <= lo || hi <= l) return true;      // outside',
+    '        if (l <= lo && hi <= r) return node.all;  // fully inside',
+    '        pushDown(node);',
+    '        int mid = lo + (hi - lo) / 2;',
+    '        return query(node.left, lo, mid, l, r)',
+    '            && query(node.right, mid, hi, l, r);',
+    '    }',
+    '    void pushDown(Node node) {',
+    '        if (node.left == null) node.left = new Node();',
+    '        if (node.right == null) node.right = new Node();',
+    '        if (node.lazy == 0) return;',
+    '        node.left.all = node.right.all = node.lazy == 1;',
+    '        node.left.lazy = node.right.lazy = node.lazy;',
+    '        node.lazy = 0;',
+    '    }',
+    '}',
+  ];
 
   function build({ ops }) {
-    if (!Array.isArray(ops) || !ops.length || ops.length > 7) throw new Error('Give 1 to 7 operations.');
-    ops.forEach(([kind, l, rt]) => {
-      if (!['add', 'query', 'remove'].includes(kind)) throw new Error('Operations are add, query or remove.');
-      if (!(l >= 0 && l < rt && rt <= T)) throw new Error(`Each range needs 0 <= left < right <= ${T}.`);
+    if (!Array.isArray(ops) || !ops.length || ops.length > 6) throw new Error('Give 1 to 6 operations.');
+    ops.forEach(o => {
+      const [kind, l, rt] = Array.isArray(o) ? o : [];
+      if (!['add', 'remove', 'query'].includes(kind)) throw new Error('Each operation must be add, remove or query.');
+      if (!Number.isInteger(l) || !Number.isInteger(rt)) throw new Error(`${kind}: left and right must be whole numbers.`);
+      if (!(l >= 0 && l < rt && rt <= N)) throw new Error(`${kind}: the range needs 0 <= left < right <= ${N}.`);
     });
+
+    /* fixed shape of the full tree, so the picture never jumps; S[id].made says whether the code has created the node */
+    const T = {}, S = {};
+    (function shape(id, lo, hi, parent) {
+      T[id] = { id, lo, hi, parent };
+      S[id] = { made: id === 1, all: false, lazy: 0 };
+      if (hi - lo === 1) return;
+      const mid = lo + Math.floor((hi - lo) / 2);
+      T[id].left = 2 * id; T[id].right = 2 * id + 1;
+      shape(2 * id, lo, mid, id); shape(2 * id + 1, mid, hi, id);
+    })(1, 0, N, 0);
+    const ids = Object.keys(T).map(Number);
+    const leaf = id => T[id].left == null;
+    const sp = id => `[${T[id].lo}, ${T[id].hi})`;
+    const rg = (l, rt) => `[${l}, ${rt})`;
+    const word = v => (v ? 'all' : 'none');
+    const lazyWord = z => (z === 1 ? 'all' : 'none');
+
+    /* what a node's stored flag says about its own span: all / none / mix (ignores notes waiting above it) */
+    const cov = id => {
+      const s = S[id];
+      if (!s.made) return null;
+      if (s.all) return 'all';
+      if (s.lazy !== 0 || leaf(id) || !S[T[id].left].made) return 'none';
+      return cov(T[id].left) === 'none' && cov(T[id].right) === 'none' ? 'none' : 'mix';
+    };
+    /* what the whole tree means: a note on a node overrules everything below it */
+    const line = () => {
+      const out = new Array(N).fill(false);
+      (function walk(id) {
+        const s = S[id];
+        if (!s.made) return;
+        if (s.lazy !== 0 || leaf(id) || !S[T[id].left].made) { for (let c = T[id].lo; c < T[id].hi; c++) out[c] = s.all; return; }
+        walk(T[id].left); walk(T[id].right);
+      })(1);
+      return out;
+    };
+    const stale = id => { for (let p = T[id].parent; p; p = T[p].parent) if (S[p].lazy !== 0) return true; return false; };
+    const tracked = () => {
+      const ln = line(), out = [];
+      for (let c = 0; c < N; c++) if (ln[c]) { let e = c; while (e < N && ln[e]) e++; out.push(rg(c, e)); c = e; }
+      return out.length ? out.join(', ') : 'nothing';
+    };
+    const madeCount = () => ids.filter(id => S[id].made).length;
+
+    /* the code's pushDown: make the two children if missing, then hand a waiting note to them */
+    const push = id => {
+      const a = T[id].left, b = T[id].right, info = { made: false, note: S[id].lazy };
+      if (!S[a].made) { S[a].made = S[b].made = true; info.made = true; }
+      if (S[id].lazy !== 0) {
+        S[a].all = S[b].all = S[id].lazy === 1;
+        S[a].lazy = S[b].lazy = S[id].lazy;
+        S[id].lazy = 0;
+      }
+      return info;
+    };
+    const pushLines = info => [...(info.made ? [42, 43] : []), ...(info.note ? [45, 46, 47] : [])];
+    const pushText = (id, info) => {
+      const kids = `${sp(T[id].left)} and ${sp(T[id].right)}`;
+      let h = '';
+      if (info.made) h += `<p><code>pushDown</code> first: the children ${kids} do not exist yet, so they are created now. A new node starts as <b>none</b> with no note.</p>`;
+      if (info.note) h += `<p>${info.made ? 'Then the' : '<code>pushDown</code> first: this node carries a'} waiting note <b>▼${lazyWord(info.note)}</b>${info.made ? ' on this node' : ''}. Someone now needs to look below, so the note is handed down: both children ${kids} become <b>${lazyWord(info.note)}</b> and ${leaf(T[id].left) ? 'the note is erased here' : 'each carries the note for its own children; it is erased here'}.</p>`;
+      return h;
+    };
+
     const r = recorder(['Run the operations']);
-    let ranges = [];
+    let marks = {}, edgeMarks = {};
     const results = ops.filter(o => o[0] === 'query').map(() => null);
     const answer = () => (results.some(v => v != null) ? { label: 'queryRange answers', slots: results.map(v => (v == null ? null : String(v))) } : undefined);
     const shown = {};
-    const repeat = kind => (shown[kind] = (shown[kind] || 0) + 1) > 2;
+    const repeat = (kind, keep = 2) => (shown[kind] = (shown[kind] || 0) + 1) > keep;
     const said = {};
     const once = key => (said[key] ? false : (said[key] = true));
-    const list = l => (l.length ? l.map(show).join(', ') : 'nothing');
 
-    /* o.req = [left, right) of the request, o.tones = tone per index of ranges, o.next = rows of the new list (null = not used) */
-    const views = (o = {}) => [
-      timeline('req = the request, then ranges: the tracked list, sorted, never overlapping', [
-        ...(o.req ? [{ name: 'req', iv: o.req, tone: 'cur' }] : []),
-        ...ranges.map((iv, k) => ({ name: k + ':', iv, tone: (o.tones || {})[k] })),
-      ], '(nothing tracked)'),
-      timeline('next: the new list being built by this operation', o.next || [], o.next ? '(empty)' : '(not used)'),
-      { type: 'vars', items: { op: o.op || '–', left: o.req ? o.req[0] : '–', right: o.req ? o.req[1] : '–', at: o.at ?? '–' }, hot: o.hot || [] },
-    ];
+    /* o.req = [l, r) asked for, o.cells = tone per box of the line, o.marks = extra node tones for this step only */
+    const views = (o = {}) => {
+      const ln = line(), nMarks = {}, notes = {};
+      if (o.req) for (let c = o.req[0]; c < o.req[1]; c++) nMarks[c] = 'cur';
+      Object.assign(nMarks, o.cells || {});
+      ids.forEach(id => {
+        const s = S[id];
+        notes[id] = `[${T[id].lo},${T[id].hi})` + (!s.made ? '' : stale(id) ? ' old' : s.lazy !== 0 && !leaf(id) ? ` ▼${lazyWord(s.lazy)}` : '');
+      });
+      return [
+        { type: 'array', label: `number line 0..${N}: box i is the stretch from i up to i + 1 · ■ = tracked`, items: ln.map(v => (v ? '■' : '·')),
+          marks: nMarks, window: o.req ? [o.req[0], o.req[1] - 1] : undefined, showIndex: true },
+        { type: 'tree', wide: true, root: 1,
+          label: 'segment tree: all / none / mix = how much of the node\'s span is tracked · text under it = its span, ▼ = a lazy note, old = overruled by a note above · a dot = node not created yet',
+          nodes: ids.map(id => ({ id, label: cov(id) || '·', left: T[id].left, right: T[id].right })),
+          marks: { ...marks, ...(o.marks || {}) }, edgeMarks, notes },
+        { type: 'vars', items: { op: o.op || '–', node: o.node != null ? sp(o.node) : '–', mid: o.mid ?? '–', 'nodes created': madeCount() }, hot: o.hot || [] },
+      ];
+    };
 
     const count = k => ops.filter(o => o[0] === k).length;
     r.step({
-      lines: [1, 3], views: views(),
-      html: `<p><b>Goal:</b> build a tracker for stretches of the number line. <code>addRange</code> starts tracking a stretch, <code>removeRange</code> stops tracking one, and <code>queryRange</code> asks "is <b>every</b> number of this stretch tracked right now?". This run does ${ops.length} operation${ops.length > 1 ? 's' : ''}: ${count('add')} add, ${count('remove')} remove, ${count('query')} query.</p>`
-        + `<p><b>The plan:</b> marking every single number is impossible (the real problem goes up to a billion, fractions included). Instead keep a short list of ranges that are sorted and never overlap or touch. Every operation walks that list once and decides, range by range, what happens to it.</p>`,
+      lines: [1, 8], views: views(),
+      html: `<p><b>Goal:</b> keep track of stretches of the number line. <code>addRange</code> starts tracking a stretch, <code>removeRange</code> stops tracking one, and <code>queryRange</code> asks "is <b>every</b> point of this stretch tracked right now?". This run does ${ops.length} operation${ops.length > 1 ? 's' : ''}: ${count('add')} add, ${count('remove')} remove, ${count('query')} query.</p>`
+        + `<p><b>The plan:</b> build a <b>segment tree</b> over the line. The top node stands for the whole line and each node below for half of its parent. A node only remembers whether its <b>whole</b> span is tracked, so a long stretch is handled by a few big nodes instead of point by point.</p>`,
     });
     r.step({
-      lines: [1, 3], views: views(),
-      html: `<p><b>Reading the picture:</b> the columns are the number line cut into unit cells: column 3 is the piece from 3 up to 4. A range is written <code>[start, end)</code>: it includes <code>start</code> and stops just before <code>end</code>, so [2, 5) fills columns 2, 3 and 4. The top grid shows the current request in the row <code>req</code> (blue) and below it one row per tracked range in <code>ranges</code>. The bottom grid, <code>next</code>, is the replacement list an add or remove builds. The chips show the operation, its <code>left</code> and <code>right</code>, and <code>at</code>, the position where a new range will be inserted.</p>`,
+      lines: [3, 4, 5, 6, 8], views: views(),
+      html: `<p><b>Reading the picture:</b> the top row is the number line, here 0 to ${N}; box <code>i</code> is the stretch from <code>i</code> up to <code>i + 1</code>, and ■ means tracked. A range <code>[left, right)</code> includes <code>left</code> and stops just before <code>right</code>. Below is the tree: the text under a node is its span, the word inside says how much of it is tracked (<b>all</b>, <b>none</b>, or <b>mix</b> for some), and a dot is a node the code has not created yet. The chips show the operation, the <code>node</code> being visited, its split point <code>mid</code>, and how many nodes exist.</p>`
+        + `<p>The real line runs to 1,000,000,000, far too long to build every node, so the code creates a node only when an operation has to look below its parent. Only the root exists at the start.</p>`,
     });
 
     let qi = 0;
-    ops.forEach(([kind, L0, R0]) => {
-      if (kind === 'add') {
-        let left = L0, right = R0, at = 0;
-        const op = `addRange(${L0}, ${R0})`, next = [], tones = {}, old = ranges.length;
-        const v = (o = {}) => views({ op, req: [left, right], tones: { ...tones, ...(o.tones || {}) }, next: next.map(iv => ({ iv, tone: 'match' })), at, hot: o.hot || [] });
+    ops.forEach(([kind, L, Rt]) => {
+      marks = {}; edgeMarks = {};
+      const req = [L, Rt], asked = rg(L, Rt);
+      const where = id => {
+        const { lo, hi } = T[id];
+        return `r &lt;= lo → ${Rt} &lt;= ${lo} ${Rt <= lo ? '✓' : '✗'},  hi &lt;= l → ${hi} &lt;= ${L} ${hi <= L ? '✓' : '✗'}`;
+      };
+      const outside = id => (T[id].hi <= L ? `it ends at ${T[id].hi}, and the request starts at ${L}` : `it starts at ${T[id].lo}, and the request ends at ${Rt}`);
+
+      if (kind !== 'query') {
+        const val = kind === 'add', op = `${kind}Range(${L}, ${Rt})`, K = val ? 'a' : 'd';
+        const before = madeCount();
+        let visited = 0;
+        const whole = [];
         r.step({
-          lines: [4, 5, 6], answer: answer(), views: v({ hot: ['op', 'left', 'right'] }),
-          html: `<p><b><code>${op}</code>:</b> start tracking ${show([L0, R0])} (blue).</p>`
-            + (once('add') ? `<p>The code builds a fresh list <code>next</code> and walks the old ranges in order. Each one either ends before the request (copy it, it stays in front), starts after it (copy it, it stays behind), or touches it. A range that touches is swallowed: the request stretches to cover it, and the range itself is not copied.</p>` : '')
-            + (old ? '' : `<p><code>ranges</code> is empty, so the loop has nothing to walk.</p>`),
+          lines: val ? [9, 10] : [12, 13], answer: answer(), views: views({ op, req, hot: ['op'] }),
+          html: `<p><b><code>${op}</code>:</b> ${val ? 'start' : 'stop'} tracking ${asked} (blue). Both add and remove run the same method, <code>update</code>, with <code>val = ${val}</code>.</p>`
+            + (once('update') ? `<p><code>update</code> starts at the root and asks one question at every node: how does this node's span lie compared with ${asked}? <b>Outside</b>: leave it alone. <b>Fully inside</b>: write the answer on this one node and stop. <b>Partly inside</b>: split and ask both children.</p>`
+              : `<p>Same three cases at every node: outside is left alone, fully inside is written whole, partly inside asks both children.</p>`),
         });
-        ranges.forEach((iv, k) => {
-          const name = show(iv);
-          if (iv[1] < left) {
-            next.push(iv); at++; tones[k] = 'done';
+        (function upd(id) {
+          const { lo, hi } = T[id];
+          visited++;
+          if (Rt <= lo || hi <= L) {
+            marks[id] = 'dim';
             r.step({
-              lines: [7, 8], routine: repeat('a-before'), recap: `${name} ends before the request: copied to next, at = ${at}`, answer: answer(),
-              views: v({ tones: { [k]: 'read' }, hot: ['at'] }),
-              html: `<p>Range ${name} (amber) ends at ${iv[1]}, before the request starts at ${left}, with a gap between them.</p><div class="calc">r[1] &lt; left → ${iv[1]} &lt; ${left} → <b>entirely before</b></div>`
-                + `<p>Copy it to <code>next</code> unchanged. <code>at++</code> counts it: <code>at</code> = ${at} is how many ranges sit in front of the new one, which is the position where the new one will be inserted.</p>`,
+              lines: [21], routine: repeat('u-out'), recap: `${sp(id)} is outside ${asked}: left alone`, answer: answer(),
+              views: views({ op, req, node: id, hot: ['node'] }),
+              html: `<p>Node ${sp(id)} lies <b>entirely outside</b> ${asked}: ${outside(id)}.</p><div class="calc">${where(id)}</div><p>Nothing in it changes, so return at once. Nothing below it is visited.</p>`,
             });
-          } else if (iv[0] > right) {
-            next.push(iv); tones[k] = 'done';
-            r.step({
-              lines: [7, 9], routine: repeat('a-after'), recap: `${name} starts after the request: copied to next`, answer: answer(),
-              views: v({ tones: { [k]: 'read' } }),
-              html: `<p>Range ${name} (amber) starts at ${iv[0]}, after the request ends at ${right}, with a gap between them.</p><div class="calc">r[0] &gt; right → ${iv[0]} &gt; ${right} → <b>entirely after</b></div>`
-                + `<p>Copy it to <code>next</code> unchanged. <code>at</code> stays ${at}, so the new range will be inserted in front of it.</p>`,
-            });
-          } else {
-            const was = show([left, right]);
-            left = Math.min(left, iv[0]); right = Math.max(right, iv[1]);
-            tones[k] = 'done';
-            const touchOnly = iv[1] === +was.slice(1).split(',')[0] || iv[0] === +was.split(', ')[1].replace(')', '');
-            r.step({
-              lines: [7, 10, 11, 12], routine: repeat('a-touch'), recap: `${name} touches the request: request grew from ${was} to ${show([left, right])}`, answer: answer(),
-              views: v({ tones: { [k]: 'read' }, hot: ['left', 'right'] }),
-              html: `<p>Range ${name} (amber) is neither entirely before nor entirely after ${was}: they ${touchOnly ? 'meet end to end, with no gap' : 'overlap'}. Two tracked pieces with no gap between them are really one piece, so the request swallows it.</p>`
-                + `<div class="calc">left = min(${was.slice(1).split(',')[0]}, ${iv[0]}) = <b>${left}</b>,  right = max(${was.split(', ')[1].replace(')', '')}, ${iv[1]}) = <b>${right}</b></div>`
-                + `<p>The request is now ${show([left, right])}. ${name} is <b>not</b> copied to <code>next</code>: the grown request stands for it.</p>`,
-            });
+            return;
           }
-        });
-        next.splice(at, 0, [left, right]);
+          if (L <= lo && hi <= Rt) {
+            const was = cov(id), kidsMade = !leaf(id) && S[T[id].left].made;
+            S[id].all = val; S[id].lazy = val ? 1 : -1;
+            marks[id] = 'match';
+            whole.push(id);
+            const first = once('lazy');
+            r.step({
+              lines: [22, 23, 24, 25], routine: !first && repeat('u-in-' + K + (kidsMade ? 'k' : '')), recap: `${sp(id)} is fully inside ${asked}: set to ${word(val)}${leaf(id) ? '' : `, note ▼${word(val)} left`}`, answer: answer(),
+              views: views({ op, req, node: id, hot: ['node'] }),
+              html: `<p>Node ${sp(id)} lies <b>entirely inside</b> ${asked}, so every point of it gets the same answer.</p>`
+                + `<div class="calc">node.all = <b>${val}</b> (was ${was}),  node.lazy = <b>${val ? 1 : -1}</b></div>`
+                + (leaf(id) ? `<p><span class="eq">Written.</span> This node is a single box with nothing below it, so its note will never be needed and the picture does not show one.</p>`
+                  : `<p><span class="eq">Stop here.</span> The ${hi - lo} boxes below are not visited. Instead the node keeps a <b>lazy note</b> (▼${word(val)})${first ? `: a reminder that says "everything below me is ${val ? 'tracked' : 'untracked'}". It is pushed down to the children only when a later operation needs to look below this node. Being lazy like this is what keeps every operation short.` : `, to be pushed down only if someone later looks below.`}`
+                    + (kidsMade ? ` The nodes already below it now hold old values (marked <b>old</b>): the note overrules them until it is pushed down.` : ` Its children ${first ? 'do not even exist yet' : 'are still not created'}.`) + `</p>`),
+            });
+            return;
+          }
+          const info = push(id), mid = lo + Math.floor((hi - lo) / 2);
+          marks[id] = 'path';
+          const firstPush = info.note && once('push'), firstMade = info.made && once('made');
+          r.step({
+            lines: [27, ...pushLines(info), 28, 29, 30],
+            routine: !firstPush && !firstMade && repeat('u-part' + (info.note ? 'n' : '')), answer: answer(),
+            recap: `${sp(id)} is partly inside ${asked}: ${info.made ? 'children created, ' : ''}${info.note ? `note ▼${lazyWord(info.note)} pushed down, ` : ''}asked ${sp(T[id].left)} and ${sp(T[id].right)}`,
+            views: views({ op, req, node: id, mid, marks: { [id]: 'cur' }, hot: ['node', 'mid'] }),
+            html: `<p>Node ${sp(id)} is only <b>partly inside</b> ${asked}: some of its boxes are asked for and some are not. One flag for the whole node cannot say that, so the work moves to its children.</p>`
+              + pushText(id, info)
+              + `<div class="calc">mid = ${lo} + (${hi} - ${lo}) / 2 = <b>${mid}</b>  →  left child ${sp(T[id].left)}, right child ${sp(T[id].right)}</div>`
+              + `<p>This node waits (purple) while <code>update</code> calls itself on each child.</p>`,
+          });
+          upd(T[id].left); upd(T[id].right);
+          const a = S[T[id].left].all, b = S[T[id].right].all;
+          S[id].all = a && b;
+          marks[id] = 'done';
+          r.step({
+            lines: [31], routine: repeat('u-join'), recap: `rebuilt ${sp(id)}: ${a} && ${b} = ${a && b}`, answer: answer(),
+            views: views({ op, req, node: id, marks: { [id]: 'cur', [T[id].left]: 'read', [T[id].right]: 'read' }, hot: ['node'] }),
+            html: `<p>Back at node ${sp(id)}. Its children may have changed, so its own flag is rebuilt from theirs (amber): a span is fully tracked only when <b>both</b> halves are fully tracked.</p>`
+              + `<div class="calc">node.all = left.all && right.all = ${a} && ${b} = <b>${a && b}</b></div>`
+              + `<p>The node now reads <b>${cov(id)}</b>${cov(id) === 'mix' ? ': part of its span is tracked and part is not. The code stores that as <code>all = false</code>' : ''}.</p>`,
+          });
+        })(1);
+        const grew = madeCount() - before;
         r.step({
-          lines: [15, 16], answer: answer(),
-          views: views({ op, req: [left, right], tones: Object.fromEntries(ranges.map((_, k) => [k, 'done'])), next: next.map((iv, k) => ({ iv, tone: k === at ? 'cur' : 'match' })), at, hot: ['at'] }),
-          html: `<p>${old ? 'Every old range has been handled.' : ''} Insert ${show([left, right])} into <code>next</code> at position <code>at</code> = ${at} (<code>next.add(at, x)</code> puts <code>x</code> at that position and shifts the rest back), so the list stays sorted.</p>`
-            + `<p><code>ranges = next</code>: the bottom list replaces the old one. Tracked now: ${list(next)}.</p>`,
+          lines: val ? [10] : [13], answer: answer(), views: views({ op, req, hot: ['nodes created'] }),
+          html: `<p><span class="eq"><code>${op}</code> is finished.</span> Tracked now: ${tracked()}.</p>`
+            + `<p>${whole.length === 1 ? `One node, ${sp(whole[0])}, was written whole` : `${whole.length} nodes were written whole (green): ${whole.map(sp).join(', ')}`}. Only ${visited} node${visited === 1 ? ' was' : 's were'} visited${grew ? ` and ${grew} new one${grew === 1 ? ' was' : 's were'} created` : ''}; the full tree for this line would have ${ids.length}. On the real line of a billion points an operation still visits only about 30 levels of nodes.</p>`,
         });
-        ranges = next;
         return;
       }
 
-      if (kind === 'query') {
-        const op = `queryRange(${L0}, ${R0})`, me = qi++, tones = {};
-        let hit = -1;
-        r.step({
-          lines: [18], answer: answer(), views: views({ op, req: [L0, R0], hot: ['op', 'left', 'right'] }),
-          html: `<p><b><code>${op}</code>:</b> is every number of ${show([L0, R0])} (blue) tracked?</p>`
-            + (once('query') ? `<p>Because the ranges in the list never touch each other, there is a gap between any two of them. So the request is fully tracked only if <b>one single range</b> contains all of it: it must start at or before <code>left</code> and end at or after <code>right</code>.</p>` : '')
-            + (ranges.length ? '' : `<p><code>ranges</code> is empty, so the loop has nothing to check.</p>`),
-        });
-        for (let k = 0; k < ranges.length && hit < 0; k++) {
-          const iv = ranges[k], ok = iv[0] <= L0 && R0 <= iv[1];
-          if (ok) {
-            hit = k; tones[k] = 'match'; results[me] = true;
-            r.step({
-              lines: [19, 20], answer: answer(), views: views({ op, req: [L0, R0], tones: { ...tones } }),
-              html: `<p>Does ${show(iv)} contain ${show([L0, R0])}?</p><div class="calc">r[0] &lt;= left → ${iv[0]} &lt;= ${L0} ✓,  right &lt;= r[1] → ${R0} &lt;= ${iv[1]} ✓</div>`
-                + `<p><span class="eq">Yes: the blue request lies completely under the green range. Return true.</span></p>`,
-            });
-          } else {
-            const why = iv[0] > L0 ? `it starts at ${iv[0]}, after the request's left end ${L0}` : `it ends at ${iv[1]}, before the request's right end ${R0}`;
-            r.step({
-              lines: [19, 20], routine: repeat('q-miss'), recap: `${show(iv)} does not contain the request`, answer: answer(),
-              views: views({ op, req: [L0, R0], tones: { ...tones, [k]: 'read' } }),
-              html: `<p>Does ${show(iv)} (amber) contain ${show([L0, R0])}?</p><div class="calc">r[0] &lt;= left → ${iv[0]} &lt;= ${L0} ${iv[0] <= L0 ? '✓' : '✗'},  right &lt;= r[1] → ${R0} &lt;= ${iv[1]} ${R0 <= iv[1] ? '✓' : '✗'}</div>`
-                + `<p><span class="rd">No</span>: ${why}. ${k === ranges.length - 1 ? 'That was the last range.' : 'Try the next range.'}</p>`,
-            });
-            tones[k] = 'dim';
-          }
-        }
-        if (hit < 0) {
-          results[me] = false;
-          const cov = Array.from({ length: R0 - L0 }, (_, t) => L0 + t).filter(c => !ranges.some(iv => c >= iv[0] && c < iv[1]));
-          r.step({
-            lines: [21], answer: answer(), views: views({ op, req: [L0, R0], tones }),
-            html: `<p><span class="no">No range contains all of ${show([L0, R0])}. Return false.</span> ${ranges.length ? `In the picture, column${cov.length > 1 ? 's' : ''} ${cov.join(', ')} of the request ${cov.length > 1 ? 'have' : 'has'} nothing tracked underneath.` : 'Nothing is tracked at all.'}</p>`,
-          });
-        }
-        return;
-      }
-
-      /* remove */
-      const op = `removeRange(${L0}, ${R0})`, next = [], tones = {}, old = ranges.length;
-      const v = (o = {}) => views({ op, req: [L0, R0], tones: { ...tones, ...(o.tones || {}) }, next: next.map((iv, k) => ({ iv, tone: (o.fresh || []).includes(k) ? 'cur' : 'match' })) });
+      /* queryRange */
+      const op = `queryRange(${L}, ${Rt})`, me = qi++;
+      let visited = 0, culprit = null;
       r.step({
-        lines: [23, 24], answer: answer(), views: views({ op, req: [L0, R0], next: [], hot: ['op', 'left', 'right'] }),
-        html: `<p><b><code>${op}</code>:</b> stop tracking ${show([L0, R0])} (blue).</p>`
-          + (once('remove') ? `<p>Again the code builds a fresh list <code>next</code>. A range that does not reach into the request is copied unchanged. A range that does reach in is cut: whatever sticks out on the left of the request survives, whatever sticks out on the right survives, and the middle is dropped.</p>` : '')
-          + (old ? '' : `<p><code>ranges</code> is empty, so there is nothing to cut.</p>`),
+        lines: [15, 16], answer: answer(), views: views({ op, req, hot: ['op'] }),
+        html: `<p><b><code>${op}</code>:</b> is every point of ${asked} (blue) tracked?</p>`
+          + (once('query') ? `<p><code>query</code> walks the tree with the same three cases. A node <b>outside</b> ${asked} has no say and answers true. A node <b>fully inside</b> answers with its own flag <code>all</code>, without looking below. A node <b>partly inside</b> asks both children and joins their answers with <code>&&</code> (and): one false anywhere makes the whole answer false.</p>`
+            : `<p>Outside nodes answer true, a fully inside node answers with its flag, a partly inside node asks both children and joins them with <code>&&</code>.</p>`),
       });
-      ranges.forEach((iv, k) => {
-        const name = show(iv);
-        if (iv[1] <= L0 || iv[0] >= R0) {
-          next.push(iv); tones[k] = 'done';
-          const before = iv[1] <= L0;
+      const res = (function q(id) {
+        const { lo, hi } = T[id];
+        visited++;
+        if (Rt <= lo || hi <= L) {
+          marks[id] = 'dim';
           r.step({
-            lines: [25, 26, 27], routine: repeat('r-keep'), recap: `${name} is outside the request: copied to next`, answer: answer(),
-            views: v({ tones: { [k]: 'read' }, fresh: [next.length - 1] }),
-            html: `<p>Range ${name} (amber) ${before ? `ends at ${iv[1]}, and the request starts at ${L0}` : `starts at ${iv[0]}, and the request ends at ${R0}`}.</p><div class="calc">${before ? `r[1] &lt;= left → ${iv[1]} &lt;= ${L0}` : `r[0] &gt;= right → ${iv[0]} &gt;= ${R0}`} → <b>no shared numbers</b></div>`
-              + `<p>Copy it to <code>next</code> unchanged. <code>continue</code> means: skip the rest of the loop body and go on with the next range.${(before ? iv[1] === L0 : iv[0] === R0) ? ` Touching ends share nothing here, because a range stops just before its <code>end</code>.` : ''}</p>`,
+            lines: [34], routine: repeat('q-out'), recap: `${sp(id)} is outside ${asked}: answers true`, answer: answer(),
+            views: views({ op, req, node: id, hot: ['node'] }),
+            html: `<p>Node ${sp(id)} lies <b>entirely outside</b> ${asked}: ${outside(id)}.</p><div class="calc">${where(id)}</div><p>Nobody asked about its points, so it answers <b>true</b>, the value that never spoils an <code>&&</code>. Nothing below it is visited.</p>`,
           });
-          return;
+          return true;
         }
-        const fresh = [], parts = [];
-        if (iv[0] < L0) { next.push([iv[0], L0]); fresh.push(next.length - 1); parts.push(`the left piece ${show([iv[0], L0])} sticks out before ${L0} and survives`); }
-        if (iv[1] > R0) { next.push([R0, iv[1]]); fresh.push(next.length - 1); parts.push(`the right piece ${show([R0, iv[1]])} sticks out after ${R0} and survives`); }
-        tones[k] = 'done';
+        if (L <= lo && hi <= Rt) {
+          const ok = S[id].all;
+          marks[id] = ok ? 'match' : 'bad';
+          if (!ok) culprit = id;
+          r.step({
+            lines: [35], answer: answer(), views: views({ op, req, node: id, hot: ['node'] }),
+            html: `<p>Node ${sp(id)} lies <b>entirely inside</b> ${asked}, so its flag answers for its whole span.</p>`
+              + (ok ? `<p><span class="eq">It reads all: return true.</span> ${leaf(id) ? 'It is a single box.' : `The ${hi - lo} boxes below it are never looked at.`}</p>`
+                : `<p><span class="no">It reads ${cov(id)}, so <code>all</code> is false: return false.</span> ${leaf(id) ? `Box ${lo} is not tracked.` : 'Some point of its span is not tracked, and that is enough to fail the query.'}</p>`),
+          });
+          return ok;
+        }
+        const info = push(id), mid = lo + Math.floor((hi - lo) / 2);
+        marks[id] = 'path';
+        const firstPush = info.note && once('push'), firstMade = info.made && once('made'), firstQPush = info.note && once('qpush');
         r.step({
-          lines: [25, 26, 29, 30], routine: repeat('r-cut' + fresh.length), recap: `${name} cut by the request: ${fresh.length ? 'kept ' + fresh.map(f => show(next[f])).join(' and ') : 'nothing left'}`, answer: answer(),
-          views: v({ tones: { [k]: 'read' }, fresh }),
-          html: `<p>Range ${name} (amber) reaches into the request ${show([L0, R0])}, so it cannot be copied whole.</p>`
-            + `<div class="calc">r[0] &lt; left → ${iv[0]} &lt; ${L0} → ${iv[0] < L0 ? '<b>yes</b>' : 'no'},   r[1] &gt; right → ${iv[1]} &gt; ${R0} → ${iv[1] > R0 ? '<b>yes</b>' : 'no'}</div>`
-            + `<p>${parts.length ? parts.join('; ') + '.' : 'Nothing sticks out on either side: the whole range lies inside the request and is dropped.'}${fresh.length === 2 ? ' One range became two.' : ''}</p>`,
+          lines: [36, ...pushLines(info), 37, 38],
+          routine: !firstPush && !firstMade && !firstQPush && repeat('q-part' + (info.note ? 'n' : '')), answer: answer(),
+          recap: `${sp(id)} is partly inside ${asked}: ${info.made ? 'children created, ' : ''}${info.note ? `note ▼${lazyWord(info.note)} pushed down, ` : ''}asked ${sp(T[id].left)}`,
+          views: views({ op, req, node: id, mid, marks: { [id]: 'cur' }, hot: ['node', 'mid'] }),
+          html: `<p>Node ${sp(id)} is only <b>partly inside</b> ${asked}. Its flag (${cov(id)}) speaks for its whole span, including boxes nobody asked about, so it cannot be used. Look below.</p>`
+            + pushText(id, info)
+            + (firstQPush ? `<p>Even a query pushes notes down: the children must hold correct flags before they are read.</p>` : '')
+            + `<div class="calc">mid = ${lo} + (${hi} - ${lo}) / 2 = <b>${mid}</b>  →  ask ${sp(T[id].left)} first, then ${sp(T[id].right)}</div>`,
         });
-      });
+        const a = q(T[id].left);
+        if (!a) {
+          marks[id] = 'done';
+          const firstCut = once('cut');
+          r.step({
+            lines: [38, 39], routine: !firstCut, recap: `${sp(id)} passed up false without asking ${sp(T[id].right)}`, answer: answer(),
+            views: views({ op, req, node: id, marks: { [id]: 'cur' }, hot: ['node'] }),
+            html: `<p>Back at node ${sp(id)}: its left half ${sp(T[id].left)} answered <b>false</b>.</p><div class="calc">false && (anything) = <b>false</b></div>`
+              + `<p><span class="no">The answer is already decided</span>, so Java does not run the right side of <code>&&</code>: ${sp(T[id].right)} is never visited. ${id === 1 ? 'The root returns false.' : 'This node passes false up to its caller.'}</p>`,
+          });
+          return false;
+        }
+        const b = q(T[id].right);
+        marks[id] = 'done';
+        r.step({
+          lines: [38, 39], routine: repeat('q-join'), recap: `${sp(id)} passed up true && ${b} = ${b}`, answer: answer(),
+          views: views({ op, req, node: id, marks: { [id]: 'cur' }, hot: ['node'] }),
+          html: `<p>Node ${sp(id)} has both answers back: true from ${sp(T[id].left)} and ${b} from ${sp(T[id].right)}.</p><div class="calc">true && ${b} = <b>${b}</b></div><p>${id === 1 ? `The root returns ${b}.` : `It passes ${b} up to its caller.`}</p>`,
+        });
+        return b;
+      })(1);
+      results[me] = res;
+      const ln = line(), cells = {}, gaps = [];
+      for (let c = L; c < Rt; c++) { cells[c] = ln[c] ? 'match' : 'bad'; if (!ln[c]) gaps.push(c); }
       r.step({
-        lines: [32], answer: answer(), views: views({ op, req: [L0, R0], tones: Object.fromEntries(ranges.map((_, k) => [k, 'done'])), next: next.map(iv => ({ iv, tone: 'match' })) }),
-        html: `<p><code>ranges = next</code>: the bottom list replaces the old one. Tracked now: ${list(next)}. Nothing under the blue request is left.</p>`,
+        lines: [16], answer: answer(), views: views({ op, req, cells, hot: ['op'] }),
+        html: (res ? `<p><span class="eq"><code>${op}</code> = true.</span> Every box of ${asked} is tracked (green on the line).` : `<p><span class="no"><code>${op}</code> = false.</span> Node ${sp(culprit)} (red) is inside the request and not fully tracked. On the line, box${gaps.length > 1 ? 'es' : ''} ${gaps.join(', ')} of the request ${gaps.length > 1 ? 'are' : 'is'} not tracked (red).`)
+          + ` Only ${visited} node${visited === 1 ? ' was' : 's were'} visited.</p>`,
       });
-      ranges = next;
     });
 
+    marks = {}; edgeMarks = {};
     r.step({
-      lines: [1, 3], done: true, views: views(),
+      lines: [1, 8], done: true, views: views({ op: 'done' }),
       answer: { label: 'queryRange answers', text: results.length ? results.join(', ') : '(no queries)' },
-      html: `<p><span class="eq">All ${ops.length} operation${ops.length > 1 ? 's are' : ' is'} finished${results.length ? `; the queries returned ${results.join(', ')}` : ''}.</span> Still tracked: ${list(ranges)}.</p>`
-        + `<p>This is correct because the list is always sorted with a gap between neighbours: add merges everything the new range touches, remove keeps only the parts outside the removed stretch, and so a query needs just one range that contains it. Each operation here walks the whole list; a sorted map (Java's <code>TreeMap</code>) or a segment tree finds the affected ranges in about log n steps, which matters only when the list is long.</p>`,
+      html: `<p><span class="eq">All ${ops.length} operation${ops.length > 1 ? 's are' : ' is'} finished${results.length ? `; the queries returned ${results.join(', ')}` : ''}.</span> Still tracked: ${tracked()}. The tree needed ${madeCount()} of its ${ids.length} possible nodes.</p>`
+        + `<p>This is correct because of two rules that always hold. A node with a note speaks for everything below it, and the note is pushed down before anyone reads or writes below. A node without a note equals <code>left.all && right.all</code>, rebuilt after every change below it. So the flag of any node a query reads is always true to the line.</p>`,
     });
     return r.finish();
   }
@@ -208,69 +346,35 @@
     id: 'range-module',
     category: 'Segment Trees',
     title: 'Range Module',
-    subtitle: 'A sorted list of ranges that never overlap',
-    goal: 'Track stretches of the number line: add one, remove one, and ask whether a stretch is fully tracked.',
-    complexity: 'O(n) per operation with a list · O(log n) with a TreeMap or segment tree',
-    idea: 'Track half-open ranges <code>[left, right)</code> with add, remove and query. Marking each number is impossible because the numbers go up to a billion. Keep a sorted list of ranges that never overlap or touch. Adding swallows every range the new one touches; removing cuts ranges and keeps what sticks out; a query is true only if one range contains the whole request.',
-    insight: `<span class="k">ranges: sorted, with a gap between neighbours; [start, end) leaves end out</span>
-add:    r.end &lt; left → before · r.start &gt; right → after · else swallow
-remove: keep [r.start, left) and [right, r.end) when they exist
-query:  true if one range has r.start &lt;= left and right &lt;= r.end`,
-    code: {
-      lang: 'Java',
-      lines: [
-        'class RangeModule {',
-        '    // sorted, never touching; each entry is {start, end}',
-        '    List<int[]> ranges = new ArrayList<>();',
-        '    void addRange(int left, int right) {',
-        '        List<int[]> next = new ArrayList<>();',
-        '        int at = 0;',
-        '        for (int[] r : ranges) {',
-        '            if (r[1] < left) { next.add(r); at++; }',
-        '            else if (r[0] > right) next.add(r);',
-        '            else {  // touches the request',
-        '                left = Math.min(left, r[0]);',
-        '                right = Math.max(right, r[1]);',
-        '            }',
-        '        }',
-        '        next.add(at, new int[]{left, right});',
-        '        ranges = next;',
-        '    }',
-        '    boolean queryRange(int left, int right) {',
-        '        for (int[] r : ranges)',
-        '            if (r[0] <= left && right <= r[1]) return true;',
-        '        return false;',
-        '    }',
-        '    void removeRange(int left, int right) {',
-        '        List<int[]> next = new ArrayList<>();',
-        '        for (int[] r : ranges) {',
-        '            if (r[1] <= left || r[0] >= right) {',
-        '                next.add(r); continue;',
-        '            }',
-        '            if (r[0] < left) next.add(new int[]{r[0], left});',
-        '            if (r[1] > right) next.add(new int[]{right, r[1]});',
-        '        }',
-        '        ranges = next;',
-        '    }',
-        '}',
-      ],
-    },
+    subtitle: 'Segment tree with lazy notes: write one node, push down later',
+    goal: 'Track stretches of the number line: add one, remove one, and ask whether every point of a stretch is tracked.',
+    complexity: 'O(log M) per operation · M = length of the line',
+    idea: 'Track half-open ranges <code>[left, right)</code> with add, remove and query. Marking every point one by one is far too slow: one range can hold a billion points. A <b>segment tree</b> cuts the line in halves again and again, and each node stores one flag: is my whole span tracked? An add or remove writes that flag on the few big nodes that lie fully inside the range and leaves a <b>lazy note</b> there ("everything below me is tracked / untracked"), pushed down to the children only when a later operation must look below. The line is far too long to build every node up front, so nodes are created only when first needed.',
+    insight: `<span class="k">node covers [lo, hi), children [lo, mid) and [mid, hi)</span>
+update: outside → skip · inside → set all, leave note, stop
+        partly → pushDown, ask both children, rebuild
+node.all = left.all && right.all
+query:  outside → true · inside → node.all · partly → left && right
+<span class="k">pushDown: make missing children, hand them the note, erase it</span>`,
+    code: { lang: 'Java', lines: CODE },
     presets: [
-      { label: 'classic: add, remove, three queries', values: { ops: [['add', 2, 10], ['remove', 5, 7], ['query', 2, 5], ['query', 4, 6], ['query', 7, 8]] } },
-      { label: 'add joins neighbours', values: { ops: [['add', 1, 3], ['add', 6, 8], ['add', 3, 6], ['query', 2, 7], ['add', 10, 12], ['query', 7, 11]] } },
-      { label: 'remove across several', values: { ops: [['add', 0, 4], ['add', 5, 8], ['add', 9, 12], ['remove', 2, 10], ['query', 0, 2], ['query', 1, 3]] } },
+      { label: 'classic: add, remove, three queries', values: { ops: [['add', 2, 7], ['remove', 4, 5], ['query', 2, 4], ['query', 3, 5], ['query', 5, 6]] } },
+      { label: 'two added ranges join', values: { ops: [['add', 1, 3], ['add', 3, 6], ['query', 2, 5], ['query', 5, 7]] } },
+      { label: 'whole line, cut a hole, refill part', values: { ops: [['add', 0, 8], ['remove', 2, 6], ['add', 3, 4], ['query', 3, 4], ['query', 2, 4]] } },
       { label: 'empty module', values: { ops: [['query', 3, 5], ['remove', 1, 4], ['add', 3, 5], ['query', 3, 5]] } },
     ],
     legend: [
-      { tone: 'cur', label: 'working on now: the request, or a piece just written to next' },
-      { tone: 'read', label: 'comparing: the tracked range being checked against the request' },
-      { tone: 'match', label: 'accepted: ranges kept in next, or the range that contains a query' },
-      { tone: 'done', label: 'finished: old ranges already handled by this operation' },
-      { tone: 'dim', label: 'ruled out: a range that does not contain the query' },
-      { label: '• = tracked, not looked at yet' },
+      { tone: 'cur', label: 'working on now: the node being visited, the boxes of the requested range' },
+      { tone: 'read', label: 'looked at: the two children whose flags rebuild their parent' },
+      { tone: 'match', label: 'accepted: a node fully inside the range, written whole (update) or answering true (query)' },
+      { tone: 'bad', label: 'rejected: a node or box inside the query that is not fully tracked' },
+      { tone: 'path', label: 'kept aside: a node waiting for its children' },
+      { tone: 'done', label: 'finished: a node that rebuilt its flag or passed its answer up' },
+      { tone: 'dim', label: 'ruled out: a node entirely outside the range' },
+      { label: '▼all / ▼none = lazy note waiting on a node · old = value overruled by a note above · dot = not created' },
     ],
     answerHint: 'true or false per queryRange call',
-    openAt: 5,
+    openAt: 21,
     build,
   });
 })();

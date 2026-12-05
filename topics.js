@@ -2704,12 +2704,12 @@ AlgoLab.TOPICS = {
   }
  },
  "Segment Trees": {
-  "blurb": "A segment tree stores answers for chunks of an array in a tree, so both changing values and asking about any range take about log n steps. Sorted range lists solve close cousins.",
+  "blurb": "A segment tree stores answers for chunks of an array in a tree, so both changing values and asking about any range take about log n steps. With lazy notes it can also change a whole range at once.",
   "analogy": "Like a company where each manager keeps the total for their team, so a question about many people needs only a few managers.",
   "signals": [
    "Many range queries mixed with updates to the same data",
    "Asks for the sum, minimum or maximum over a range again and again",
-   "Ranges are added, removed or stacked over time",
+   "A whole range is overwritten, switched on or off, or raised at once, and later ranges are asked about",
    "A prefix sum array would need rebuilding after every change"
   ],
   "avoid": [
@@ -2725,8 +2725,8 @@ AlgoLab.TOPICS = {
     ]
    },
    {
-    "name": "Sorted lists of ranges",
-    "note": "When coordinates are too large for an array, keep the ranges themselves in a list and compare each new range with the ones it overlaps.",
+    "name": "Range updates with lazy notes",
+    "note": "A whole range changes at once: the tree writes the change on a few big nodes, leaves a note there, and pushes it down only when something has to look below.",
     "ids": [
      "falling-squares",
      "range-module"
@@ -2740,8 +2740,8 @@ AlgoLab.TOPICS = {
      "then": "Point update, range query"
     },
     {
-     "if": "Ranges on a huge number line are added, removed or stacked and you ask about cover or height",
-     "then": "Sorted lists of ranges"
+     "if": "A whole range is set, covered or cleared in one go, and you then ask for the max over a range or whether a range is fully covered",
+     "then": "Range updates with lazy notes"
     }
    ],
    "templates": [
@@ -2772,6 +2772,46 @@ AlgoLab.TOPICS = {
       "}"
      ],
      "cost": "O(log n) per update or query, O(n) space"
+    },
+    {
+     "name": "Segment tree, range assign with lazy notes",
+     "use": "Set every slot of a range to one value and ask for the maximum of a range. A node fully inside the range takes the value and keeps a note for its children.",
+     "java": [
+      "int[] max, lazy;   // size 4 * n; lazy 0 = no note",
+      "",
+      "void pushDown(int node) {",
+      "    if (lazy[node] == 0) return;",
+      "    for (int c = 2 * node; c <= 2 * node + 1; c++) {",
+      "        max[c] = lazy[node];",
+      "        lazy[c] = lazy[node];",
+      "    }",
+      "    lazy[node] = 0;",
+      "}",
+      "",
+      "void assign(int node, int lo, int hi, int l, int r, int h) {",
+      "    if (r < lo || hi < l) return;              // no overlap",
+      "    if (l <= lo && hi <= r) {                  // fully inside",
+      "        max[node] = h;",
+      "        lazy[node] = h;                        // leave a note, stop here",
+      "        return;",
+      "    }",
+      "    pushDown(node);                            // about to look below",
+      "    int mid = (lo + hi) / 2;",
+      "    assign(2 * node, lo, mid, l, r, h);",
+      "    assign(2 * node + 1, mid + 1, hi, l, r, h);",
+      "    max[node] = Math.max(max[2 * node], max[2 * node + 1]);",
+      "}",
+      "",
+      "int query(int node, int lo, int hi, int l, int r) {",
+      "    if (r < lo || hi < l) return 0;",
+      "    if (l <= lo && hi <= r) return max[node];",
+      "    pushDown(node);",
+      "    int mid = (lo + hi) / 2;",
+      "    return Math.max(query(2 * node, lo, mid, l, r),",
+      "                    query(2 * node + 1, mid + 1, hi, l, r));",
+      "}"
+     ],
+     "cost": "O(log n) per assign and per query, O(n) space"
     },
     {
      "name": "Fenwick tree for sums",
@@ -2840,12 +2880,17 @@ AlgoLab.TOPICS = {
     {
      "slip": "Mixing ranges that include the right end with ranges that do not",
      "fix": "Pick one rule, say it out loud, and keep it in every method."
+    },
+    {
+     "slip": "Going below a node that still holds a lazy note, so the children show old values.",
+     "fix": "Call pushDown at the top of every partial-overlap step, in updates and in queries."
     }
    ],
    "tips": [
     "Start with the simple answer: prefix sums if nothing changes, a loop if queries are few.",
     "Explain the three query cases: no overlap, full overlap, and partial overlap that splits in two.",
-    "If only sums are needed, offer a Fenwick tree. It is shorter and easier to get right."
+    "If only sums are needed, offer a Fenwick tree. It is shorter and easier to get right.",
+    "For range updates, say the lazy idea in one line: write the change on the big node, leave a note, and push it down only when you must look below."
    ],
    "related": [
     {

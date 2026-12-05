@@ -517,12 +517,12 @@ AlgoLab.PATTERNS = {
   "spot": "Cut a string into dictionary words with the fewest letters left over; the best result from position i onward does not depend on what came before."
  },
  "falling-squares": {
-  "pattern": "Simulation",
+  "pattern": "Segment tree",
   "also": [
-   "Segment tree",
-   "Interval sorting and merging"
+   "Coordinate compression",
+   "Lazy propagation"
   ],
-  "spot": "Ranges are stacked one by one on a huge line and each new one rests on the tallest earlier range it overlaps."
+  "spot": "Each drop needs the maximum over a stretch of a huge line, then overwrites that whole stretch with one new value."
  },
  "find-all-anagrams-in-a-string": {
   "pattern": "Fixed-size window",
@@ -1474,12 +1474,12 @@ AlgoLab.PATTERNS = {
   "spot": "Sort in place by splitting the range around one chosen value and sorting each side."
  },
  "range-module": {
-  "pattern": "Interval sorting and merging",
+  "pattern": "Segment tree",
   "also": [
-   "Sorted set / ordered map",
-   "Segment tree"
+   "Lazy propagation",
+   "Dynamic node creation"
   ],
-  "spot": "Ranges on a line up to a billion are added and removed over time, and you are asked whether a span is fully covered."
+  "spot": "Whole ranges are switched on and off over a huge number line, and queries ask whether an entire range is covered."
  },
  "range-sum-query-2d-immutable": {
   "pattern": "Prefix sums",
