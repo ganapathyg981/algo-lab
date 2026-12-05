@@ -150,7 +150,7 @@
 
   AlgoLab.register({
     id: 'count-of-smaller-numbers-after-self',
-    category: 'Binary Search',
+    category: 'Arrays & Hashing',
     title: 'Count of Smaller Numbers After Self',
     subtitle: 'Merge sort that counts while it merges',
     goal: 'For every number in a list, count how many numbers to its right are smaller than it.',

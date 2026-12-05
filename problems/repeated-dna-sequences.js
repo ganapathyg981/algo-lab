@@ -89,7 +89,7 @@
 
   AlgoLab.register({
     id: 'repeated-dna-sequences',
-    category: 'Bit Manipulation',
+    category: 'Sliding Window',
     title: 'Repeated DNA Sequences',
     subtitle: 'A window of 10 letters and a set of windows seen',
     goal: 'Find every run of 10 letters that appears more than once in the DNA string.',

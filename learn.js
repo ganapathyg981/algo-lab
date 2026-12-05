@@ -209,11 +209,12 @@
   }
 
   /* Search and filters: shown in place of the path while a search or a filter is on. */
+  const pats = id => { const t = (A.PATTERNS || {})[id]; return t ? [t.pattern, ...(t.also || [])].join(' ') : ''; };
   function results() {
     const chip = (f, label, on) => `<button class="fchip${on ? ' on' : ''}" data-f="${f}" aria-pressed="${on}">${label}</button>`;
     const words = filt.q.toLowerCase().split(/\s+/).filter(Boolean);
     const hits = path().filter(x => {
-      const p = x.p, text = (p.title + ' ' + (p.subtitle || '') + ' ' + x.cat + ' ' + x.group).toLowerCase();
+      const p = x.p, text = (p.title + ' ' + (p.subtitle || '') + ' ' + x.cat + ' ' + x.group + ' ' + pats(p.id)).toLowerCase();
       return words.every(w => text.includes(w)) && (!filt.d || meta(p.id).d === filt.d) && (!filt.st || (status(p.id) || 'new') === filt.st) && (!filt.nc || meta(p.id).nc);
     });
     $('home').innerHTML = `
@@ -325,7 +326,9 @@
     $('ltabs').querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.t === labTab));
     $('try').hidden = false;
     if (open) {
-      $('try').innerHTML = (hints.length ? `<details><summary>Hints for this problem (${hints.length})</summary><ol class="hints">${items}</ol></details>` : '')
+      const pat = (A.PATTERNS || {})[openId];
+      $('try').innerHTML = (pat ? `<div class="patcard"><div><span class="gk">Pattern</span><p><b>${esc(pat.pattern)}</b>${(pat.also || []).length ? `<span class="also"> · also uses ${pat.also.map(esc).join(', ')}</span>` : ''}</p></div><div><span class="gk">How to spot it next time</span><p>${esc(pat.spot)}</p></div></div>` : '')
+        + (hints.length ? `<details><summary>Hints for this problem (${hints.length})</summary><ol class="hints">${items}</ol></details>` : '')
         + `<div class="trybtns"><button class="btn primary big" id="gorun">Step through the code →</button></div>`;
       $('gorun').onclick = () => { labTab = 'run'; tryPanel(); window.scrollTo(0, 0); };
       return;

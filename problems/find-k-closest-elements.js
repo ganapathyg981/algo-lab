@@ -76,7 +76,7 @@
 
   AlgoLab.register({
     id: 'find-k-closest-elements',
-    category: 'Sliding Window',
+    category: 'Two Pointers',
     title: 'Find K Closest Elements',
     subtitle: 'Drop the farther end until k remain',
     goal: 'Pick the k numbers nearest to x from a sorted list.',

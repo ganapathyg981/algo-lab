@@ -114,7 +114,7 @@
 
   AlgoLab.register({
     id: 'extra-characters-in-a-string',
-    category: 'Tries',
+    category: '1-D DP',
     title: 'Extra Characters in a String',
     subtitle: 'Fewest leftover letters, filled right to left',
     goal: 'Cut a string into dictionary words so that as few letters as possible are left over.',

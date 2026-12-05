@@ -27,11 +27,17 @@ AlgoLab.TOPICS = {
     ]
    },
    {
-    "name": "Take or skip states",
-    "note": "Carry a small number of running states forward and update them at every item.",
+    "name": "Take or skip",
+    "note": "At each item you either skip it or take it, and taking it rules out its neighbour.",
     "ids": [
      "house-robber",
-     "house-robber-ii",
+     "house-robber-ii"
+    ]
+   },
+   {
+    "name": "Several states per step",
+    "note": "One number per position is not enough, so two running values are kept and both are updated at every item.",
+    "ids": [
      "maximum-product-subarray",
      "best-time-to-buy-and-sell-stock-with-transaction-fee"
     ]
@@ -52,7 +58,8 @@ AlgoLab.TOPICS = {
     "note": "The answer ending at i comes from checking every earlier position, not just the nearest ones.",
     "ids": [
      "longest-increasing-subsequence",
-     "word-break"
+     "word-break",
+     "extra-characters-in-a-string"
     ]
    },
    {
@@ -71,15 +78,19 @@ AlgoLab.TOPICS = {
      "then": "Fixed steps back"
     },
     {
-     "if": "At each item you take it or skip it, and neighbours or a held share limit the choice",
-     "then": "Take or skip states"
+     "if": "At each item you take it or skip it, and taking it rules out its neighbour",
+     "then": "Take or skip"
+    },
+    {
+     "if": "One best-so-far value is not enough: you need two per position, such as largest and smallest product, or holding a share and not holding",
+     "then": "Several states per step"
     },
     {
      "if": "Reach a target amount using pieces such as coins, squares or a subset of numbers",
      "then": "Build up a total"
     },
     {
-     "if": "Best result ending at i could continue from any earlier index, not only the nearest",
+     "if": "Best result ending at i could continue from any earlier index or any dictionary word, not only the nearest",
      "then": "Look back at all"
     },
     {
@@ -243,12 +254,12 @@ AlgoLab.TOPICS = {
    },
    {
     "name": "Position plus extra state",
-    "note": "Besides the position, track one more fact, such as holding a share or how many trades are used.",
+    "note": "Besides the position, track one more fact, such as holding a share, how many trades are used, or the current move limit in a game.",
     "ids": [
      "stock-cooldown",
-     "stone-game-ii",
      "best-time-to-buy-and-sell-stock-iii",
-     "best-time-to-buy-and-sell-stock-iv"
+     "best-time-to-buy-and-sell-stock-iv",
+     "stone-game-ii"
     ]
    },
    {
@@ -269,6 +280,10 @@ AlgoLab.TOPICS = {
      "then": "Grid paths"
     },
     {
+     "if": "Longest path in a grid in four directions that only steps onto larger values: search from each cell and save its answer",
+     "then": "Grid paths"
+    },
+    {
      "if": "Choose numbers or coins to hit a target sum, or split them into two close halves",
      "then": "Pick items for a sum"
     },
@@ -277,7 +292,7 @@ AlgoLab.TOPICS = {
      "then": "Two string tables"
     },
     {
-     "if": "The index alone is not enough: you also need holding or not, or trades left",
+     "if": "The index alone is not enough: you also need holding or not, trades left, or the current move limit in a game",
      "then": "Position plus extra state"
     },
     {
@@ -409,7 +424,8 @@ AlgoLab.TOPICS = {
    "Connect every point with the least total cost",
    "A route is judged by its worst step, not the sum of steps",
    "A limit on the number of stops or edges in the route",
-   "Rules of the form a before b that must be turned into one order"
+   "Rules of the form a before b that must be turned into one order",
+   "Every edge, such as a ticket, must be used exactly once in one trip"
   ],
   "avoid": [
    "Every edge costs the same: plain breadth-first search is simpler",
@@ -436,11 +452,17 @@ AlgoLab.TOPICS = {
     ]
    },
    {
-    "name": "Orders built from edges",
-    "note": "Turn the input into before and after edges, then write nodes down as they become free or finished.",
+    "name": "Orders built from rules",
+    "note": "Dig the before and after rules out of the input, then write nodes down as they become free (topological sort).",
     "ids": [
      "alien-dictionary",
-     "build-a-matrix-with-conditions",
+     "build-a-matrix-with-conditions"
+    ]
+   },
+   {
+    "name": "Route using every edge",
+    "note": "Walk until stuck while using up edges, and write a node down only when it has no edge left, so the route is built from its end.",
+    "ids": [
      "reconstruct-itinerary"
     ]
    }
@@ -448,7 +470,7 @@ AlgoLab.TOPICS = {
   "guide": {
    "choose": [
     {
-     "if": "Edges have costs and you want the cheapest route, maybe with a stop limit",
+     "if": "Edges have costs and you want the cheapest route, maybe with a stop limit or judged by its worst step",
      "then": "Cheapest path search"
     },
     {
@@ -456,8 +478,12 @@ AlgoLab.TOPICS = {
      "then": "Spanning trees and union-find"
     },
     {
-     "if": "Rules like a before b must become one full order, or use every edge once",
-     "then": "Orders built from edges"
+     "if": "Rules like a before b are hidden in the input and must become one full order",
+     "then": "Orders built from rules"
+    },
+    {
+     "if": "Every edge, such as a ticket, must be used exactly once in one trip",
+     "then": "Route using every edge"
     }
    ],
    "templates": [
@@ -603,36 +629,50 @@ AlgoLab.TOPICS = {
   ],
   "groups": [
    {
-    "name": "Single-pass scans",
-    "note": "Walk the list once and carry only a small running state, such as a counter or a candidate.",
+    "name": "One-pass scans",
+    "note": "Walk the input once and place or add each item using only its index or its neighbour, with no lookup table.",
     "ids": [
      "concatenation-of-array",
      "longest-common-prefix",
-     "best-time-to-buy-and-sell-stock-ii",
      "encode-and-decode-strings",
+     "best-time-to-buy-and-sell-stock-ii"
+    ]
+   },
+   {
+    "name": "Seen-before lookups",
+    "note": "Store what you have passed in a hash set or map so 'is this value here?' is answered in one step.",
+    "ids": [
+     "contains-duplicate",
+     "two-sum",
+     "valid-sudoku",
+     "longest-consecutive-sequence",
+     "verifying-an-alien-dictionary"
+    ]
+   },
+   {
+    "name": "Counting and grouping",
+    "note": "Count how often each item appears, or build a key that is the same for every item of a group.",
+    "ids": [
+     "valid-anagram",
+     "group-anagrams",
+     "top-k-frequent-elements"
+    ]
+   },
+   {
+    "name": "Majority voting",
+    "note": "Find a value that fills a large share of the list with one or two candidates and counters instead of a count map.",
+    "ids": [
      "majority-element",
      "majority-element-ii"
     ]
    },
    {
-    "name": "Hash set and map lookups",
-    "note": "Store what you have seen, or a count or key for it, so each later check is one instant look-up.",
-    "ids": [
-     "contains-duplicate",
-     "two-sum",
-     "valid-anagram",
-     "group-anagrams",
-     "valid-sudoku",
-     "top-k-frequent-elements",
-     "longest-consecutive-sequence"
-    ]
-   },
-   {
-    "name": "Build a hash table",
-    "note": "Turn a key into a bucket number and keep keys that collide in a short chain inside that bucket.",
+    "name": "Build it from an array",
+    "note": "Design problems where a plain array plus index arithmetic becomes a hash set, a hash map or a ring-shaped queue.",
     "ids": [
      "design-hashset",
-     "design-hashmap"
+     "design-hashmap",
+     "design-circular-queue"
     ]
    },
    {
@@ -657,28 +697,43 @@ AlgoLab.TOPICS = {
    },
    {
     "name": "In-place rearranging",
-    "note": "Move values to where they belong by swapping inside the same array, with no second array.",
+    "note": "Move values to where they belong by swapping or overwriting inside the same array, with no second array.",
     "ids": [
      "remove-element",
      "sort-colors",
-     "quick-sort",
      "first-missing-positive"
+    ]
+   },
+   {
+    "name": "Sorting by hand",
+    "note": "Write the sort yourself: split the list, sort the parts, and sometimes count something while the parts are combined.",
+    "ids": [
+     "quick-sort",
+     "count-of-smaller-numbers-after-self"
     ]
    }
   ],
   "guide": {
    "choose": [
     {
-     "if": "One pass is enough and you only need a running counter, best value or candidate",
-     "then": "Single-pass scans"
+     "if": "Each item can be handled from its own index or its neighbour alone, with nothing to look up",
+     "then": "One-pass scans"
     },
     {
-     "if": "Asks for duplicates, a matching pair, a count of each value, or grouping alike items",
-     "then": "Hash set and map lookups"
+     "if": "Asks for a duplicate, a matching pair, whether a value is present, or the rank of a letter in a custom order",
+     "then": "Seen-before lookups"
     },
     {
-     "if": "Asks you to write your own hash set or hash map without the built-in classes",
-     "then": "Build a hash table"
+     "if": "Asks how often each value or letter appears, or to put alike items into groups",
+     "then": "Counting and grouping"
+    },
+    {
+     "if": "One value fills more than half (or a third) of the list and O(1) extra memory is wanted",
+     "then": "Majority voting"
+    },
+    {
+     "if": "Asks you to write your own hash set, hash map or fixed-size queue on top of a plain array",
+     "then": "Build it from an array"
     },
     {
      "if": "Many range sum or product questions on an array that never changes",
@@ -691,6 +746,10 @@ AlgoLab.TOPICS = {
     {
      "if": "Must reorder or remove items inside the same array using O(1) extra memory",
      "then": "In-place rearranging"
+    },
+    {
+     "if": "Asks you to write the sort yourself, or to count pairs that are out of order",
+     "then": "Sorting by hand"
     }
    ],
    "templates": [
@@ -827,21 +886,19 @@ AlgoLab.TOPICS = {
     "note": "Only move forward through the list, and stop a branch as soon as it passes the size or sum limit.",
     "ids": [
      "combinations",
-     "combination-sum",
      "combination-sum-iii",
+     "combination-sum",
      "combination-sum-ii"
     ]
    },
    {
     "name": "Permutations and orderings",
-    "note": "Fill one position at a time with an unused item, or count whole blocks to jump to the k-th one.",
+    "note": "Fill one position at a time with an item that is not used yet, and reject a bad item the moment it is placed.",
     "ids": [
      "permutations",
-     "permutations-ii",
      "beautiful-arrangement",
-     "palindrome-permutation-ii",
-     "kth-happy-string",
-     "permutation-sequence"
+     "permutations-ii",
+     "palindrome-permutation-ii"
     ]
    },
    {
@@ -852,6 +909,14 @@ AlgoLab.TOPICS = {
      "generate-parentheses",
      "palindrome-partitioning",
      "word-break-ii"
+    ]
+   },
+   {
+    "name": "The k-th in order",
+    "note": "Only one answer from the sorted list is wanted: count answers as they are built in sorted order, or skip whole blocks of them with arithmetic.",
+    "ids": [
+     "kth-happy-string",
+     "permutation-sequence"
     ]
    },
    {
@@ -884,12 +949,16 @@ AlgoLab.TOPICS = {
      "then": "Combinations to a target"
     },
     {
-     "if": "Asks for every ordering of the items, or the k-th one in sorted order",
+     "if": "Asks for every ordering of the items, or to count the orderings that obey a rule",
      "then": "Permutations and orderings"
     },
     {
      "if": "Build every valid string, or split a string into valid pieces",
      "then": "Building and cutting strings"
+    },
+    {
+     "if": "Asks for only the k-th answer in sorted (dictionary) order",
+     "then": "The k-th in order"
     },
     {
      "if": "Split numbers into k groups that all have the same sum",
@@ -993,7 +1062,8 @@ AlgoLab.TOPICS = {
    "tips": [
     "Draw the decision tree for a tiny input first. Each level is one choice and each leaf is one answer.",
     "State the cost as number of leaves times work per leaf, such as 2^n subsets times n to copy each one.",
-    "If only a count or a best value is asked and states repeat, say you would switch to dynamic programming."
+    "If only a count or a best value is asked and states repeat, say you would switch to dynamic programming.",
+    "If only the k-th answer is asked, try choices in sorted order and stop at the k-th leaf. If every branch has the same known size, skip whole branches with division instead of walking them."
    ],
    "related": [
     {
@@ -1026,16 +1096,21 @@ AlgoLab.TOPICS = {
   ],
   "groups": [
    {
-    "name": "Classic sorted search",
+    "name": "Find an exact target",
     "note": "Compare the middle item with the target and keep only the half that can still contain it.",
     "ids": [
      "binary-search",
      "guess-number-higher-or-lower",
+     "search-a-2d-matrix"
+    ]
+   },
+   {
+    "name": "Find a boundary",
+    "note": "Do not stop at a hit: keep halving until lo and hi close in on the first or last position where a rule holds.",
+    "ids": [
      "search-insert-position",
      "first-bad-version",
-     "find-first-and-last-position-of-element-in-sorted-array",
-     "search-a-2d-matrix",
-     "time-based-key-value-store"
+     "find-first-and-last-position-of-element-in-sorted-array"
     ]
    },
    {
@@ -1056,11 +1131,10 @@ AlgoLab.TOPICS = {
     "ids": [
      "sqrt-x",
      "koko-eating-bananas",
-     "capacity-to-ship-packages-within-d-days",
      "minimized-maximum-of-products-distributed-to-any-store",
      "minimum-limit-of-balls-in-a-bag",
+     "capacity-to-ship-packages-within-d-days",
      "magnetic-force-between-two-balls",
-     "divide-two-integers",
      "split-array-largest-sum"
     ]
    },
@@ -1074,21 +1148,30 @@ AlgoLab.TOPICS = {
     ]
    },
    {
-    "name": "Cuts and sorted helpers",
-    "note": "Hard cases: search for a cut point across two lists, or keep earlier values in sorted order as you go.",
+    "name": "Floor and ceiling lookups",
+    "note": "Keep stored values in sorted order and ask for the nearest one at or below, or at or above, a number.",
     "ids": [
-     "median-of-two-sorted-arrays",
-     "count-of-smaller-numbers-after-self",
-     "shortest-subarray-with-sum-at-least-k",
+     "time-based-key-value-store",
      "max-sum-of-rectangle-no-larger-than-k"
+    ]
+   },
+   {
+    "name": "Cut two sorted lists",
+    "note": "Binary search for a cut position in one list; the cut in the other list follows from it.",
+    "ids": [
+     "median-of-two-sorted-arrays"
     ]
    }
   ],
   "guide": {
    "choose": [
     {
-     "if": "Sorted array, find a target or the first or last place it fits",
-     "then": "Classic sorted search"
+     "if": "Sorted array or a number range, find one exact target",
+     "then": "Find an exact target"
+    },
+    {
+     "if": "Find the first or last position where a yes/no rule flips, or where a value would be inserted",
+     "then": "Find a boundary"
     },
     {
      "if": "Sorted array was rotated, or values rise then fall, and you need a peak, minimum or target",
@@ -1103,8 +1186,12 @@ AlgoLab.TOPICS = {
      "then": "Sorted matrix staircase"
     },
     {
-     "if": "Median or kth of two sorted lists, or counts that need earlier values kept sorted",
-     "then": "Cuts and sorted helpers"
+     "if": "Values are stored in sorted order and you need the nearest one at or below, or at or above, a number",
+     "then": "Floor and ceiling lookups"
+    },
+    {
+     "if": "Median or kth of two sorted lists without merging them",
+     "then": "Cut two sorted lists"
     }
    ],
    "templates": [
@@ -1202,8 +1289,8 @@ AlgoLab.TOPICS = {
      "why": "The check inside search on the answer is usually a simple greedy pass."
     },
     {
-     "topic": "Segment Trees",
-     "why": "Counting smaller values after each item can use a range tree instead."
+     "topic": "Arrays & Hashing",
+     "why": "Running totals (prefix sums) kept in sorted order turn 'sum at most k' into a nearest-value lookup."
     }
    ]
   }
@@ -1231,8 +1318,8 @@ AlgoLab.TOPICS = {
      "power-of-two",
      "power-of-four",
      "hamming-distance",
-     "counting-bits",
-     "reverse-bits"
+     "reverse-bits",
+     "counting-bits"
     ]
    },
    {
@@ -1246,8 +1333,8 @@ AlgoLab.TOPICS = {
     ]
    },
    {
-    "name": "Prefix XOR and OR",
-    "note": "Keep a running XOR or OR up to each index so any range is answered from stored values.",
+    "name": "Subarray XOR and OR",
+    "note": "Carry a running XOR, or a small set of ORs ending at each index, forward through the array so subarray answers come from stored values.",
     "ids": [
      "xor-queries-of-a-subarray",
      "count-triplets-that-can-form-two-arrays-of-equal-xor",
@@ -1265,20 +1352,20 @@ AlgoLab.TOPICS = {
     ]
    },
    {
-    "name": "Adding with a carry",
-    "note": "Process one digit or bit at a time and pass the overflow on to the next position.",
+    "name": "Carries and overflow",
+    "note": "Process one digit or bit at a time, pass the carry on to the next position, and check the result still fits.",
     "ids": [
      "add-binary",
+     "sum-of-two-integers",
      "reverse-integer",
-     "sum-of-two-integers"
+     "divide-two-integers"
     ]
    },
    {
     "name": "Bits as a set",
-    "note": "Pack a small set or a short text window into one integer so comparing it is a single operation.",
+    "note": "Pack a small set, such as the letters of a word, into one integer so comparing two sets is a single operation.",
     "ids": [
-     "maximum-product-of-word-lengths",
-     "repeated-dna-sequences"
+     "maximum-product-of-word-lengths"
     ]
    }
   ],
@@ -1293,16 +1380,16 @@ AlgoLab.TOPICS = {
      "then": "XOR cancels pairs"
     },
     {
-     "if": "Many questions about the XOR or OR of subarrays of the same array",
-     "then": "Prefix XOR and OR"
+     "if": "Many questions about the XOR of ranges, or all the ORs of subarrays of the same array",
+     "then": "Subarray XOR and OR"
     },
     {
      "if": "Each bit position of the answer can be decided on its own, such as flips or thrice repeats",
      "then": "Column by column"
     },
     {
-     "if": "Add numbers or digit strings without +, or rebuild a number digit by digit",
-     "then": "Adding with a carry"
+     "if": "Add or divide numbers without + or /, or rebuild a number digit by digit without overflow",
+     "then": "Carries and overflow"
     },
     {
      "if": "A small set, such as the letters in a word, must be stored and compared quickly",
@@ -1424,7 +1511,7 @@ AlgoLab.TOPICS = {
   "groups": [
    {
     "name": "Grid flood fill",
-    "note": "Start at a cell, spread to its neighbours, and mark each one so it is never visited twice.",
+    "note": "Look at a cell's four neighbours, spread from a start cell to all cells joined to it, and mark each one so it is never visited twice.",
     "ids": [
      "island-perimeter",
      "number-of-islands",
@@ -1435,37 +1522,41 @@ AlgoLab.TOPICS = {
    },
    {
     "name": "Walking a general graph",
-    "note": "Build a neighbour list, then visit every node once while carrying a little extra information.",
+    "note": "Read the edge list into counts or neighbour lists, then visit every node once while carrying a little extra information.",
     "ids": [
      "find-the-town-judge",
-     "clone-graph",
      "graph-valid-tree",
+     "clone-graph",
      "is-graph-bipartite",
      "evaluate-division"
     ]
    },
    {
     "name": "Fewest steps with BFS",
-    "note": "Spread out one ring at a time from the start or from many starts; the first arrival is the shortest.",
+    "note": "Spread out one ring at a time from a single start; the first time the goal is reached is the shortest way.",
     "ids": [
      "shortest-path-in-binary-matrix",
-     "rotting-oranges",
-     "walls-and-gates",
      "open-the-lock",
      "word-ladder"
     ]
    },
    {
+    "name": "BFS from many starts",
+    "note": "Put every start in the queue first and run one search, so each cell is reached from its nearest start.",
+    "ids": [
+     "walls-and-gates",
+     "rotting-oranges"
+    ]
+   },
+   {
     "name": "Ordering with prerequisites",
-    "note": "Keep taking a node that waits for nothing, then free the nodes that were waiting on it.",
+    "note": "Keep taking a node that waits for nothing (or a leaf), then free the nodes that were waiting on it.",
     "ids": [
      "course-schedule",
      "course-schedule-ii",
      "parallel-courses",
-     "verifying-an-alien-dictionary",
      "sequence-reconstruction",
-     "minimum-height-trees",
-     "course-schedule-iv"
+     "minimum-height-trees"
     ]
    },
    {
@@ -1478,6 +1569,13 @@ AlgoLab.TOPICS = {
      "smallest-string-with-swaps",
      "number-of-islands-ii"
     ]
+   },
+   {
+    "name": "Reachability table",
+    "note": "Fill a table once that says for every pair whether the first node leads to the second, then answer each question with one look-up.",
+    "ids": [
+     "course-schedule-iv"
+    ]
    }
   ],
   "guide": {
@@ -1487,12 +1585,16 @@ AlgoLab.TOPICS = {
      "then": "Grid flood fill"
     },
     {
-     "if": "Pairs of linked nodes and you must copy, colour or check the whole graph",
+     "if": "Pairs of linked nodes and you must count arrows, copy, colour or check the whole graph",
      "then": "Walking a general graph"
     },
     {
-     "if": "Fewest moves from a start to a goal and every move costs the same",
+     "if": "Fewest moves from one start to a goal and every move costs the same",
      "then": "Fewest steps with BFS"
+    },
+    {
+     "if": "Something spreads from many cells at once, or each cell needs its nearest of several sources",
+     "then": "BFS from many starts"
     },
     {
      "if": "Tasks with prerequisites and you need a valid order or must spot a loop",
@@ -1501,6 +1603,10 @@ AlgoLab.TOPICS = {
     {
      "if": "Links arrive one at a time and you track which nodes share a group",
      "then": "Merging groups with union-find"
+    },
+    {
+     "if": "Many questions asking whether a leads to b, directly or through others, on a small graph",
+     "then": "Reachability table"
     }
    ],
    "templates": [
@@ -1652,9 +1758,8 @@ AlgoLab.TOPICS = {
   "groups": [
    {
     "name": "Take the obvious best",
-    "note": "At each step one option is clearly safest, so take it and move on.",
+    "note": "At each step one option is clearly safest, so take it and move on, with no sorting needed.",
     "ids": [
-     "assign-cookies",
      "lemonade-change",
      "merge-triplets-to-form-target-triplet",
      "dota2-senate"
@@ -1664,6 +1769,7 @@ AlgoLab.TOPICS = {
     "name": "Sort then sweep",
     "note": "Sort first so the smallest or earliest item is always the forced next choice.",
     "ids": [
+     "assign-cookies",
      "minimum-number-of-arrows-to-burst-balloons",
      "hand-of-straights",
      "divide-array-in-sets-of-k-consecutive-numbers",
@@ -1682,13 +1788,19 @@ AlgoLab.TOPICS = {
    },
    {
     "name": "Running value with reset",
-    "note": "Carry one running number through the array and restart it when it stops helping.",
+    "note": "Carry one running total through the array and restart it when it stops helping.",
     "ids": [
      "maximum-subarray",
      "maximum-sum-circular-subarray",
-     "gas-station",
-     "wiggle-subsequence",
+     "gas-station"
+    ]
+   },
+   {
+    "name": "Up and down neighbours",
+    "note": "Compare each number with the one next to it and decide from whether that step goes up, down or stays flat.",
+    "ids": [
      "longest-turbulent-subarray",
+     "wiggle-subsequence",
      "candy"
     ]
    },
@@ -1726,6 +1838,10 @@ AlgoLab.TOPICS = {
     {
      "if": "Best subarray or start point, where a running total is dropped once it hurts",
      "then": "Running value with reset"
+    },
+    {
+     "if": "Numbers must go up and down in turn, or each item must beat its lower neighbours",
+     "then": "Up and down neighbours"
     },
     {
      "if": "Checks or repairs a bracket string, possibly with wildcard characters",
@@ -1878,19 +1994,24 @@ AlgoLab.TOPICS = {
     ]
    },
    {
-    "name": "Sort, then pick the best",
-    "note": "Walk items in order of time or cost; a heap holds what is available right now.",
+    "name": "Heap of what is available",
+    "note": "Items unlock by time or cost; a heap holds the unlocked ones so the best is on top.",
     "ids": [
-     "car-pooling",
      "single-threaded-cpu",
      "ipo"
     ]
    },
    {
-    "name": "Combining several heaps",
-    "note": "More than one sorted source or heap is kept in step so the next answer is always on top.",
+    "name": "Merge sorted lists",
+    "note": "The heap holds one candidate from each sorted list; take the top and push the next item from the same list.",
     "ids": [
-     "design-twitter",
+     "design-twitter"
+    ]
+   },
+   {
+    "name": "Two heaps around the middle",
+    "note": "A max-heap keeps the lower half and a min-heap the upper half, so the middle is always on a top.",
+    "ids": [
      "find-median-from-data-stream"
     ]
    }
@@ -1907,11 +2028,15 @@ AlgoLab.TOPICS = {
     },
     {
      "if": "Items unlock by time or cost and you pick the best one open now",
-     "then": "Sort, then pick the best"
+     "then": "Heap of what is available"
     },
     {
-     "if": "Needs a median, or the next item across several sorted lists",
-     "then": "Combining several heaps"
+     "if": "Needs the next item across several lists that are each already in order",
+     "then": "Merge sorted lists"
+    },
+    {
+     "if": "Needs the median, or the middle value, after every new number",
+     "then": "Two heaps around the middle"
     }
    ],
    "templates": [
@@ -2061,6 +2186,7 @@ AlgoLab.TOPICS = {
     "name": "Counting overlaps by sweep",
     "note": "Treat each start as +1 and each end as -1, then walk them in time order to find the peak.",
     "ids": [
+     "car-pooling",
      "meeting-rooms-ii",
      "my-calendar-iii"
     ]
@@ -2085,7 +2211,7 @@ AlgoLab.TOPICS = {
      "then": "Booking with overlap checks"
     },
     {
-     "if": "Asks for the largest number of ranges that are active at the same moment",
+     "if": "Asks for the largest number of ranges active at the same moment, or whether a running total of them ever passes a limit",
      "then": "Counting overlaps by sweep"
     },
     {
@@ -2252,10 +2378,9 @@ AlgoLab.TOPICS = {
     ]
    },
    {
-    "name": "Lists inside data structures",
-    "note": "Pair the list with a hash map or wrapping indexes so every operation takes one step.",
+    "name": "Linked list plus hash map",
+    "note": "A hash map finds any node in one step, and the links keep the order or shape between nodes.",
     "ids": [
-     "design-circular-queue",
      "copy-list-with-random-pointer",
      "lru-cache",
      "lfu-cache"
@@ -2277,8 +2402,8 @@ AlgoLab.TOPICS = {
      "then": "Building with a dummy head"
     },
     {
-     "if": "Design a cache, queue or copy where each operation must take one step",
-     "then": "Lists inside data structures"
+     "if": "Design a cache, or copy nodes with extra pointers, where finding any node must take one step",
+     "then": "Linked list plus hash map"
     }
    ],
    "templates": [
@@ -2400,7 +2525,7 @@ AlgoLab.TOPICS = {
   "groups": [
    {
     "name": "Digits and carries",
-    "note": "Handle a number one digit at a time, the way you would on paper.",
+    "note": "Handle a number one digit or one symbol at a time, the way you would on paper.",
     "ids": [
      "plus-one",
      "roman-to-integer",
@@ -2425,7 +2550,13 @@ AlgoLab.TOPICS = {
      "transpose-matrix",
      "rotate-image",
      "spiral-matrix",
-     "set-matrix-zeroes",
+     "set-matrix-zeroes"
+    ]
+   },
+   {
+    "name": "Points and shapes",
+    "note": "Store the points in a hash map, fix part of the shape, and look up the corners that the rest must have.",
+    "ids": [
      "detect-squares"
     ]
    }
@@ -2443,6 +2574,10 @@ AlgoLab.TOPICS = {
     {
      "if": "Rotate, transpose, spiral or mark a matrix, often with no extra grid",
      "then": "Matrix index moves"
+    },
+    {
+     "if": "Points on a plane must form a square or another shape, and you count how many do",
+     "then": "Points and shapes"
     }
    ],
    "templates": [
@@ -2541,6 +2676,10 @@ AlgoLab.TOPICS = {
     {
      "slip": "Overwriting matrix cells that are still needed later in an in-place change",
      "fix": "Use the first row and column as markers, or swap cells in a fixed cycle."
+    },
+    {
+     "slip": "Counting a square of size zero, or counting a repeated point only once",
+     "fix": "Skip a corner that equals the query point, and multiply the stored counts of the corners so every copy counts."
     }
    ],
    "tips": [
@@ -2579,20 +2718,30 @@ AlgoLab.TOPICS = {
   ],
   "groups": [
    {
-    "name": "Range queries with updates",
-    "note": "Keep per-range answers so an update or a query touches only a few ranges, not every element.",
+    "name": "Point update, range query",
+    "note": "A tree of per-range sums lets one value change and any range be summed in about log n steps.",
     "ids": [
-     "range-sum-query-mutable",
-     "range-module",
-     "falling-squares"
+     "range-sum-query-mutable"
+    ]
+   },
+   {
+    "name": "Sorted lists of ranges",
+    "note": "When coordinates are too large for an array, keep the ranges themselves in a list and compare each new range with the ones it overlaps.",
+    "ids": [
+     "falling-squares",
+     "range-module"
     ]
    }
   ],
   "guide": {
    "choose": [
     {
-     "if": "Range sum, min or max is asked many times while values or ranges change",
-     "then": "Range queries with updates"
+     "if": "Range sum, min or max is asked many times while single values keep changing",
+     "then": "Point update, range query"
+    },
+    {
+     "if": "Ranges on a huge number line are added, removed or stacked and you ask about cover or height",
+     "then": "Sorted lists of ranges"
     }
    ],
    "templates": [
@@ -2729,23 +2878,28 @@ AlgoLab.TOPICS = {
   ],
   "groups": [
    {
-    "name": "Two edges, simple rule",
-    "note": "Only the two edges of the window matter: move one edge after a single comparison, with no counts kept.",
+    "name": "Running best so far",
+    "note": "One pass that remembers the best earlier value (the lowest price so far) and compares each new item with it.",
     "ids": [
-     "best-time-to-buy-and-sell-stock",
-     "find-k-closest-elements"
+     "best-time-to-buy-and-sell-stock"
     ]
    },
    {
     "name": "Fixed size window",
-    "note": "The window never changes length: each step adds one item on the right and removes one on the left.",
+    "note": "The window never grows past a set length: each step adds one item on the right and removes one on the left.",
     "ids": [
      "maximum-average-subarray-i",
      "contains-duplicate-ii",
+     "repeated-dna-sequences"
+    ]
+   },
+   {
+    "name": "Windows matching letter counts",
+    "note": "Keep counts of what the window holds and compare them with the counts needed to spot a rearrangement.",
+    "ids": [
      "permutation-in-string",
      "find-all-anagrams-in-a-string",
-     "substring-with-concatenation-of-all-words",
-     "sliding-window-maximum"
+     "substring-with-concatenation-of-all-words"
     ]
    },
    {
@@ -2764,17 +2918,29 @@ AlgoLab.TOPICS = {
      "minimum-size-subarray-sum",
      "minimum-window-substring"
     ]
+   },
+   {
+    "name": "Monotonic deque windows",
+    "note": "A deque keeps only the candidates that can still win, so the best of the window is always at its front.",
+    "ids": [
+     "sliding-window-maximum",
+     "shortest-subarray-with-sum-at-least-k"
+    ]
    }
   ],
   "guide": {
    "choose": [
     {
-     "if": "Only the first and last item of the stretch matter, such as a buy day and a sell day",
-     "then": "Two edges, simple rule"
+     "if": "One earlier value is all that matters for each new item, such as the cheapest buy day before a sell day",
+     "then": "Running best so far"
     },
     {
-     "if": "The stretch has a given length k, or must match the length of another string",
+     "if": "The stretch has a given length k: its score, or the piece of text it holds, updates with one item in and one item out",
      "then": "Fixed size window"
+    },
+    {
+     "if": "Find where a rearrangement of another string (or of a list of words) appears",
+     "then": "Windows matching letter counts"
     },
     {
      "if": "Longest substring or subarray that stays within a limit, such as no repeats",
@@ -2783,6 +2949,10 @@ AlgoLab.TOPICS = {
     {
      "if": "Shortest substring or subarray that contains everything required or reaches a sum",
      "then": "Shortest covering window"
+    },
+    {
+     "if": "The largest or smallest item of every window is asked, or the shortest subarray with a sum when numbers can be negative",
+     "then": "Monotonic deque windows"
     }
    ],
    "templates": [
@@ -2917,12 +3087,12 @@ AlgoLab.TOPICS = {
     "name": "Last in, first out",
     "note": "Push items as they arrive; each new token only ever deals with the most recent items on top.",
     "ids": [
-     "baseball-game",
      "valid-parentheses",
-     "simplify-path",
+     "baseball-game",
      "evaluate-reverse-polish-notation",
-     "decode-string",
-     "asteroid-collision"
+     "simplify-path",
+     "asteroid-collision",
+     "decode-string"
     ]
    },
    {
@@ -2950,8 +3120,8 @@ AlgoLab.TOPICS = {
     "name": "Histogram and spans",
     "note": "Use a monotonic stack to find how far each bar reaches left and right before a smaller one stops it.",
     "ids": [
-     "sum-of-subarray-minimums",
      "largest-rectangle-in-histogram",
+     "sum-of-subarray-minimums",
      "maximal-rectangle"
     ]
    }
@@ -3141,8 +3311,8 @@ AlgoLab.TOPICS = {
     "name": "Answers passed upward",
     "note": "Each node gets a result from its children, combines it, and returns one value to its parent.",
     "ids": [
-     "balanced-binary-tree",
      "diameter-of-binary-tree",
+     "balanced-binary-tree",
      "delete-leaves-with-a-given-value",
      "lowest-common-ancestor-of-a-binary-tree",
      "house-robber-iii",
@@ -3162,10 +3332,10 @@ AlgoLab.TOPICS = {
    },
    {
     "name": "Building and encoding trees",
-    "note": "Pick the root, split the rest into the parts below it, and build each part the same way.",
+    "note": "Make the node for the current part, split what is left into the parts below it, and build each part the same way.",
     "ids": [
-     "construct-binary-tree-from-preorder-and-inorder-traversal",
      "construct-quad-tree",
+     "construct-binary-tree-from-preorder-and-inorder-traversal",
      "serialize-and-deserialize-binary-tree"
     ]
    }
@@ -3326,12 +3496,11 @@ AlgoLab.TOPICS = {
     ]
    },
    {
-    "name": "Trie with another technique",
-    "note": "The trie prunes a bigger search: over a string with DP, over a grid, or over the bits of numbers.",
+    "name": "Trie guides a search",
+    "note": "A bigger search walks the trie one step at a time, and the trie says which next step can still lead to an answer.",
     "ids": [
-     "extra-characters-in-a-string",
-     "word-search-ii",
-     "maximum-xor-of-two-numbers-in-an-array"
+     "maximum-xor-of-two-numbers-in-an-array",
+     "word-search-ii"
     ]
    }
   ],
@@ -3342,8 +3511,8 @@ AlgoLab.TOPICS = {
      "then": "Trie basics"
     },
     {
-     "if": "A word list guides a bigger search over a grid, a string split or the bits of numbers",
-     "then": "Trie with another technique"
+     "if": "A search over a grid or over the bits of numbers must drop, at every step, the choices that no stored word or number can match",
+     "then": "Trie guides a search"
     }
    ],
    "templates": [
@@ -3461,15 +3630,22 @@ AlgoLab.TOPICS = {
      "reverse-string",
      "valid-palindrome",
      "valid-palindrome-ii",
-     "rotate-array"
+     "rotate-array",
+     "find-k-closest-elements"
     ]
    },
    {
     "name": "Reader and writer",
-    "note": "Both pointers travel the same way: one reads every item, the other marks where the next kept item goes.",
+    "note": "Both pointers travel the same way in one array: one reads every item, the other marks where the next kept item goes.",
     "ids": [
      "remove-duplicates-from-sorted-array",
-     "move-zeroes",
+     "move-zeroes"
+    ]
+   },
+   {
+    "name": "One pointer per list",
+    "note": "Each input list has its own pointer, and each step takes the next item from whichever list the rule picks.",
+    "ids": [
      "merge-strings-alternately",
      "merge-sorted-array"
     ]
@@ -3497,12 +3673,16 @@ AlgoLab.TOPICS = {
   "guide": {
    "choose": [
     {
-     "if": "Compare or swap the first and last items, as in a palindrome check or a reversal",
+     "if": "Compare, swap or drop the first and last items, as in a palindrome check, a reversal, or trimming a sorted list down to k items",
      "then": "Ends moving inward"
     },
     {
-     "if": "Remove, keep or merge items in place while the rest stay in their original order",
+     "if": "Remove or keep items in place in one array while the rest stay in their original order",
      "then": "Reader and writer"
+    },
+    {
+     "if": "Two lists or strings must be combined into one by taking items from each in turn",
+     "then": "One pointer per list"
     },
     {
      "if": "Sorted input (or you may sort it) and you need a pair or triple with a target sum",

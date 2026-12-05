@@ -241,6 +241,10 @@ input:focus { outline: 3px solid color-mix(in srgb, var(--cur) 35%, transparent)
 .rec .k { color: var(--muted); }
 .trying #sub, .trying .ideabody, .trying #runpane, .trying #ltabs { display: none !important; }
 .tab-idea #runpane { display: none; }
+.patcard { display: grid; grid-template-columns: minmax(200px, 1fr) 2fr; gap: 18px 28px; background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--sun); border-radius: var(--r); padding: 16px 20px; margin-bottom: 14px; }
+.patcard p { margin: 4px 0 0; font-size: 16.5px; }
+.patcard .also { color: var(--muted); }
+@media (max-width: 700px) { .patcard { grid-template-columns: 1fr; } }
 .tab-run .idea, .tab-run #try, .tab-run #sub { display: none; }
 .try { display: flex; flex-direction: column; gap: 14px; }
 .tryhead { display: flex; flex-direction: column; gap: 4px; }
@@ -902,6 +906,7 @@ svg .w { fill: var(--ink); font-size: 11px; text-anchor: middle; dominant-baseli
 <script src="problems/falling-squares.js"></script>
 <script src="topics.js"></script>
 <script src="hints.js"></script>
+<script src="patterns.js"></script>
 <script src="learn.js"></script>
 <script>AlgoLab.learn(); AlgoLab.start();</script>
 </body>

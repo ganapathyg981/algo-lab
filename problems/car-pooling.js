@@ -111,7 +111,7 @@
 
   AlgoLab.register({
     id: 'car-pooling',
-    category: 'Heap / Priority Queue',
+    category: 'Intervals',
     title: 'Car Pooling',
     subtitle: 'Add up the changes stop by stop',
     goal: 'Decide whether a car with a fixed number of seats can carry every group of passengers between their stops.',

@@ -131,7 +131,7 @@
 
   AlgoLab.register({
     id: 'design-circular-queue',
-    category: 'Linked List',
+    category: 'Arrays & Hashing',
     title: 'Design Circular Queue',
     subtitle: 'A fixed array whose two indexes wrap around',
     goal: 'Build a waiting line with a fixed number of slots, where adding at the back and removing from the front are both instant.',

@@ -129,7 +129,7 @@
 
   AlgoLab.register({
     id: 'shortest-subarray-with-sum-at-least-k',
-    category: 'Binary Search',
+    category: 'Sliding Window',
     title: 'Shortest Subarray with Sum at Least K',
     subtitle: 'Prefix sums and a deque of increasing start totals',
     goal: 'Find the length of the shortest run of neighbouring numbers that adds up to at least k, when numbers may be negative.',

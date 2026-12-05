@@ -149,7 +149,7 @@
 
   AlgoLab.register({
     id: 'verifying-an-alien-dictionary',
-    category: 'Graphs',
+    category: 'Arrays & Hashing',
     title: 'Verifying An Alien Dictionary',
     subtitle: 'Compare neighbouring words at the first letter that differs',
     goal: 'Given an alphabet in a strange order, decide whether a list of words is sorted according to it.',

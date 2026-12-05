@@ -129,7 +129,7 @@
 
   AlgoLab.register({
     id: 'divide-two-integers',
-    category: 'Binary Search',
+    category: 'Bit Manipulation',
     title: 'Divide Two Integers',
     subtitle: 'Subtract chunks that double with a left shift',
     goal: 'Divide one whole number by another without using multiplication, division or remainder.',
