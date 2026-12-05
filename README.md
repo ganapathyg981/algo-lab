@@ -6,12 +6,22 @@ A static site for learning data structures and algorithms one pattern at a time.
 - **Learning path:** 19 topics in four stages, each split into subtopics in study order.
 - **Topic pages:** how to spot the pattern, which sub-pattern a problem is, Java code templates, common mistakes.
 - **Problem pages:** the goal first, three hints one at a time, then the idea and a step-through of the code.
-- **Progress:** sign in with any username (the password is `pass@` plus the username). Progress is kept in the
-  browser's localStorage. There is no backend and no real security; it is meant for a group of friends.
+- **Progress:** sign in with any username (the password is `pass@` plus the username). Progress and settings are
+  kept in the browser, and in the cloud when the sync function is set up, so they follow you across devices.
+  There is no real security; it is meant for a group of friends.
 
 ## Run it
 
 Open `index.html` in a browser. Nothing to install.
+
+## Deploy with cloud sync (Vercel, free)
+
+1. Import this repo in Vercel. Framework preset: Other. No build command, no output directory.
+2. In the project, open Storage, add **Upstash for Redis** (free plan) and connect it to the project. That
+   adds `KV_REST_API_URL` and `KV_REST_API_TOKEN` (or the `UPSTASH_REDIS_REST_*` pair) as environment variables.
+3. Redeploy. The footer of the site then reads "saved to the cloud".
+
+Without step 2 the site still works and keeps progress in the browser only.
 
 ## Files
 
@@ -24,6 +34,7 @@ Open `index.html` in a browser. Nothing to install.
 | `meta.js` | Difficulty per problem |
 | `topics.js` | Topic guides and subtopics |
 | `hints.js` | Three hints per problem |
+| `api/sync.js` | The whole backend: one function, one record per username in Upstash Redis |
 
 ## Check and build
 

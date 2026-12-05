@@ -1,9 +1,10 @@
 /* Learning layer on top of engine.js: sign-in, per-person progress, the topic-first home, topic pages with
  * subtopics, search and filters, and prev / next on a problem page.
  *
- * There is no backend. A "user" is a name; the password is always pass@<name>. Progress lives in this
- * browser's localStorage, and, when the page is opened as a Claude artifact by someone who may write to
- * its database, in that viewer's private document too, so it follows them to another device. */
+ * A "user" is a name; the password is always pass@<name>. Progress and settings live in this browser's
+ * localStorage. Where the site is deployed with its /api/sync function (see api/sync.js), each person's
+ * record is also kept in the cloud, so signing in on another device brings it back. Without that
+ * function (a plain static host, or the file opened from disk) everything still works, locally. */
 (function () {
   const A = window.AlgoLab, { esc, slug, diffTag } = A;
   const $ = id => document.getElementById(id);
@@ -27,7 +28,7 @@
   /* ---------- storage ---------- */
 
   let state = { current: null, users: {} };
-  let cloud = null, cloudTimer = null, cloudBusy = false, cloudDirty = false, cloudOn = false;
+  let cloudOff = location.protocol === 'file:', cloudOn = false, cloudTimer = null, cloudBusy = false, cloudDirty = false;
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') state = clean(s); } catch (e) { /* no storage: keep it in memory */ }
 
   /* Keep only well-formed data: names that pass NAME, numbers where numbers belong. */
@@ -40,7 +41,7 @@
       Object.keys(u.seen || {}).forEach(id => { const x = u.seen[id] || {}; if (+x.t) v.seen[id] = { t: +x.t, s: Math.max(0, +x.s || 0), h: Math.min(3, Math.max(0, +x.h || 0)), r: x.r ? 1 : 0 }; });
       Object.keys(u.days || {}).forEach(d => { if (/^\d{4}-\d\d-\d\d$/.test(d)) v.days[d] = 1; });
       if (typeof u.last === 'string' && /^[a-z0-9-]+$/.test(u.last)) v.last = u.last;
-      if (u.theme === 'light' || u.theme === 'dark') v.theme = u.theme;
+      if (u.theme === 'light' || u.theme === 'dark') { v.theme = u.theme; v.themeAt = +u.themeAt || 0; }
       out.users[n] = v;
     });
     if (typeof s.current === 'string' && out.users[s.current]) out.current = s.current;
@@ -58,6 +59,7 @@
       Object.keys(y.seen).forEach(id => { if (y.seen[id].t > ((x.seen[id] || {}).t || 0)) x.seen[id] = y.seen[id]; });
       Object.assign(x.days, y.days);
       if (y.last && (y.seen[y.last] || {}).t > ((x.seen[x.last] || {}).t || 0)) x.last = y.last;
+      if (y.theme && (y.themeAt || 0) >= (x.themeAt || 0)) { x.theme = y.theme; x.themeAt = y.themeAt || 0; }
     });
     out.current = a.current || (b.current && out.users[b.current] ? b.current : null);
     return out;
@@ -66,37 +68,50 @@
   function save() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* in memory only */ } }, 300);
-    if (!cloud) return;
+    if (cloudOff || !state.current) return;
     cloudDirty = true;
     clearTimeout(cloudTimer);
-    cloudTimer = setTimeout(push, 4000);
+    cloudTimer = setTimeout(push, 3000);
   }
-  async function push() {
-    if (!cloud || cloudBusy || !cloudDirty) return;
+
+  /* ---------- cloud copy: one record per username behind /api/sync ---------- */
+
+  async function call(method, name, data, last) {
+    const r = await fetch('/api/sync', {
+      method, keepalive: !!last,
+      headers: { 'content-type': 'application/json', 'x-user': name, 'x-pass': 'pass@' + name },
+      body: data ? JSON.stringify({ data }) : undefined,
+    });
+    if (r.status === 404 || r.status === 405 || r.status === 501) cloudOff = true;   /* this host has no sync */
+    if (!r.ok) throw new Error('sync ' + r.status);
+    return r.json();
+  }
+  async function push(last) {
+    const n = state.current;
+    if (cloudOff || cloudBusy || !cloudDirty || !n) return;
+    clearTimeout(cloudTimer);
     cloudBusy = true; cloudDirty = false;
-    try { await cloud.set(JSON.parse(JSON.stringify({ v: 1, current: state.current, users: state.users }))); cloudOn = true; }
-    catch (e) { if (e && e.code !== 'unavailable') cloud = null; cloudOn = false; }
+    try { await call('PUT', n, state.users[n], last); cloudOn = true; } catch (e) { cloudOn = false; }
     cloudBusy = false;
     who();
-    if (cloudDirty && cloud) cloudTimer = setTimeout(push, 4000);
+    if (cloudDirty && !cloudOff) cloudTimer = setTimeout(push, 3000);
   }
-  /* Lights up later, only inside a Claude artifact, and only for viewers who may write there. */
-  async function connect() {
+  /* Fetch this person's cloud record and fold it into the local one, newest entry winning. */
+  async function pull() {
+    const n = state.current;
+    if (cloudOff || !n) return;
     try {
-      if (!window.claude || !window.claude.use) return;
-      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
-      const uid = db && user ? await user.id() : null;
-      if (!uid) return;
-      const doc = db.doc('data/users/' + uid + '/algolab');
-      const snap = await doc.get();
-      cloud = doc;
-      if (snap.exists) {
-        const before = JSON.stringify(state);
-        state = merge(state, clean(snap.data() || {}));
-        cloudOn = true;
-        if (JSON.stringify(state) !== before) { save(); refresh(); } else who();
-      } else if (state.current) save();
-    } catch (e) { cloud = null; }
+      const got = await call('GET', n);
+      cloudOn = true;
+      if (state.current !== n) return;
+      if (got && got.data) {
+        const before = JSON.stringify(state.users[n]);
+        state = merge(state, clean({ users: { [n]: got.data } }));
+        const after = JSON.stringify(state.users[n]);
+        if (after !== before) { save(); refresh(); } else who();
+        if (after !== JSON.stringify(clean({ users: { [n]: got.data } }).users[n])) save();
+      } else { save(); who(); }
+    } catch (e) { cloudOn = false; who(); }
   }
 
   /* ---------- the signed-in person ---------- */
@@ -344,7 +359,7 @@
     if (pick) document.documentElement.dataset.theme = pick; else delete document.documentElement.dataset.theme;
     const dark = pick ? pick === 'dark' : !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     $('theme').textContent = dark ? 'Light mode' : 'Dark mode';
-    $('theme').onclick = () => { if (u) { u.theme = dark ? 'light' : 'dark'; save(); } theme(); };
+    $('theme').onclick = () => { if (u) { u.theme = dark ? 'light' : 'dark'; u.themeAt = Date.now(); save(); } theme(); };
   }
 
   function who() {
@@ -354,9 +369,9 @@
     if (!u) return;
     $('streak').textContent = `${days} day streak`;
     $('who').innerHTML = `<span class="avatar" aria-hidden="true">${esc(state.current[0])}</span><span class="wn">${esc(state.current)}</span><button id="out" class="link">Sign out</button>`;
-    $('foot').textContent = cloudOn ? 'Your progress syncs to your Claude account.' : 'Your progress is saved in this browser.';
+    $('foot').textContent = cloudOn ? 'Your progress is saved to the cloud and follows you to any device.' : 'Your progress is saved in this browser only.';
     theme();
-    $('out').onclick = () => { state.current = null; save(); gate(); };
+    $('out').onclick = async () => { await push(); state.current = null; cloudOn = false; save(); gate(); };
   }
 
   /* ---------- sign in ---------- */
@@ -387,6 +402,7 @@
     state.current = n;
     visit(); save();
     refresh();
+    pull();
   }
 
   /* Redraw whatever is on screen after the signed-in person or their progress changed. */
@@ -460,7 +476,8 @@
       e.preventDefault();
       $('q').focus();
     });
-    if (me()) { visit(); who(); } else gate();
-    connect();
+    if (me()) { visit(); who(); pull(); } else gate();
+    /* leaving the page: send what has not been sent yet */
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') push(true); });
   };
 })();
