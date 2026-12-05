@@ -1,0 +1,26 @@
+index.html
+  s_4562c4d92b7de0::t_b977bf0a14a1bc 322-323,444,448-452,455-456
+README.md
+  s_4562c4d92b7de0::t_4becacb321ffc8 9-12
+api/sync.js
+  s_4562c4d92b7de0::t_700f4ff6b68e2b 1,3-6,8-11,13-14,28-66,71-81,94-99
+learn.js
+  s_4562c4d92b7de0::t_b977bf0a14a1bc 4-8,12,33-35,86-87,90,104-110,386-392,397-398,403-417,423-428,430,438-463,513-520,543-544
+  s_4562c4d92b7de0::t_f4e496ee2dcb24 433
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.3",
+  "base_commit_sha": "321edbd51706073f38ecf59b87b0a95369b4e163",
+  "prompts": {},
+  "sessions": {
+    "s_4562c4d92b7de0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "553a9c9b-eedb-4c32-b1f9-070993b8e7b2",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "ganapathyg981 <40750061+ganapathyg981@users.noreply.github.com>"
+    }
+  }
+}
