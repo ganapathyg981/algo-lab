@@ -1,14 +1,15 @@
 /* Learning layer on top of engine.js: sign-in, per-person progress, the topic-first home, topic pages with
  * subtopics, search and filters, and prev / next on a problem page.
  *
- * A "user" is a name; the password is always pass@<name>. Progress and settings live in this browser's
- * localStorage. Where the site is deployed with its /api/sync function (see api/sync.js), each person's
- * record is also kept in the cloud, so signing in on another device brings it back. Without that
- * function (a plain static host, or the file opened from disk) everything still works, locally. */
+ * Where the site is deployed with its /api/sync function (see api/sync.js) people create an account with a
+ * username and a password of their own; the browser keeps only the session token it gets back, and each
+ * person's progress and settings are kept in the cloud as well as in localStorage, so signing in on
+ * another device brings them back. Without that function (a plain static host, or the file opened from
+ * disk) there is nothing to check a password against: a name alone opens a profile kept in this browser. */
 (function () {
   const A = window.AlgoLab, { esc, slug, diffTag } = A;
   const $ = id => document.getElementById(id);
-  const KEY = 'algolab.v1', NAME = /^[a-z0-9][a-z0-9_.-]{1,19}$/;
+  const KEY = 'algolab.v1', AUTH = 'algolab.auth', MIN_PASS = 6, NAME = /^[a-z0-9][a-z0-9_.-]{1,19}$/;
   const DAY = 86400000;
 
   /* The learning path: topics in the order to study them. */
@@ -29,6 +30,9 @@
 
   let state = { current: null, users: {} };
   let cloudOff = location.protocol === 'file:', cloudOn = false, cloudTimer = null, cloudBusy = false, cloudDirty = false;
+  let tokens = {};   /* username -> session token, for the accounts signed in on this device */
+  try { const t = JSON.parse(localStorage.getItem(AUTH)); if (t && typeof t === 'object') tokens = t; } catch (e) { /* none */ }
+  const saveTokens = () => { try { localStorage.setItem(AUTH, JSON.stringify(tokens)); } catch (e) { /* in memory only */ } };
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') state = clean(s); } catch (e) { /* no storage: keep it in memory */ }
 
   /* Keep only well-formed data: names that pass NAME, numbers where numbers belong. */
@@ -79,10 +83,11 @@
   async function call(method, name, data, last) {
     const r = await fetch('/api/sync', {
       method, keepalive: !!last,
-      headers: { 'content-type': 'application/json', 'x-user': name, 'x-pass': 'pass@' + name },
-      body: data ? JSON.stringify({ data }) : undefined,
+      headers: { 'content-type': 'application/json', 'x-user': name, 'x-token': tokens[name] || '' },
+      body: data ? JSON.stringify(method === 'POST' ? data : { data }) : undefined,
     });
     if (r.status === 404 || r.status === 405 || r.status === 501) cloudOff = true;   /* this host has no sync */
+    if (r.status === 401) expired(name);
     if (!r.ok) throw new Error('sync ' + r.status);
     return r.json();
   }
@@ -95,6 +100,13 @@
     cloudBusy = false;
     who();
     if (cloudDirty && !cloudOff) cloudTimer = setTimeout(push, 3000);
+  }
+  /* The server no longer knows this session: forget it and ask for the password again. */
+  function expired(name) {
+    delete tokens[name]; saveTokens();
+    if (state.current !== name) return;
+    state.current = null; cloudOn = false; save();
+    gate('Please sign in again.');
   }
   /* Fetch this person's cloud record and fold it into the local one, newest entry winning. */
   async function pull() {
@@ -371,38 +383,83 @@
     $('who').innerHTML = `<span class="avatar" aria-hidden="true">${esc(state.current[0])}</span><span class="wn">${esc(state.current)}</span><button id="out" class="link">Sign out</button>`;
     $('foot').textContent = cloudOn ? 'Your progress is saved to the cloud and follows you to any device.' : 'Your progress is saved in this browser only.';
     theme();
-    $('out').onclick = async () => { await push(); state.current = null; cloudOn = false; save(); gate(); };
+    $('out').onclick = async () => {
+      const n = state.current;
+      await push();
+      if (tokens[n]) { try { await call('POST', n, { action: 'logout' }); } catch (e) { /* the token just stays unused */ } }
+      delete tokens[n]; saveTokens();
+      state.current = null; cloudOn = false; save(); gate();
+    };
   }
 
   /* ---------- sign in ---------- */
 
-  function gate() {
+  let mode = 'in';   /* 'in' = sign in, 'up' = create an account */
+  function gate(message) {
     const names = Object.keys(state.users);
     $('gate').hidden = false;
     document.body.classList.add('gated');
     $('gknown').innerHTML = names.length ? '<span>On this device</span>' + names.map(n => `<button type="button" class="fchip" data-n="${esc(n)}">${esc(n)}</button>`).join('') : '';
-    $('gerr').textContent = '';
-    $('gu').value = ''; $('gp').value = '';
-    hint();
+    $('gu').value = ''; $('gp').value = ''; $('gp2').value = '';
+    setMode(mode);
+    $('gerr').textContent = message || '';
     setTimeout(() => $('gu').focus(), 0);
+  }
+  function setMode(m) {
+    mode = m;
+    const up = mode === 'up';
+    document.querySelectorAll('.gpw').forEach(el => { el.hidden = cloudOff; });
+    document.querySelectorAll('.gpw2').forEach(el => { el.hidden = cloudOff || !up; });
+    $('gp').autocomplete = up ? 'new-password' : 'current-password';
+    $('ggo').textContent = cloudOff ? 'Continue' : up ? 'Create account' : 'Sign in';
+    $('gask').parentElement.hidden = cloudOff;
+    $('gask').textContent = up ? 'Already have an account?' : 'New here?';
+    $('gmode').textContent = up ? 'Sign in' : 'Create an account';
+    $('gerr').textContent = '';
+    hint();
   }
   const typed = () => $('gu').value.trim().toLowerCase();
   function hint() {
-    const n = typed();
-    $('ghint').innerHTML = NAME.test(n)
-      ? `${state.users[n] ? 'Welcome back.' : 'New name, so this creates it.'} Your password is <code>pass@${esc(n)}</code>`
-      : 'New here? Pick any username. Your password is <code>pass@</code> followed by that username.';
+    const n = typed(), here = NAME.test(n) && state.users[n] && !tokens[n];
+    const text = cloudOff ? 'This copy has no server behind it, so there is no password. Pick a name; progress stays in this browser.'
+      : mode === 'up' ? `Pick a username and a password of at least ${MIN_PASS} characters. There is no password reset, so choose one you will remember.${here ? ' The progress already on this device will be added to the account.' : ''}`
+      : '';
+    $('ghint').textContent = text;
+    $('ghint').hidden = !text;
   }
-  function signIn(e) {
-    e.preventDefault();
-    const n = typed();
-    if (!NAME.test(n)) { $('gerr').textContent = 'Use 2 to 20 letters, digits, dots, dashes or underscores, starting with a letter or digit.'; return; }
-    if ($('gp').value !== 'pass@' + n) { $('gerr').textContent = `That is not the password. It is pass@${n}`; return; }
+  function enter(n) {
     if (!state.users[n]) state.users[n] = { since: Date.now(), last: null, done: {}, seen: {}, days: {} };
     state.current = n;
+    mode = 'in';   /* next time the form opens, it is for signing in */
     visit(); save();
     refresh();
     pull();
+  }
+  let signing = false;
+  async function signIn(e) {
+    e.preventDefault();
+    if (signing) return;
+    const n = typed(), p = $('gp').value, err = t => { $('gerr').textContent = t; };
+    if (!NAME.test(n)) return err('Use 2 to 20 letters, digits, dots, dashes or underscores, starting with a letter or digit.');
+    if (!cloudOff) {
+      if (p.length < MIN_PASS) return err(`The password must be at least ${MIN_PASS} characters.`);
+      if (mode === 'up' && p !== $('gp2').value) return err('The two passwords do not match.');
+      signing = true; $('ggo').disabled = true; err('');
+      try {
+        const r = await fetch('/api/sync', {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ action: mode === 'up' ? 'signup' : 'login', name: n, password: p }),
+        });
+        if (r.status === 404 || r.status === 405 || r.status === 501) cloudOff = true;   /* no server here: local profile */
+        else {
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok || !j.token) return err(j.error || 'Could not sign in. Try again.');
+          tokens[n] = j.token; saveTokens();
+        }
+      } catch (e2) { return err('No connection. Check the network and try again.'); }
+      finally { signing = false; $('ggo').disabled = false; }
+    }
+    enter(n);
   }
 
   /* Redraw whatever is on screen after the signed-in person or their progress changed. */
@@ -453,7 +510,14 @@
   A.learn = function () {
     $('gform').onsubmit = signIn;
     $('gu').oninput = () => { $('gerr').textContent = ''; hint(); };
-    $('gknown').onclick = e => { const b = e.target.closest('[data-n]'); if (b) { $('gu').value = b.dataset.n; hint(); $('gp').focus(); } };
+    $('gmode').onclick = () => { setMode(mode === 'up' ? 'in' : 'up'); $('gu').focus(); };
+    /* a name used on this device: straight in if its session is still here, otherwise ask for the password */
+    $('gknown').onclick = e => {
+      const b = e.target.closest('[data-n]');
+      if (!b) return;
+      if (cloudOff || tokens[b.dataset.n]) { enter(b.dataset.n); return; }
+      $('gu').value = b.dataset.n; hint(); $('gp').focus();
+    };
     $('mq').oninput = sideFilter;
     $('browse').onclick = () => drawer(true);
     $('dclose').onclick = $('scrim').onclick = () => drawer(false);
@@ -476,6 +540,8 @@
       e.preventDefault();
       $('q').focus();
     });
+    /* a profile from before accounts existed has no session: it signs in (or signs up) once, then carries on */
+    if (me() && !cloudOff && !tokens[state.current]) state.current = null;
     if (me()) { visit(); who(); pull(); } else gate();
     /* leaving the page: send what has not been sent yet */
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') push(true); });

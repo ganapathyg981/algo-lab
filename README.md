@@ -6,9 +6,10 @@ A static site for learning data structures and algorithms one pattern at a time.
 - **Learning path:** 19 topics in four stages, each split into subtopics in study order.
 - **Topic pages:** how to spot the pattern, which sub-pattern a problem is, Java code templates, common mistakes.
 - **Problem pages:** the goal first, three hints one at a time, then the idea and a step-through of the code.
-- **Progress:** sign in with any username (the password is `pass@` plus the username). Progress and settings are
-  kept in the browser, and in the cloud when the sync function is set up, so they follow you across devices.
-  There is no real security; it is meant for a group of friends.
+- **Accounts and progress:** create an account with a username and a password. Progress and settings are
+  kept in the browser and in the cloud, so they follow you across devices. Passwords are stored only as
+  salted scrypt hashes; there is no password reset. On a host without the sync function the app falls
+  back to name-only profiles kept in the browser.
 
 ## Run it
 

@@ -319,6 +319,8 @@ body.gated .app { display: none; }
 .gatebox code { color: var(--ink); font-weight: 500; }
 .gatebox input { width: 100%; }
 .gatebox .btn { margin-top: 10px; justify-content: center; }
+.gatebox .gswap { color: var(--muted); font-size: 15px; text-align: center; margin-top: 6px; }
+.gatebox [hidden] { display: none; }
 .gknown { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); margin-top: 10px; }
 .gknown:empty { display: none; }
 
@@ -439,16 +441,19 @@ svg .w { fill: var(--ink); font-size: 11px; text-anchor: middle; dominant-baseli
 </head>
 <body>
 <div id="gate" class="gate" hidden>
-  <form id="gform" class="gatebox" autocomplete="off">
+  <form id="gform" class="gatebox">
     <div class="brand"><span class="logo"><i></i><i></i><i></i></span>Algo Lab</div>
     <p class="glead">Learn data structures and algorithms one pattern at a time. Sign in so your progress is kept.</p>
     <label for="gu">Username</label>
-    <input id="gu" type="text" maxlength="20" autocapitalize="none" autocomplete="off" spellcheck="false">
-    <label for="gp">Password</label>
-    <input id="gp" type="password" autocomplete="off">
+    <input id="gu" type="text" maxlength="20" autocapitalize="none" autocomplete="username" spellcheck="false">
+    <label for="gp" class="gpw">Password</label>
+    <input id="gp" class="gpw" type="password" maxlength="100" autocomplete="current-password">
+    <label for="gp2" class="gpw2">Password again</label>
+    <input id="gp2" class="gpw2" type="password" maxlength="100" autocomplete="new-password">
     <p class="ghint" id="ghint"></p>
     <div class="err" id="gerr" role="alert"></div>
-    <button class="btn primary big" type="submit">Sign in</button>
+    <button class="btn primary big" type="submit" id="ggo">Sign in</button>
+    <p class="gswap"><span id="gask"></span> <button type="button" class="link" id="gmode"></button></p>
     <div class="gknown" id="gknown"></div>
   </form>
 </div>
