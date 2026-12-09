@@ -12,7 +12,7 @@
   const ARROW = { diag: '↖', up: '↑', left: '←' };
   /* Per-language highlighting: comment marker and keywords. */
   const LANGS = {
-    Python: { comment: '#', kw: /\b(def|for|in|if|elif|else|while|return|and|or|not|range|len|max|min)\b/g },
+    Python: { comment: '#', kw: /\b(def|class|for|in|if|elif|else|while|return|and|or|not|is|break|continue|pass|import|from|as|lambda|yield|nonlocal|global|with|try|except|raise|None|True|False|self|range|len|max|min|sum|abs|sorted|reversed|enumerate|zip|int|str|bool|float|list|dict|set|tuple|deque|defaultdict|Counter|heapq)\b/g },
     Java: { comment: '//', kw: /\b(static|final|void|int|long|boolean|char|new|for|if|else|while|do|return|break|continue|class|null|true|false|this|String|StringBuilder|Math|List|ArrayList|Map|HashMap|Set|HashSet|Deque|ArrayDeque|Queue|LinkedList|PriorityQueue|Arrays|Integer|Character)\b/g },
   };
 
@@ -297,7 +297,8 @@
   function render() {
     const s = run.steps[vis[idx]], last = vis.length - 1;
     const skipped = idx > 0 ? vis[idx] - vis[idx - 1] - 1 : 0;
-    [...$('code').children].forEach((li, k) => li.classList.toggle('on', s.lines.includes(k + 1)));
+    const py = codeLang() === 'Python' ? window.AlgoLab.PYTHON[problem.id] : null;
+    [...$('code').children].forEach((li, k) => li.classList.toggle('on', py ? py[k].slice(1).some(j => s.lines.includes(j)) : s.lines.includes(k + 1)));
     $('stage').innerHTML = s.views.map(renderView).join('');
     $('say-h').textContent = s.done ? 'Done' : run.phases[s.phase];
     $('say').innerHTML = (skipped ? skipNote(vis[idx - 1] + 1, vis[idx]) : '') + s.html;
@@ -403,6 +404,30 @@
     return esc(code).replace(lang.kw, '<span class="kw">$1</span>') + (cm ? `<span class="cm">${esc(cm)}</span>` : '');
   }
 
+  /* The code panel shows the problem's Java, or its Python from python.js when the learner picks it.
+   * A Python line is [text, javaLine, ...]: it lights up when a step highlights one of those Java lines. */
+  let lang = 'Java';
+  try { lang = localStorage.getItem('algolab-lang') || 'Java'; } catch (e) { /* no storage: Java */ }
+  const pythonOf = p => (window.AlgoLab.PYTHON || {})[p.id];
+  const codeLang = () => (lang === 'Python' && problem && pythonOf(problem) ? 'Python' : problem.code.lang);
+  function paintCode() {
+    const now = codeLang(), py = pythonOf(problem);
+    const langs = py ? [problem.code.lang, 'Python'] : [problem.code.lang];
+    $('code-h').innerHTML = 'Code' + (langs.length > 1
+      ? `<span class="langs" role="group" aria-label="Language">${langs.map(l => `<button type="button" class="lang${l === now ? ' on' : ''}" data-lang="${l}" aria-pressed="${l === now}">${l}</button>`).join('')}</span>`
+      : ' · ' + esc(now));
+    const lines = now === 'Python' ? py.map(x => x[0]) : problem.code.lines;
+    $('code').innerHTML = lines.map(line => `<li class="ln">${hl(line, now)}</li>`).join('');
+    [...$('code-h').querySelectorAll('.lang')].forEach(b => {
+      b.onclick = () => {
+        lang = b.dataset.lang;
+        try { localStorage.setItem('algolab-lang', lang); } catch (e) { /* this visit only */ }
+        paintCode();
+        if (run) render();
+      };
+    });
+  }
+
   function open(id, first) {
     stop();
     problem = registry.get(id);
@@ -422,13 +447,7 @@
     const insight = problem.insight || problem.recurrence;
     $('rec').innerHTML = insight || '';
     $('rec').hidden = !insight;
-    $('code-h').textContent = 'Code · ' + problem.code.lang;
-    const lang = LANGS[problem.code.lang] || { comment: '\u0000', kw: /$^/g };
-    $('code').innerHTML = problem.code.lines.map(line => {
-      const h = line.indexOf(lang.comment);
-      const code = h >= 0 ? line.slice(0, h) : line, cm = h >= 0 ? line.slice(h) : '';
-      return `<li class="ln">${hl(line, problem.code.lang)}</li>`;
-    }).join('');
+    paintCode();
     const inputs = problem.inputs || [], presets = problem.presets || [];
     $('fields').innerHTML = inputs.map(f =>
       `<div class="field"><label for="in-${f.id}">${esc(f.label)}</label><input id="in-${f.id}" class="i-${f.type || 'text'}" type="text" value="${esc(show(f.value ?? ''))}" autocomplete="off" spellcheck="false"></div>`).join('');

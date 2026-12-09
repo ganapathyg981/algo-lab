@@ -1,7 +1,7 @@
 # Algo Lab
 
 A static site for learning data structures and algorithms one pattern at a time. 330 interview problems
-(the NeetCode 250 plus 80 more), each with a Java solution that plays step by step beside the data it changes.
+(the NeetCode 250 plus 80 more), each with a Java and a Python solution that play step by step beside the data it changes.
 
 - **Learning path:** 19 topics in four stages, each split into subtopics in study order.
 - **Topic pages:** how to spot the pattern, which sub-pattern a problem is, Java code templates, common mistakes.
@@ -36,6 +36,8 @@ Without step 2 the site still works and keeps progress in the browser only.
 | `topics.js` | Topic guides and subtopics |
 | `hints.js` | Three hints per problem |
 | `patterns.js` | Pattern card per problem: main technique, related ones, how to spot it |
+| `python/*.py` | The Python solution of each problem, runnable, with its tests below the shown code |
+| `python.js` | Generated from `python/*.py` by `node build-python.js`; what the page loads |
 | `api/sync.js` | The whole backend: one function, one record per username in Upstash Redis |
 
 Coding agents: start with `CLAUDE.md`.
@@ -43,6 +45,7 @@ Coding agents: start with `CLAUDE.md`.
 ## Check and build
 
 ```bash
+node build-python.js --run   # checks and runs every Python solution, then writes python.js
 node check.js   # builds every preset of every problem, then checks hints, patterns, topics and script tags
 node build.js   # writes dist/ with all problems bundled into one file
 ```

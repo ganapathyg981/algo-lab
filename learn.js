@@ -200,7 +200,7 @@
     $('home').innerHTML = `
       <div class="hero">
         <div class="hello"><h1>${first ? 'Welcome' : 'Welcome back'}, ${esc(state.current)}</h1>
-          <p>${first ? 'Start at the top of the path and work down. Every problem asks you to think first, then plays its Java solution step by step.' : c.done === c.total ? 'Every problem is done. Pick any topic to revise.' : `${started ? started + ' in progress. ' : ''}Pick up where you stopped, or choose a topic below.`}</p></div>
+          <p>${first ? 'Start at the top of the path and work down. Every problem asks you to think first, then plays its solution step by step, in Java or Python.' : c.done === c.total ? 'Every problem is done. Pick any topic to revise.' : `${started ? started + ' in progress. ' : ''}Pick up where you stopped, or choose a topic below.`}</p></div>
         <div class="score">${ring(c)}<div class="bydiff">${['E', 'M', 'H'].map(d => { const x = count(ps.filter(p => meta(p.id).d === d)); return `<span class="df-${d}">${names[d]}</span><span class="pbar" style="--tone: var(--${{ E: 'match', M: 'read', H: 'bad' }[d]})"><i style="width:${pct(x)}%"></i></span><span class="n">${x.done} / ${x.total}</span>`; }).join('')}</div></div>
       </div>
       <div class="gorow">${cont ? go(cont, 'Continue', step ? 'at step ' + step : '', true) : ''}${next ? go(next, cont ? 'Then' : first ? 'Start here' : 'Next up', '', !cont) : ''}</div>

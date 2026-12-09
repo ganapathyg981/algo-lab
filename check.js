@@ -46,7 +46,7 @@ for (const p of AlgoLab.problems()) {
 /* With no file arguments, also check the content around the problems: every problem needs a script tag, a
  * difficulty, three hints, a pattern card and exactly one place in its topic's subtopics. */
 if (!process.argv.slice(2).length) {
-  for (const f of ['meta.js', 'topics.js', 'hints.js', 'patterns.js']) require('./' + f);
+  for (const f of ['meta.js', 'topics.js', 'hints.js', 'patterns.js', 'python.js']) require('./' + f);
   const A = AlgoLab, html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const say = msg => { bad++; console.log('  FAIL ' + msg); };
   const ids = new Set(A.problems().map(p => p.id)), place = {};
@@ -73,9 +73,12 @@ if (!process.argv.slice(2).length) {
     if (!Array.isArray(h) || h.length !== 3 || h.some(x => !x || x.split(/\s+/).length > 45)) say(`hints.js: ${p.id}: needs exactly 3 hints of at most 45 words`);
     if (!pat || !pat.pattern || !pat.spot || (pat.also || []).length > 2) say(`patterns.js: ${p.id}: needs { pattern, also (0-2), spot }`);
     else if (used[pat.pattern] === 1) console.log(`  note  patterns.js: ${p.id}: "${pat.pattern}" is used by no other problem; reuse an existing name if one fits`);
+    const py = A.PYTHON[p.id];
+    if (!Array.isArray(py) || !py.length) say(`python.js: ${p.id}: no Python solution; add python/${p.id}.py and run node build-python.js`);
+    else if (fs.readFileSync(path.join(__dirname, 'python', p.id + '.py'), 'utf8').split('\n').slice(0, py.length).some((l, k) => !l.startsWith(py[k][0]))) say(`python.js: ${p.id}: out of date with python/${p.id}.py; run node build-python.js`);
     if (place[p.id] !== p.category) say(`topics.js: ${p.id}: is in category "${p.category}" but ${place[p.id] ? 'listed under "' + place[p.id] + '"' : 'not listed in any subtopic'}`);
   }
-  for (const [name, o] of [['meta.js', A.META], ['hints.js', A.HINTS], ['patterns.js', A.PATTERNS]])
+  for (const [name, o] of [['meta.js', A.META], ['hints.js', A.HINTS], ['patterns.js', A.PATTERNS], ['python.js', A.PYTHON]])
     for (const id of Object.keys(o)) if (!ids.has(id)) say(`${name}: "${id}" is not a problem`);
 }
 console.log(bad ? `\n${bad} problem(s) found` : '\nall good');

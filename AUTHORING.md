@@ -1,6 +1,6 @@
 # Adding a problem to Algo Lab
 
-One problem = one file in `problems/`, plus one entry in each of five shared files (see "The other files a problem touches" at the end).
+One problem = one file in `problems/`, plus one entry in each of five shared files and a Python solution (see "The other files a problem touches" at the end).
 Copy `problems/binary-search.js` (the reference) and change it. Never edit `engine.js` for one problem.
 
 ## Shape of a problem file
@@ -160,7 +160,7 @@ The first preset is what loads first. Give 3 or 4 presets that show different be
 
 ## The other files a problem touches
 
-A problem is not finished until all five are done. `node check.js` (with no arguments) fails if one is missing.
+A problem is not finished until all six are done. `node check.js` (with no arguments) fails if one is missing.
 
 | File | What to add |
 | --- | --- |
@@ -169,6 +169,7 @@ A problem is not finished until all five are done. `node check.js` (with no argu
 | `topics.js` | the id inside exactly one subtopic (`groups[].ids`) of the topic named in `category` |
 | `hints.js` | `"your-id":[hint 1, hint 2, hint 3]` |
 | `patterns.js` | `"your-id":{"pattern":"...","also":[...],"spot":"..."}` |
+| `python/your-id.py` | the Python solution (see "The Python solution"), then `node build-python.js --run` to regenerate `python.js` |
 
 `hints.js` is one long line of JSON and `topics.js` / `patterns.js` are JSON after an assignment: edit them
 with a small script (parse, change, write back) instead of by hand, so the JSON stays valid.
@@ -203,6 +204,33 @@ All three must match the solution the problem file teaches (same approach, same 
 - `also`: zero to two more names, for the other techniques the solution leans on.
 - `spot`: one sentence, at most 30 words: the clue in the problem statement that tells you to reach for
   this pattern. It is shown only after the solution is open.
+
+## The Python solution
+
+Learners can switch the code panel between Java and Python. Steps name Java lines only; each Python line
+says which Java line it stands for, and lights up with it.
+
+```python
+def two_sum(nums: list[int], target: int) -> list[int]:  #@1
+    seen = {}  #@2
+    for i, x in enumerate(nums):  #@3
+        need = target - x  #@4
+        if need in seen:  #@5
+            return [seen[need], i]  #@6
+        seen[x] = i  #@8
+    return []  #@10
+
+# ---- tests (not shown in the app) ----
+assert two_sum([2, 11, 7, 15], 9) == [0, 2]
+```
+
+- Everything above the `# ---- tests` line is shown. Below it go plain `assert` tests; the file must run with `python3`.
+- `#@N` or `#@N,M` ends a shown line: the 1-based Java line(s) it stands for. Two spaces before it, nothing after. It is never shown.
+- Same algorithm, same structure and names as the Java, so a learner can switch language in the middle of a run.
+- Every step must light up at least one Python line. If a step highlights only a Java line Python would not
+  need (`int n = nums.length;`), keep the equivalent Python line.
+- `node build-python.js --check your-id --run` checks one file and writes nothing. Without arguments it checks
+  all of them and writes `python.js`. Change the Java line numbers and the markers must follow.
 
 ## Check your work
 

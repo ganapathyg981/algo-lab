@@ -11,5 +11,5 @@ html = html.replace(/<script src="problems\/[^"]+\.js"><\/script>\n?/g, () => (f
 fs.mkdirSync(at('dist'), { recursive: true });
 fs.writeFileSync(at('dist/index.html'), html);
 fs.writeFileSync(at('dist/problems.js'), bundle);
-for (const f of ['engine.js', 'meta.js', 'topics.js', 'hints.js', 'patterns.js', 'learn.js']) fs.copyFileSync(at(f), at('dist/' + f));
+for (const f of ['engine.js', 'meta.js', 'topics.js', 'hints.js', 'patterns.js', 'python.js', 'learn.js']) fs.copyFileSync(at(f), at('dist/' + f));
 console.log(`dist/: ${ids.length} problems, problems.js ${(bundle.length / 1048576).toFixed(1)} MB`);

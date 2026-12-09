@@ -309,6 +309,10 @@ input.i-int { width: 96px !important; }
 .code ol { list-style: none; margin: 0; padding: 0; counter-reset: ln; min-width: max-content; }
 .ln { counter-increment: ln; font: 400 13.5px/1.8 var(--font-mono); white-space: pre; padding: 0 20px 0 0; border-left: 4px solid transparent; }
 .ln::before { content: counter(ln); display: inline-block; width: 38px; padding-right: 14px; text-align: right; color: var(--muted); opacity: 0.6; }
+.langs { float: right; display: inline-flex; gap: 2px; margin: -5px 0; padding: 2px; background: var(--sunk); border-radius: 9px; }
+.lang { border: 0; background: none; border-radius: 7px; padding: 4px 12px; font: 500 13px var(--font-body); color: var(--muted); cursor: pointer; }
+.lang:hover { color: var(--ink); }
+.lang.on { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow); }
 .ln.on { background: color-mix(in srgb, var(--cur) 13%, transparent); border-left-color: var(--cur); }
 .keys { color: var(--muted); font-size: 14px; }
 kbd { font: 400 12.5px var(--font-mono); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; background: var(--surface); }
@@ -907,6 +911,7 @@ svg .w { fill: var(--ink); font-size: 11px; text-anchor: middle; dominant-baseli
 <script src="topics.js"></script>
 <script src="hints.js"></script>
 <script src="patterns.js"></script>
+<script src="python.js"></script>
 <script src="learn.js"></script>
 <script>AlgoLab.learn(); AlgoLab.start();</script>
 </body>

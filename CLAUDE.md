@@ -13,7 +13,9 @@ Live at https://algo-lab-rho.vercel.app. Every push to `main` deploys.
 
 ## Rules that always apply
 
-- Code shown to learners is always Java, complete and correct. Compile it with `javac` before you finish.
+- Every problem shows Java and Python, both complete and correct. The steps are written against the Java
+  (`code.lines`); the Python lives in `python/<id>.py`, tied to the Java line by line, and `python.js` is
+  generated from it. Compile the Java with `javac`, and run `node build-python.js --run` for the Python.
 - Write for a beginner: short sentences, plain words, explain a term the first time it appears.
 - A problem's topic follows the solution the app teaches, not where a problem list happens to put it.
   A problem in "Binary Search" must be solved with binary search here.
@@ -25,7 +27,8 @@ Live at https://algo-lab-rho.vercel.app. Every push to `main` deploys.
 ## Check before you say it is done
 
 ```bash
-node check.js                      # every problem, plus hints, patterns, topics and script tags
+node build-python.js --run         # check and run every python/<id>.py, then write python.js
+node check.js                      # every problem, plus hints, patterns, topics, Python and script tags
 node check.js problems/your-id.js  # one problem only (step contract only)
 ./shot.sh your-id /tmp/out.png 1150   # screenshot with the solution open; look at it
 ```
@@ -36,7 +39,7 @@ node check.js problems/your-id.js  # one problem only (step contract only)
 
 When problems are built in parallel, each agent creates only its own `problems/<id>.js` and hands back
 its hints, pattern card, difficulty and subtopic as text. One coordinator then edits the shared files
-(`index.html`, `meta.js`, `topics.js`, `hints.js`, `patterns.js`), so two agents never write the same file.
+(`index.html`, `meta.js`, `topics.js`, `hints.js`, `patterns.js`, `python.js`), so two agents never write the same file.
 
 ## Git and deploy
 
