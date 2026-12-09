@@ -158,7 +158,7 @@ if (!process.argv.slice(2).length) {
   for (const p of A.problems()) {
     const h = A.HINTS[p.id], pat = A.PATTERNS[p.id], m = A.META[p.id];
     if (!m || !['E', 'M', 'H'].includes(m.d)) say(`meta.js: ${p.id}: needs { d: 'E' | 'M' | 'H' }`);
-    if (!Array.isArray(h) || h.length !== 3 || h.some(x => !x || x.split(/\s+/).length > 45)) say(`hints.js: ${p.id}: needs exactly 3 hints of at most 45 words`);
+    if (!Array.isArray(h) || h.length !== 3 || h.some(x => !x || (typeof x === 'string' ? [x] : [x.Java, x.Python]).some(t => typeof t !== 'string' || !t || t.split(/\s+/).length > 45))) say(`hints.js: ${p.id}: needs exactly 3 hints of at most 45 words`);
     if (!pat || !pat.pattern || !pat.spot || (pat.also || []).length > 2) say(`patterns.js: ${p.id}: needs { pattern, also (0-2), spot }`);
     else if (used[pat.pattern] === 1) console.log(`  note  patterns.js: ${p.id}: "${pat.pattern}" is used by no other problem; reuse an existing name if one fits`);
     const py = A.PYTHON[p.id];

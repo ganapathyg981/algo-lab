@@ -3,7 +3,7 @@
   const { recorder, both } = AlgoLab;
 
   function build({ nums, target }, L) {
-    const SUM = L('sum', 'total'), WL = L('window length', 'window size');
+    const SUM = L('sum', 'total'), WL = 'window size';
     const a = nums.slice(), n = a.length;
     if (a.some(x => x < 1)) throw new Error('All numbers must be positive.');
     const r = recorder(['Slide the window']);

@@ -3,7 +3,7 @@
   const { recorder } = AlgoLab;
 
   function build({ text, k }, L) {
-    const WL = L('window length', 'window size');
+    const WL = 'window size';
     const s = String(text).toUpperCase();
     if (!/^[A-Z]+$/.test(s)) throw new Error('Use letters A to Z only.');
     const n = s.length;
@@ -39,7 +39,7 @@
     r.step({
       lines: [1, 2, 3], views: views(null),
       html: `<p><b>Goal:</b> you may change at most <b>k = ${k}</b> letter${k === 1 ? '' : 's'} of <b>"${s}"</b> into any other letter. Find the length of the longest stretch of neighbouring letters that can be made all the same letter.</p>`
-        + `<p><b>The plan:</b> checking every stretch takes about n² tries. Instead slide a window over the string. A window can be made all one letter by keeping its most common letter and replacing the rest, so it is fine while (window length − count of the most common letter) is at most ${k}. Grow it on the right, and shrink it from the left only when it breaks that rule.</p>`,
+        + `<p><b>The plan:</b> checking every stretch takes about n² tries. Instead slide a window over the string. A window can be made all one letter by keeping its most common letter and replacing the rest, so it is fine while (window size − count of the most common letter) is at most ${k}. Grow it on the right, and shrink it from the left only when it breaks that rule.</p>`,
     });
     r.step({
       lines: [1, 2, 3], views: views(null),
@@ -106,7 +106,7 @@
     goal: 'Find the longest stretch of a string that becomes one repeated letter after changing at most k letters.',
     complexity: 'O(26 · n) time · O(26) space',
     idea: 'Change at most k letters so that some stretch is all one letter, and make that stretch as long as possible. Trying every stretch takes about n² checks. A window works when (its length − the count of its most common letter) is at most k, so grow a window on the right and shrink it from the left only when that number goes above k.',
-    insight: `<span class="k">to replace = window length - most common letter count</span>
+    insight: `<span class="k">to replace = window size - most common letter count</span>
 to replace &lt;= k   <span class="k">→ fits: measure the window</span>
 to replace &gt; k    <span class="k">→ drop letters from the left until it fits</span>`,
     code: {

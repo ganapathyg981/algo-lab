@@ -8,11 +8,8 @@ def reverse_bits(n: int) -> int:  #@1
 # ---- tests (not shown in the app) ----
 import random
 
-# The app draws an 8-bit picture (19 -> 200); the code reverses all 32 bits, so the
-# preset values are checked through the top byte of the 32-bit result.
-assert reverse_bits(19) >> 24 == 200
-assert reverse_bits(150) >> 24 == 105
-assert reverse_bits(1) >> 24 == 128
+assert reverse_bits(19) == 3355443200
+assert reverse_bits(150) == 1761607680
 assert reverse_bits(0) == 0
 assert reverse_bits(43261596) == 964176192
 assert reverse_bits(1) == 2**31

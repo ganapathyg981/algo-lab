@@ -3,7 +3,7 @@
   const { recorder, esc, both } = AlgoLab;
 
   function build({ s: inS, t: inT }, L) {
-    const WL = L('window length', 'window size'), BL = L('bestLen', 'best_len'), INF = L('Integer.MAX_VALUE', 'float("inf")');
+    const WL = 'window size', BL = L('bestLen', 'best_len'), INF = L('Integer.MAX_VALUE', 'float("inf")');
     const s = String(inS), t = String(inT);
     if ([...s + t].some(c => c.charCodeAt(0) > 127)) throw new Error('Use plain letters, digits and symbols only.');
     const n = s.length;

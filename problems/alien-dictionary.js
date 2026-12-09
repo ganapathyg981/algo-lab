@@ -59,7 +59,7 @@
     });
     r.step({
       lines: [1, 2, 3], views: views(),
-      html: `<p><b>Reading the picture:</b> the top row is the word list; <code>a</code> and <code>b</code> will mark the two neighbouring words being compared, and the small table spells them out with one column per position <code>j</code>. The circles are the letters. A circle is a <b>node</b>, an arrow between two nodes is an <b>edge</b>, and the whole drawing is a <b>graph</b>. In the code, <code>adj</code> is ${L('a hash map (a lookup table)', 'a dictionary (a <code>dict</code>, Python\'s hash map: a lookup table)')} from a letter to the set of letters its arrows point to, and <code>indeg</code> maps a letter to how many arrows point into it.</p>`
+      html: `<p><b>Reading the picture:</b> the top row is the word list; <code>a</code> and <code>b</code> will mark the two neighbouring words being compared, and the small table spells them out with one column per position <code>j</code>. The circles are the letters. A circle is a <b>node</b>, an arrow between two nodes is an <b>edge</b>, and the whole drawing is a <b>graph</b>. In the code, <code>adj</code> is ${L('a <code>LinkedHashMap</code> (a hash map, that is a lookup table, which also remembers the order its keys were added)', 'a dictionary (a <code>dict</code>, Python\'s hash map: a lookup table that also remembers the order its keys were added)')} from a letter to the letters its arrows point to, kept in ${L('a <code>LinkedHashSet</code>, a set that remembers the order things were added', 'an inner <code>dict</code> used as a set: only its keys matter, and they stay in the order they were added')}. <code>indeg</code> maps a letter to how many arrows point into it.</p>`
         + `<p>The <b>queue</b> is a waiting line: letters join at the back and leave from the front.${L('', ' In the code it is <code>q</code>, a <code>deque</code>: a list that is quick at both ends.')} The chips show <code>j</code>, the letter <code>c</code> just taken from the queue, and <code>order</code>, ${L('the alphabet built so far', 'the list of letters written so far, joined into one string at the end')}.</p>`,
     });
 
@@ -67,7 +67,7 @@
     counted = true;
     r.step({
       lines: [4, 5, 6, 7], views: views(),
-      html: `<p>First, give every letter that appears in any word a node with no arrows yet. There are ${letters.length}: <b>${letters.join(', ')}</b>.</p><p>The label above each node, <code>in 0</code>, is its entry in <code>indeg</code>: the number of arrows pointing into it, which is the number of letters known to come before it. ${L('<code>putIfAbsent</code>', '<code>setdefault</code>')} adds an entry only when the letter has none yet.</p>`,
+      html: `<p>First, give every letter that appears in any word a node with no arrows yet. There are ${letters.length}: <b>${letters.join(', ')}</b>.</p><p>The label above each node, <code>in 0</code>, is its entry in <code>indeg</code>: the number of arrows pointing into it, which is the number of letters known to come before it. ${L('<code>putIfAbsent</code>', '<code>setdefault</code>')} adds an entry only when the letter has none yet.</p><p>${L('Both maps are <code>LinkedHashMap</code>s, so they hold', 'A <code>dict</code> keeps its keys in the order they were added, so both hold')} the letters in the order they first appear in the words: <b>${letters.join(', ')}</b>. Every later loop over the letters goes in this order, on every run.${L(' A plain <code>HashMap</code> would also give a right answer, but it hands its keys back in an order of its own.', ' A <code>set</code> of letters would also give a right answer, but its order can change from one run to the next.')}</p>`,
     });
 
     const seen = {};
@@ -129,7 +129,7 @@
           : `<p>A dictionary decides the order of two words at their <b>first different letter</b> and nowhere else. In English, "cat" comes before "cow" because a comes before o; the t and w are never looked at.</p><p>Here <b>${esc(a)}</b> is listed before <b>${esc(b)}</b> and they first differ at <b>${x}</b> vs <b>${y}</b>. So in the alien alphabet <b>${x}</b> comes before <b>${y}</b>.</p>`)
           + (isNew
             ? `<p><span class="eq">New rule: draw the arrow ${x} → ${y}.</span> One more arrow now points into ${y}.</p><div class="calc">indeg[${y}] = ${indeg[y] - 1} + 1 = <b>${indeg[y]}</b></div>`
-            : `<p><span class="rd">The arrow ${x} → ${y} is already there.</span> ${saidDup ? '' : L(`<code>add</code> on a set returns <code>false</code> when the item was already in it, so the <code>if</code> is skipped and `, `<code>y not in adj[x]</code> is <code>False</code>, because the set already holds ${y}. The <code>if</code> is skipped and `)}<code>indeg[${y}]</code> stays ${indeg[y]}. Counting the same rule twice would make ${y} wait for a letter that never comes.</p>`),
+            : `<p><span class="rd">The arrow ${x} → ${y} is already there.</span> ${saidDup ? '' : L(`<code>add</code> on a set returns <code>false</code> when the item was already in it, so the <code>if</code> is skipped and `, `<code>y not in adj[x]</code> is <code>False</code>, because <code>adj["${x}"]</code> already has ${y} as a key. The <code>if</code> is skipped and `)}<code>indeg[${y}]</code> stays ${indeg[y]}. Counting the same rule twice would make ${y} wait for a letter that never comes.</p>`),
       });
       saidRule = true;
       if (!isNew) saidDup = true;
@@ -141,10 +141,10 @@
     r.step({
       phase: 1, lines: [21, 22, 23], views: views(),
       html: `<p>All neighbouring pairs are read. The rules are: <b>${ruleList}</b>. Now line the letters up so that every arrow points from an earlier letter to a later one. Such a line-up of a graph's nodes is called a <b>topological order</b>.</p>`
-        + `<p>Which letter can go first? One with <code>in 0</code>: no arrow points into it, so nothing has to come before it. ${queue.length ? `Put every such letter in the queue: <b>${queue.join(', ')}</b> (purple = waiting).` : `<span class="no">No letter has in 0</span>, so the queue starts empty.`}</p>`,
+        + `<p>Which letter can go first? One with <code>in 0</code>: no arrow points into it, so nothing has to come before it. ${queue.length ? `Put every such letter in the queue: <b>${queue.join(', ')}</b> (purple = waiting).${queue.length > 1 ? ` The loop meets the letters in the order they first appeared in the words, so they join in that order.` : ''}` : `<span class="no">No letter has in 0</span>, so the queue starts empty.`}</p>`,
     });
 
-    let saidPoll = false, saidDec = false;
+    let saidPoll = false, saidDec = false, saidMany = false;
     while (queue.length) {
       const c = queue.shift();
       order += c;
@@ -154,10 +154,11 @@
         lines: [25, 26, 27], views: views({ c, nodeMarks: { [c]: 'cur' }, edgeMarks: Object.fromEntries(outs.map(y => [c + '-' + y, 'cur'])), hot: ['c', 'order'] }),
         html: `<p>Take the front letter out of the queue (${L('<code>poll</code>', '<code>q.popleft()</code>')}): <b>${c}</b>. Nothing unwritten has to come before it, so it is safe to write it next.</p><div class="calc">order = ${ord(order)}</div>`
           + `<p>${outs.length
-            ? `${c} has ${outs.length === 1 ? 'an arrow' : 'arrows'} to <b>${outs.join(', ')}</b>. ${saidPoll ? (outs.length === 1 ? 'That rule is now satisfied, so the arrow is crossed off next.' : 'Those rules are now satisfied, so the arrows are crossed off next.') : `Now that ${c} is written, the rule${outs.length === 1 ? '' : 's'} "${c} before …" ${outs.length === 1 ? 'is' : 'are'} satisfied, so ${outs.length === 1 ? 'that arrow' : 'those arrows'} can be crossed off next.`}`
+            ? `${c} has ${outs.length === 1 ? 'an arrow' : 'arrows'} to <b>${outs.join(', ')}</b>${outs.length > 1 && !saidMany ? `, listed in the order the rules were learned, which is the order ${L('the <code>LinkedHashSet</code>', `the keys of <code>adj["${c}"]</code>`)} will give them back` : ''}. ${saidPoll ? (outs.length === 1 ? 'That rule is now satisfied, so the arrow is crossed off next.' : 'Those rules are now satisfied, so the arrows are crossed off next.') : `Now that ${c} is written, the rule${outs.length === 1 ? '' : 's'} "${c} before …" ${outs.length === 1 ? 'is' : 'are'} satisfied, so ${outs.length === 1 ? 'that arrow' : 'those arrows'} can be crossed off next.`}`
             : `${c} has no arrows going out, so no other letter was waiting for it.`}</p>`,
       });
       saidPoll = true;
+      if (outs.length > 1) saidMany = true;
       for (const y of outs) {
         indeg[y]--;
         const free = indeg[y] === 0;
@@ -191,7 +192,7 @@
       lines: [33, 34], views: views({ nodeMarks: Object.fromEntries(letters.map(ch => [ch, 'match'])) }), done: true,
       answer: { label: 'Alien order', text: q(order) },
       html: `<p>The queue is empty and all ${letters.length} letters are written.</p><div class="calc">${L('order', '"".join(order)')} = <b>${q(order)}</b></div>`
-        + `<p><span class="eq">This alphabet makes the word list sorted.</span> It is correct because a letter was written only after its in-count fell to 0, that is, after every letter that must come before it. When several letters wait in the queue at once, any of them could go first, so other answers can be just as right.</p>`,
+        + `<p><span class="eq">This alphabet makes the word list sorted.</span> It is correct because a letter was written only after its in-count fell to 0, that is, after every letter that must come before it. When several letters wait in the queue at once, any of them could go first, so other answers can be just as right. This code always takes them in the order they joined, so it gives the same answer on every run.</p>`,
     });
     return r.finish();
   }
@@ -215,11 +216,11 @@ then lower the in-count of every letter it points to
       lang: 'Java',
       lines: [
         'static String alienOrder(String[] words) {',
-        '    Map<Character, Set<Character>> adj = new HashMap<>();',
-        '    Map<Character, Integer> indeg = new HashMap<>();',
+        '    Map<Character, Set<Character>> adj = new LinkedHashMap<>();  // keeps insertion order',
+        '    Map<Character, Integer> indeg = new LinkedHashMap<>();',
         '    for (String w : words)',
         '        for (char c : w.toCharArray()) {',
-        '            adj.putIfAbsent(c, new HashSet<>());',
+        '            adj.putIfAbsent(c, new LinkedHashSet<>());',
         '            indeg.putIfAbsent(c, 0);',
         '        }',
         '    for (int i = 0; i + 1 < words.length; i++) {',

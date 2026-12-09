@@ -1,5 +1,6 @@
 /* Sudoku Solver: fill the first empty cell with the first digit that fits, recurse, undo on a dead end.
-   The code shown is the real 9 x 9 solver; the picture runs the same logic on a 4 x 4 board with 2 x 2 boxes. */
+   The picture is the 9 x 9 board the code works on. The grid view has no thick lines, so the board is drawn
+   with one blank strip between the 3 x 3 boxes (an 11 x 11 grid whose rows and columns 3 and 7 are gaps). */
 (function () {
   const { recorder, both } = AlgoLab;
 
@@ -32,14 +33,18 @@
     '}',
   ];
   const ln = s => CODE.findIndex(l => l.includes(s)) + 1;
-  const N = 4, B = 2;
-  const IDX = ['0', '1', '2', '3'];
-  const BOXMAP = [['A', 'A', 'B', 'B'], ['A', 'A', 'B', 'B'], ['C', 'C', 'D', 'D'], ['C', 'C', 'D', 'D']];
+  const N = 9, B = 3;
+  const g = i => i + Math.floor(i / B);               /* board index -> index in the drawn grid (skips the gaps) */
+  const G = N + B - 1;                                /* drawn grid size: 9 cells + 2 gaps */
+  const IDX = Array.from({ length: G }, (_, x) => (x % (B + 1) === B ? '' : String(x - Math.floor(x / (B + 1)))));
+  const GAPS = {};
+  for (let x = 0; x < G; x++) for (let y = 0; y < G; y++) if (x % (B + 1) === B || y % (B + 1) === B) GAPS[x + ',' + y] = 'dim';
+  const corner = (r, c) => `(${B * Math.floor(r / B)}, ${B * Math.floor(c / B)})`;
   const at = (r, c) => `(${r}, ${c})`;
   const list = xs => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1] : String(xs[0]));
 
   function build({ board }, L) {
-    if (!Array.isArray(board) || board.length !== N || board.some(row => !/^[1-4.]{4}$/.test(row))) throw new Error('The board must be 4 rows of 4 characters, each 1 to 4 or a dot.');
+    if (!Array.isArray(board) || board.length !== N || board.some(row => !/^[1-9.]{9}$/.test(row))) throw new Error('The board must be 9 rows of 9 characters, each 1 to 9 or a dot.');
     const b = board.map(row => row.split(''));
     const given = b.map(row => row.map(ch => ch !== '.'));
     const empties = b.flat().filter(ch => ch === '.').length;
@@ -47,35 +52,37 @@
     const tried = {};                                 /* "r,c" -> [{ d, why }] for the digits already tried in an open cell */
     const key = (row, col) => row + ',' + col;
 
-    /* o: r, c, d (null hides), extra board marks, cellText (shown in the current cell), dTone, hot */
+    /* o: r, c, d (null hides), extra board marks keyed "r,c", cellText (shown in the current cell), dTone, hot */
     const views = (o = {}) => {
-      const marks = {};
-      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (b[i][j] !== '.') marks[key(i, j)] = given[i][j] ? 'done' : 'match';
-      Object.assign(marks, o.extra || {});
-      const cells = b.map(row => row.map(ch => (ch === '.' ? '·' : ch)));
-      if (o.cellText != null) cells[o.r][o.c] = o.cellText;
+      const marks = { ...GAPS };
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (b[i][j] !== '.') marks[key(g(i), g(j))] = given[i][j] ? 'done' : 'match';
+      Object.entries(o.extra || {}).forEach(([k, tone]) => { const [i, j] = k.split(',').map(Number); marks[key(g(i), g(j))] = tone; });
+      const cells = Array.from({ length: G }, () => Array(G).fill(''));
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) cells[g(i)][g(j)] = b[i][j] === '.' ? '·' : b[i][j];
+      if (o.cellText != null) cells[g(o.r)][g(o.c)] = o.cellText;
       const dMarks = {};
       if (o.r != null) (tried[key(o.r, o.c)] || []).forEach(t => { dMarks[t.d - 1] = 'done'; });
       if (o.d != null && o.dTone) dMarks[o.d - 1] = o.dTone;
       return [
-        { type: 'grid', label: 'board (4 × 4, digits 1 to 4)', cells, marks, rowLabels: IDX, colLabels: IDX },
-        { type: 'grid', label: 'the four 2 × 2 boxes: cells with the same letter share a box', cells: BOXMAP, marks: o.extra || {}, rowLabels: IDX, colLabels: IDX },
-        { type: 'array', label: 'digits to try in the current cell (grey = already tried here)', items: [1, 2, 3, 4], marks: dMarks, pointers: { d: o.d == null ? null : o.d - 1 }, showIndex: false },
+        { type: 'grid', label: 'board (9 × 9): the blank strips separate the nine 3 × 3 boxes', cells, marks, rowLabels: IDX, colLabels: IDX },
+        { type: 'array', label: 'digits to try in the current cell (grey = already tried here)', items: [1, 2, 3, 4, 5, 6, 7, 8, 9], marks: dMarks, pointers: { d: o.d == null ? null : o.d - 1 }, showIndex: false },
         { type: 'vars', items: { r: o.r ?? '–', c: o.c ?? '–', d: o.d ?? '–', 'empty cells': b.flat().filter(ch => ch === '.').length }, hot: o.hot || [] },
       ];
     };
-    const rows = () => b.map(row => row.join('')).join(' / ');
-    const ans = () => ({ label: 'Board so far', text: rows().replace(/\./g, '·') });
+    /* one slot per empty cell of the input, in reading order: the digit the solver has there now, or nothing */
+    const holes = [];
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (!given[i][j]) holes.push([i, j]);
+    const slots = () => holes.map(([i, j]) => (b[i][j] === '.' ? null : b[i][j]));
+    const ans = () => (holes.length ? { label: 'Empty cells, in reading order', slots: slots() } : { label: 'Empty cells', text: 'none' });
 
     r.step({
       lines: [1], views: views(), answer: ans(),
-      html: `<p><b>Goal:</b> fill the ${empties} empty cell${empties === 1 ? '' : 's'} so that every row, every column and every box contains each digit exactly once.</p>`
-        + `<p><b>Important:</b> the code on the left is the real solver for a 9 × 9 sudoku (digits 1 to 9, 3 × 3 boxes). A 9 × 9 run has far too many steps to watch, so the picture runs exactly the same logic on a <b>4 × 4 sudoku</b>: digits 1 to 4, and 2 × 2 boxes. Wherever the code says 9, read 4; wherever it says 3, read 2.</p>`
-        + `<p><b>The plan:</b> trying every way to fill ${empties} cells means up to 4 × 4 × ... choices, ${Math.pow(4, empties).toLocaleString('en-US')} boards here and hopelessly many on 9 × 9. Instead: go to the first empty cell, write the first digit that breaks no rule, and move on. If some later cell has no digit left, come back, erase, and try the next digit. This place, explore, undo pattern is called backtracking.</p>`,
+      html: `<p><b>Goal:</b> fill the ${empties} empty cell${empties === 1 ? '' : 's'} so that every row, every column and every 3 × 3 box contains each digit from 1 to 9 exactly once.</p>`
+        + `<p><b>The plan:</b> trying every digit in every empty cell means up to 9${empties === 1 ? '' : ' × 9 × ...'} = ${Math.pow(9, empties).toLocaleString('en-US')} boards here, so instead go to the first empty cell, write the first digit that breaks no rule, and move on. If a later cell has no digit left, come back, erase, and try the next digit: this place, explore, undo pattern is called backtracking.</p>`,
     });
     r.step({
       lines: [1], views: views(), answer: ans(),
-      html: `<p><b>Reading the picture:</b> the <b>board</b> has row numbers on the left and column numbers on top, both counted from 0, so cell (1, 2) is row 1, column 2. Grey digits were given and never change; a dot is an empty cell. The second grid shows the <b>boxes</b>: the four cells marked A form one box, and so on. The row <b>1 2 3 4</b> shows the digits the loop tries in the current cell, with the pointer <code>d</code> on the current one. The chips show the cell being filled (<code>r</code>, <code>c</code>), the digit <code>d</code> and how many cells are still empty.</p>`,
+      html: `<p><b>Reading the picture:</b> the <b>board</b> has row numbers on the left and column numbers on top, both counted from 0, so cell (1, 2) is row 1, column 2; the faint blank strips are not cells, they only separate the nine 3 × 3 boxes. Grey digits were given and never change, and a dot is an empty cell. The row <b>1 to 9</b> below shows the digits the loop tries in the current cell, with the pointer <code>d</code> on the current one. The chips show the cell being filled (<code>r</code>, <code>c</code>), the digit <code>d</code> and how many cells are still empty.</p>`,
     });
 
     /* Pacing: a placement or an undo is never routine. A rejection is routine once its kind (row, column, box) has
@@ -89,17 +96,20 @@
     const conflict = (row, col, d) => {
       const ch = String(d);
       for (let i = 0; i < N; i++) {
-        if (b[row][i] === ch) return { kind: 'row', r: row, c: i };
-        if (b[i][col] === ch) return { kind: 'column', r: i, c: col };
+        if (b[row][i] === ch) return { kind: 'row', r: row, c: i, i };
+        if (b[i][col] === ch) return { kind: 'column', r: i, c: col, i };
         const br = B * Math.floor(row / B) + Math.floor(i / B), bc = B * Math.floor(col / B) + (i % B);
-        if (b[br][bc] === ch) return { kind: 'box', r: br, c: bc };
+        if (b[br][bc] === ch) return { kind: 'box', r: br, c: bc, i };
       }
       return null;
     };
     const reasons = k => {
       const t = tried[k] || [], parts = [];
-      t.forEach(x => { parts.push(x.why === 'undone' ? `${x.d} led to a dead end` : `${x.d} is already in its ${x.why}`); });
-      return parts.join(', ');
+      [['row', 'already in its row'], ['column', 'already in its column'], ['box', 'already in its box'], ['undone', 'led to a dead end']].forEach(([why, text]) => {
+        const ds = t.filter(x => x.why === why).map(x => x.d);
+        if (ds.length) parts.push(`${list(ds)} ${why === 'undone' ? '' : ds.length > 1 ? 'are ' : 'is '}${text}`);
+      });
+      return parts.join('; ');
     };
 
     function solve() {
@@ -122,16 +132,19 @@
           let note = '';
           if (hit.kind === 'box' && firstBox) {
             firstBox = false;
-            note = `<p>The code finds the box from the cell: <code>${L('3 * (r / 3)', '3 * (r // 3)')}</code> is the top row of the box (${L('integer division drops the fraction', '<code>//</code> is integer division: it drops the fraction')}), and <code>${L('i / 3', 'i // 3')}</code>, <code>i % 3</code> walk through its cells. On this small board that is 2 × (${row} ${L('/', '//')} 2) = ${B * Math.floor(row / B)} and 2 × (${col} ${L('/', '//')} 2) = ${B * Math.floor(col / B)}: the box whose top-left corner is ${at(B * Math.floor(row / B), B * Math.floor(col / B))}, box ${BOXMAP[row][col]}.</p>`;
+            const dv = L('/', '//'), top = B * Math.floor(row / B), left = B * Math.floor(col / B);
+            note = `<p>The code finds the box from the cell. <code>3 * (r ${dv} 3)</code> is the top row of the box: 3 * (${row} ${dv} 3) = 3 * ${Math.floor(row / B)} = <b>${top}</b> (${L('dividing two <code>int</code>s drops the fraction', '<code>//</code> is integer division: it drops the fraction')}). In the same way <code>3 * (c ${dv} 3)</code> = 3 * (${col} ${dv} 3) = <b>${left}</b> is its left column, so the box starts at ${at(top, left)}.</p>`
+              + `<p>As <code>i</code> goes from 0 to 8, <code>i ${dv} 3</code> steps down 0, 1 or 2 rows and <code>i % 3</code> (the remainder) steps right 0, 1 or 2 columns, so the nine values of <code>i</code> visit the nine cells of the box.</p>`
+              + `<div class="calc">i = ${hit.i}: br = ${top} + ${hit.i} ${dv} 3 = <b>${hit.r}</b>, bc = ${left} + ${hit.i} % 3 = <b>${hit.c}</b></div>`;
           }
-          const where = hit.kind === 'box' ? `in the same box (box ${BOXMAP[row][col]})` : `in the same ${hit.kind}`;
+          const where = hit.kind === 'box' ? `in the same 3 × 3 box (the one that starts at ${corner(row, col)})` : `in the same ${hit.kind}`;
           r.step({
             routine, recap: `${d} cannot go in ${at(row, col)}: already in its ${hit.kind}`,
             lines: [ln('for (char d'), ln('!valid(b, r, c, d)'), ln(hit.kind === 'row' ? 'same row' : hit.kind === 'column' ? 'same column' : 'same 3×3 box')],
             views: views({ r: row, c: col, d, cellText: String(d), dTone: 'bad', extra: { [k]: 'bad', [key(hit.r, hit.c)]: 'read' }, hot: ['d'] }), answer: ans(),
-            html: scan + `<p>Cell ${at(row, col)}: try <b>${d}</b>. <span class="no">Rejected.</span> There is already a ${d} ${where}, at ${at(hit.r, hit.c)}.</p>`
+            html: scan + `<p>Cell ${at(row, col)}: try <b>${d}</b>. <span class="no">Rejected.</span> There is already ${d === 8 ? 'an' : 'a'} ${d} ${where}, at ${at(hit.r, hit.c)}.</p>`
               + (firstReject ? `<p><code>valid</code> looks along the row, down the column and through the box of the cell, and answers ${L('false', '<code>False</code>')} as soon as it meets the same digit. <code>continue</code> then jumps to the next digit.</p>` : '')
-              + note + (d === N ? `<p>4 was the last digit, so no digit fits here.</p>` : ''),
+              + note + (d === N ? `<p>9 was the last digit, so no digit fits here.</p>` : ''),
           });
           firstReject = false;
           if (fresh) { firstScan = false; fresh = false; }
@@ -143,7 +156,7 @@
         r.step({
           lines: [ln('for (char d'), ln('!valid(b, r, c, d)'), ln('// place'), ln('// explore')],
           views: views({ r: row, c: col, d, dTone: 'match', extra: { [k]: 'match' }, hot: ['d', 'empty cells'] }), answer: ans(),
-          html: scan + `<p>Cell ${at(row, col)}: try <b>${d}</b>. <span class="eq">It fits:</span> no ${d} in row ${row}, in column ${col} or in box ${BOXMAP[row][col]}. Write it in.</p>`
+          html: scan + `<p>Cell ${at(row, col)}: try <b>${d}</b>. <span class="eq">It fits:</span> no ${d} in row ${row}, in column ${col} or in the 3 × 3 box that starts at ${corner(row, col)}. Write it in.</p>`
             + (firstPlace
               ? `<p>This ${d} is a guess that only fits so far; a later cell may prove it wrong. To find out, <code>solve(b)</code> calls itself on the board as it is now. That is recursion: a ${L('method', 'function')} calling itself, and when the inner call finishes, the code comes back to this exact line. The inner call answers <code>${L('true', 'True')}</code> if it managed to fill everything else.</p>`
               : `<p>${left ? `Call <code>solve</code> again for the ${left} cell${left === 1 ? '' : 's'} still empty.` : 'No cell is empty any more; one more call to <code>solve</code> will confirm it.'}</p>`),
@@ -166,7 +179,7 @@
             + (firstUndo
               ? `<p><span class="no">Undo.</span> Back in the call for cell ${at(row, col)}: the ${d} written here is what made that happen, so erase it (<code>${L("b[r][c] = '.'", 'b[r][c] = "."')}</code>). The board is now exactly as it was before the guess, which is what lets the next digit be tried cleanly.</p>`
               : `<p><span class="no">Undo.</span> Erase the ${d} at ${at(row, col)}, so the board is as it was before that guess.</p>`)
-            + `<p>${d < N ? `Cell ${at(row, col)} continues with digit ${d + 1}.` : `4 was the last digit for ${at(row, col)}, so this cell has no digit either.`}</p>`,
+            + `<p>${d < N ? `Cell ${at(row, col)} continues with digit ${d + 1}.` : `9 was the last digit for ${at(row, col)}, so this cell has no digit either.`}</p>`,
         });
         firstUndo = false;
         seen = false;
@@ -178,14 +191,14 @@
     if (solved) {
       r.step({
         lines: [ln('// no empty cell left'), ln('// explore')], views: views(), done: true,
-        answer: { label: 'Solved board, row by row', text: rows() },
-        html: `<p>The scan reaches the end of the board without finding an empty cell, so <code>solve</code> returns <code>${L('true', 'True')}</code>. Every call that was waiting sees that <code>${L('true', 'True')}</code> and returns it at once, so nothing is erased.</p><p><span class="eq">Solved: ${rows()}.</span> The board is correct because every digit was checked against its row, its column and its box at the moment it was written, and any digit that led to a dead end was taken back out.</p><p>The 9 × 9 code does exactly this, with 9 digits per cell and 3 × 3 boxes.</p>`,
+        answer: holes.length ? { label: 'Solved, empty cells in reading order', slots: slots() } : { label: 'Solved', text: 'no cell was empty' },
+        html: `<p>The scan reaches the end of the board without finding an empty cell, so <code>solve</code> returns <code>${L('true', 'True')}</code>. Every call that was waiting sees that <code>${L('true', 'True')}</code> and returns it at once, so nothing is erased.</p><p><span class="eq">Solved: all 81 cells are filled.</span> The board is correct because every digit was checked against its row, its column and its box at the moment it was written, and any digit that led to a dead end was taken back out.</p>`,
       });
     } else {
       r.step({
         lines: [ln('// no digit fits')], views: views(), done: true,
         answer: { label: 'Result', text: 'no solution' },
-        html: `<p><span class="no">Every digit in the first empty cell led to a dead end</span>, so this board has no solution and <code>solve</code> returns <code>${L('false', 'False')}</code>. That is certain because every digit that fits was tried in every cell.</p>`,
+        html: `<p><span class="no">No digit from 1 to 9 works in the first empty cell</span>: each one is either already in its row, column or box, or led to a dead end. So this board has no solution and <code>solve</code> returns <code>${L('false', 'False')}</code>. That is certain because every digit that fits was tried in every cell.</p>`,
       });
     }
     return r.finish();
@@ -194,33 +207,32 @@
   const insight = (div, next) => `d fits cell (r, c) when d is not in row r,
 not in column c and not in the box of (r, c)
 <span class="k">box top-left corner = (3 * (r ${div} 3), 3 * (c ${div} 3))</span>
-place → solve the rest → <span class="k">if that fails, erase and try ${next}</span>
-<span class="k">picture: 4 × 4 board, so read 9 as 4 and 3 as 2</span>`;
+place → solve the rest → <span class="k">if that fails, erase and try ${next}</span>`;
 
   AlgoLab.register({
     id: 'sudoku-solver',
     category: 'Backtracking',
     title: 'Sudoku Solver',
-    subtitle: 'First empty cell, first digit that fits, undo on a dead end (shown on a 4 × 4 board)',
+    subtitle: 'First empty cell, first digit that fits, undo on a dead end',
     goal: 'Fill the empty cells of a sudoku so that every row, column and box holds each digit exactly once.',
     complexity: 'O(9ᵐ) time worst case, m = empty cells · O(m) space',
-    idea: 'Fill a sudoku so each digit appears once in every row, column and box. Trying every combination of digits for the empty cells is hopeless. Take the first empty cell, write the first digit that breaks no rule, and recurse; when a later cell has no digit left, come back, erase and try the next digit. <b>The code is the real 9 × 9 solver. The picture runs it on a 4 × 4 board with 2 × 2 boxes</b>, so the run is short enough to follow.',
+    idea: 'Fill a sudoku so each digit appears once in every row, column and box. Trying every combination of digits for the empty cells is hopeless. Take the first empty cell, write the first digit that breaks no rule, and recurse; when a later cell has no digit left, come back, erase and try the next digit.',
     insight: both(insight('/', 'd + 1'), insight('//', 'the next d')),
     code: { lang: 'Java', lines: CODE },
     presets: [
-      { label: 'two wrong guesses', values: { board: ['..23', '...4', '.341', '.4.2'] } },
-      { label: 'only 4 digits given', values: { board: ['1...', '..3.', '.4..', '...2'] } },
-      { label: 'no undo needed', values: { board: ['1.3.', '.4.2', '2.4.', '.3.1'] } },
-      { label: 'one empty cell', values: { board: ['1234', '3412', '2143', '43.1'] } },
+      { label: 'two wrong guesses', values: { board: ['53.678912', '6721.5348', '...34.567', '8..7.1423', '42.85.79.', '71.924856', '961537284', '287419635', '345286179'] } },
+      { label: 'no undo needed', values: { board: ['.34.78912', '67219534.', '1983.2567', '859761423', '4268537.1', '713924856', '96153728.', '287419.35', '..5286.79'] } },
+      { label: 'one empty cell', values: { board: ['534678912', '672195348', '198342567', '859761423', '4268.3791', '713924856', '961537284', '287419635', '345286179'] } },
+      { label: 'no solution', values: { board: ['534.78912', '672195..8', '.98342567', '859761423', '4.6853791', '.13924856', '961.37.8.', '287.19645', '345286179'] } },
     ],
     legend: [
       { tone: 'read', label: 'comparing: the cell that already holds the digit being tried' },
       { tone: 'match', label: 'accepted: a digit written by the solver' },
       { tone: 'bad', label: 'rejected: a digit that breaks a rule, or a digit erased on undo' },
       { tone: 'done', label: 'finished: given digits (never change), and digits already tried in this cell' },
-      { label: 'picture = 4 × 4 sudoku with 2 × 2 boxes; code = the real 9 × 9 solver' },
+      { tone: 'dim', label: 'not in play: the blank strips between the 3 × 3 boxes (they are not cells)' },
     ],
-    answerHint: 'The board fills in as digits are placed',
+    answerHint: 'One slot per empty cell; each fills in as its digit is written',
     openAt: 4,
     build,
   });

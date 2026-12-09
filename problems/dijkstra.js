@@ -150,7 +150,7 @@
     r.step({
       lines: [29, 31], done: true, views: views({ nodeMarks: pm, edgeMarks: pe }),
       answer: { label: 'Shortest path', text: `${path.join(' → ')}, distance ${dist[target]}` },
-      html: `<p><code>prev[${esc(source)}]</code> is empty, so we are back at the source and the walk stops.</p><div class="calc">${path.map(esc).join(' → ')}</div><div class="calc">${sum.join(' + ')} = <b>${dist[target]}</b></div><p><span class="eq">This is the shortest path from ${esc(source)} to ${esc(target)}.</span></p>`,
+      html: `<p><code>prev[${esc(source)}]</code> is -1, which means no node comes before it, so we are back at the source and the walk stops.</p><div class="calc">${path.map(esc).join(' → ')}</div><div class="calc">${sum.join(' + ')} = <b>${dist[target]}</b></div><p><span class="eq">This is the shortest path from ${esc(source)} to ${esc(target)}.</span></p>`,
     });
     return r.finish();
   }

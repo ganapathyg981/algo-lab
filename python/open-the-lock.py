@@ -27,8 +27,6 @@ def open_lock(deadends: list[str], target: str) -> int:  #@1
     return -1  #@24
 
 # ---- tests (not shown in the app) ----
-# The app's presets use a small 2-wheel, digits 0..3 lock for the picture; the code is the
-# real 4-wheel lock, so these are real-lock cases instead.
 assert open_lock(["0201", "0101", "0102", "1212", "2002"], "0202") == 6
 assert open_lock(["8888"], "0009") == 1
 assert open_lock(["8887", "8889", "8878", "8898", "8788", "8988", "7888", "9888"], "8888") == -1
@@ -36,3 +34,7 @@ assert open_lock(["0000"], "8888") == -1
 assert open_lock([], "0000") == 0
 assert open_lock([], "5555") == 20
 assert open_lock(["0200", "1100"], "1200") == 5
+# the app's presets
+assert open_lock(["9000", "1000", "0900"], "1100") == 2
+assert open_lock([], "9000") == 1
+assert open_lock(["9000", "1000", "0900", "0100", "0090", "0010", "0009", "0001"], "8888") == -1

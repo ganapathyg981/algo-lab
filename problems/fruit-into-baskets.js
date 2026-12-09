@@ -3,7 +3,7 @@
   const { recorder, both } = AlgoLab;
 
   function build({ fruits }, L) {
-    const WL = L('window length', 'trees in window'), MAP = L('map', 'dictionary');
+    const WL = 'trees in window', MAP = L('map', 'dictionary');
     const a = fruits.slice(), n = a.length;
     const kinds = [...new Set(a)];                   /* fixed column order, so the table never jumps */
     const r = recorder(['Slide the window']);

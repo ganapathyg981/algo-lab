@@ -3,7 +3,7 @@
   const { recorder, esc } = AlgoLab;
 
   function build({ text }, L) {
-    const WL = L('window length', 'window size'), BL = L('bestLen', 'best_len');
+    const WL = 'window size', BL = L('bestLen', 'best_len');
     const s = String(text);
     const n = s.length;
     const chars = [...new Set(s)];                  /* fixed column order, so the map view never jumps */

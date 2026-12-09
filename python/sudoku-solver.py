@@ -27,8 +27,6 @@ def valid(b: list[list[str]], r: int, c: int, d: str) -> bool:  #@17
     return True  #@25
 
 # ---- tests (not shown in the app) ----
-# The app's presets are 4x4 boards; the shown solution is the standard 9x9 one,
-# so it is tested here with 9x9 boards.
 _puzzle = [
     "53..7....", "6..195...", ".98....6.", "8...6...3", "4..8.3..1",
     "7...2...6", ".6....28.", "...419..5", "....8..79",

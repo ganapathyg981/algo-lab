@@ -2,11 +2,11 @@ from collections import deque
 
 
 def alien_order(words: list[str]) -> str:  #@1
-    adj = {}  # letter -> set of letters that come after it  #@2
+    adj = {}  # letter -> the letters that come after it, as dict keys (kept in the order added)  #@2
     indeg = {}  #@3
     for w in words:  #@4
         for c in w:  #@5
-            adj.setdefault(c, set())  #@6
+            adj.setdefault(c, {})  #@6
             indeg.setdefault(c, 0)  #@7
     for i in range(len(words) - 1):  #@9
         a, b = words[i], words[i + 1]  #@10
@@ -19,7 +19,7 @@ def alien_order(words: list[str]) -> str:  #@1
             continue  #@15
         x, y = a[j], b[j]  #@17
         if y not in adj[x]:  # skip a rule we already have  #@18
-            adj[x].add(y)  #@18
+            adj[x][y] = True  # a dict used as a set that keeps its order  #@18
             indeg[y] += 1  #@19
     q = deque()  #@21
     for c in indeg:  #@22
@@ -44,7 +44,15 @@ assert alien_order(["ab", "bc", "ca", "ab"]) == ""
 assert alien_order(["abc", "ab"]) == ""
 assert alien_order(["z"]) == "z"
 assert alien_order(["z", "z"]) == "z"
-assert alien_order(["ab", "abc"]) in ("abc", "acb", "bac", "bca", "cab", "cba")
+assert alien_order(["ab", "abc"]) == "abc"
+# the answer must be the same on every run (try PYTHONHASHSEED=0, 1, 2, ...):
+# letters nothing points into start in the order they first appear,
+# and a letter's followers are visited in the order the rules were learned
+assert alien_order(["a", "b", "xa", "xc"]) == "abcx"
+assert alien_order(["zx", "zc", "zb", "za", "y"]) == "zxycba"
+assert alien_order(["tz", "ty", "tx", "s", "r", "q", "p"]) == "tzsyrxqp"
+assert alien_order(["qp", "qo", "qn", "wm", "wl", "e"]) == "qpmwolen"
+assert alien_order(["d", "c", "db", "da", "a"]) == ""
 
 import random
 
