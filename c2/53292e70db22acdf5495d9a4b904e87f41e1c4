@@ -1,0 +1,772 @@
+problems/longest-increasing-subsequence.js
+  s_833a9549ca6b17::t_515f4cb49eb333 5,49,84
+problems/concatenation-of-array.js
+  ai_agent 33
+  s_833a9549ca6b17::t_cd6ee90a2f4f04 5,8
+problems/quick-sort.js
+  s_833a9549ca6b17::t_ee4b2dc74460cf 3,5,52,159-160,168
+problems/minimum-window-substring.js
+  s_833a9549ca6b17::t_e070dab424ca9c 3,5-6,24,41,61-62,73,76,79,88,102-103,111,114,123,135-136,147
+problems/car-fleet.js
+  ai_agent 6,44,57
+problems/excel-sheet-column-title.js
+  ai_agent 3,7-8,20,32,61,69-70,82,106,109-112,135
+problems/xor-queries-of-a-subarray.js
+  ai_agent 10-11,18,40-41,55
+problems/sliding-window-maximum.js
+  s_833a9549ca6b17::t_fc491afa78576b 3,5,7,34,106-110,119
+problems/design-add-and-search-words-data-structure.js
+  s_833a9549ca6b17::t_89e61d904f219c 3,39,41-44,47-49,80,92,103-104,119,135,155-156,167,179,189-190,196,200,210,220,232,244-245,254-255,266,268,271-273,288-289,291
+problems/linked-list-cycle-ii.js
+  s_833a9549ca6b17::t_3553e8b1d35533 6-7,14,27,33,42,44-45,57,59,61,70,99
+problems/lemonade-change.js
+  ai_agent 5,42,50-51,59,81-82,93-94
+python/walls-and-gates.py
+  ai_agent 5
+problems/longest-consecutive-sequence.js
+  s_833a9549ca6b17::t_9b85e8a9caacf4 5-6,23,25,37,64-65,75-76
+problems/balanced-binary-tree.js
+  s_833a9549ca6b17::t_8d9b992980fa53 3,22,43-44,57,61,83,96,106,111,123,130,137,144,152,159,165-167,173-177,186,202
+  s_833a9549ca6b17::t_fed847b0070a31 93
+  s_833a9549ca6b17::t_c3448ddc02026d 128
+problems/merge-two-sorted-lists.js
+  ai_agent 13,54,99
+  s_833a9549ca6b17::t_89a5dcad74e8b3 3,5-6,12,39,81-82,95,101-102
+python/car-fleet.py
+  ai_agent 3,5
+problems/edit-distance.js
+  s_833a9549ca6b17::t_f34de794f5bc49 5,61
+problems/rotate-image.js
+  s_833a9549ca6b17::t_65c65aebd55d58 3,5,51,53,85,112-113
+problems/merge-strings-alternately.js
+  ai_agent 3,6,11-13,18,29,37,41-43,47,51,60-61,67-68,70,72-74,79,83,88-91,100
+python/serialize-and-deserialize-binary-tree.py
+  ai_agent 18-32
+problems/maximum-sum-circular-subarray.js
+  s_833a9549ca6b17::t_d5944693e0428b 3,5,49,68,128
+  s_833a9549ca6b17::t_2037a8148ab904 6-7,19,21-22,32,47,53,66,72,86,88-89,95-96,99,113,115,119,124-127,136-137
+problems/word-break.js
+  ai_agent 177
+  s_833a9549ca6b17::t_7a348119272795 3,5-6,26,38,45,56,69-71,73,77-78,84,86,92,100,119,121,123,129-133,142,179
+problems/add-binary.js
+  s_833a9549ca6b17::t_931d5b204a9b06 3,5-6,21-22,30,39,59,63-64,73,84,91-92,105,118-120,123-125
+problems/first-missing-positive.js
+  s_833a9549ca6b17::t_99706baf97da2d 3,5,80,115-116,124
+python/kth-happy-string.py
+  ai_agent 2-3,5-20,22
+problems/shortest-path-in-binary-matrix.js
+  ai_agent 3,7-8,30-31,33,44-45,68,88,90,92,97,99-100,120,132,156-159
+problems/maximum-frequency-stack.js
+  s_833a9549ca6b17::t_9d9c1705c063fd 6
+  s_833a9549ca6b17::t_4be7c30a6fe52a 3,5,38,60,71-74,79-80,96-97,109,112,116,129,142-143,146-148
+problems/combination-sum-iv.js
+  s_833a9549ca6b17::t_79cf6f589722a0 5,41,51,58
+problems/invert-binary-tree.js
+  s_833a9549ca6b17::t_2271588d2d250b 42,46,50,54-57,63-64,75,89-91,101,105,110,115,126,131,139,177-178,187,190,196-199,209
+  s_833a9549ca6b17::t_161da342294814 195,208
+  s_833a9549ca6b17::t_9b85e8a9caacf4 3,18-20
+problems/my-calendar-iii.js
+  s_833a9549ca6b17::t_d7836e435e23e3 8,30-31,103-106,165-169
+  s_833a9549ca6b17::t_e7c5d4bf7289dd 178
+  s_833a9549ca6b17::t_e79a9c1c669ef1 4-6,68-69,82,86,92-93,96,99,101,107-110,113,140,174,176-177
+problems/multiply-strings.js
+  s_833a9549ca6b17::t_5ad6ffe53d2f04 97,107
+  s_833a9549ca6b17::t_adaaba2b9cd6bb 3,5-6,24,31,35,49,61,64,66,73,87,93-96,98,106,108
+python/combinations.py
+  s_833a9549ca6b17::t_832faaa89d1d90 2-3,5-15,17
+problems/container-with-most-water.js
+  s_833a9549ca6b17::t_7c10dbf3cbf2a5 3,5,49,51,94-98,107
+problems/integer-break.js
+  ai_agent 5,36
+problems/walls-and-gates.js
+  ai_agent 3,32,72,81,102,104,186
+problems/find-peak-element.js
+  s_833a9549ca6b17::t_ba377dae634227 5,38-39,71
+problems/hand-of-straights.js
+  s_833a9549ca6b17::t_8e140983db1b3c 3,5,8-9,31,48,59,69-70,91,94,121-123,141,156-157,164,167-169,202,214-215
+  s_833a9549ca6b17::t_fe909eaed7ff98 10-30,51-53,64,85,90,93,109,129-130,140,144-146,165-166,177-178
+problems/power-of-two.js
+  ai_agent 3,10-11,26,42-43,81,83-84,90-91,99
+problems/longest-palindromic-substring.js
+  s_833a9549ca6b17::t_b1f68a2623f589 3,6,10,25,32,37,41,45,57,70,72,78-79,102,137-138,144-148,157
+python/evaluate-division.py
+  ai_agent 3-16,27
+problems/jump-game.js
+  s_833a9549ca6b17::t_b36d3d1b84554b 3,5,47-48,77,87-89,95-98,107,133
+problems/minimum-array-end.js
+  ai_agent 34
+  s_833a9549ca6b17::t_665cba724454df 11,55
+problems/valid-sudoku.js
+  s_833a9549ca6b17::t_4a47c4050cfe86 3,5-6,35,48-49,56,62-63,78,101,108-109,111,117,126-129,138-139
+problems/decode-xored-permutation.js
+  s_833a9549ca6b17::t_b1f68a2623f589 12,86
+python/my-calendar-iii.py
+  s_833a9549ca6b17::t_e79a9c1c669ef1 1-3,6-7,10-11,13-14,17,37,39,42,48
+  s_833a9549ca6b17::t_d7836e435e23e3 18
+problems/permutations-ii.js
+  ai_agent 3,30,32-35,38,78,105,119,136,141,147,190-194,203
+problems/house-robber-iii.js
+  s_833a9549ca6b17::t_9b85e8a9caacf4 3,23,58,62,88,102,115,124,148
+  ai_agent 44-46,50,53,63,73,80,84-85,89,99,108-109,113,116,122,125,146,158,162,164-166,181
+problems/range-sum-query-2d-immutable.js
+  ai_agent 3,5-6,29,42,51-52,67,74,76,78,101,105,107-108,112,115-117,121,124-126,130,133-135,144,159-163,173
+problems/combinations.js
+  s_833a9549ca6b17::t_832faaa89d1d90 3,28,32-33,69,75,80,96,98-99,112,126,132,149,151,163,170-173,182
+python/longest-increasing-path.py
+  ai_agent 5-23,27
+problems/letter-combinations-of-a-phone-number.js
+  s_833a9549ca6b17::t_6c96359560c98d 3,38,40-41,53,66,82,88,111,114-115,118,122,127,132,143,146,149,151-153,156,158,172-173,181-182,185-188
+problems/single-number-iii.js
+  s_833a9549ca6b17::t_e7b702e63306d7 10,55
+problems/path-with-minimum-effort.js
+  s_833a9549ca6b17::t_d50ce1067ad6bc 3,6,17-18,21-22,35,37,48,55-56,69-70,77,79,81,96,98,110,125,127,136-141,150,193,199
+  s_833a9549ca6b17::t_9b85e8a9caacf4 189
+problems/3sum-closest.js
+  s_833a9549ca6b17::t_1a02c34d01202d 14,27,38,62-63,65,67,106-109,119
+  s_833a9549ca6b17::t_9d9c1705c063fd 3,5,110
+problems/valid-palindrome-ii.js
+  s_833a9549ca6b17::t_24ec3d20f88e65 3,6-7,13,15-16,31,34,36-37,40,42,44-46,50-51,53,55-56,58-60,64-65,67,77,93,100-101,107-108,116-117,123-126,135
+problems/add-two-numbers.js
+  ai_agent 3,5-6,26,34,38-39,56-57,60,62-64,75-76,86,93-94,102-103,106-109
+problems/maximum-subarray.js
+  s_833a9549ca6b17::t_d5944693e0428b 25,36,47,49-50,60,65
+  s_833a9549ca6b17::t_3553e8b1d35533 6
+problems/sum-of-all-subsets-xor-total.js
+  ai_agent 17,20,67,69,73,85,87,101,107,119,133-134,144,146
+problems/remove-nth-node-from-end-of-list.js
+  ai_agent 12,39,45,78,95,97,99
+  s_833a9549ca6b17::t_89a5dcad74e8b3 3,5-6,11,17-18,29,47-48,50-51,53,58-61,64,68,80-81
+problems/surrounded-regions.js
+  ai_agent 37,158,193
+problems/stock-cooldown.js
+  s_833a9549ca6b17::t_133d5c6578ef48 5,73
+problems/find-first-and-last-position-of-element-in-sorted-array.js
+  s_833a9549ca6b17::t_ba377dae634227 5,37-38,48-49
+problems/subarray-sums-divisible-by-k.js
+  s_833a9549ca6b17::t_515f4cb49eb333 3,5-6,27,29,42,60-63,67-69,74,77,79,97,109,122-123,131-132,136-140
+problems/fruit-into-baskets.js
+  s_833a9549ca6b17::t_9d9c1705c063fd 3,5,30,32,51-52,70,88,103-107,114-116
+  ai_agent 6,43,82,90
+problems/daily-temperatures.js
+  s_833a9549ca6b17::t_c4e3612e341cdd 3,5,36,71,102-106,115
+problems/house-robber-ii.js
+  ai_agent 3,5,11,29,40,46,56,59-60,65-67,70-72,74-76,82,84,86-89,91,93-95,98,112-113,117,136,151-153,159-163,172
+problems/binary-tree-postorder-traversal.js
+  s_833a9549ca6b17::t_9b85e8a9caacf4 3,6,29-30,54,56,72-73,76,89-91,101,105,110,115,128-129,137-138,153,167,178-179,184-189,197-198
+problems/course-schedule-iv.js
+  s_833a9549ca6b17::t_6214964cb9ac15 3,5-7,25,38,45,63,75,79,81,92,102-103,108-112,121,150-151,153
+problems/reverse-nodes-in-k-group.js
+  ai_agent 43
+  s_833a9549ca6b17::t_9d9c1705c063fd 3,5-6,16,18,33,35,52-53,68-69,78-79,85,87-89,98-99,110,129,135-136,151-157,165-166,207
+problems/guess-number-higher-or-lower.js
+  s_833a9549ca6b17::t_ba377dae634227 5,23,41-43
+problems/valid-parenthesis-string.js
+  s_833a9549ca6b17::t_a62b2f575d3b8d 3,5-6,48,50,56,64-65,85,88-89,96-100,109
+problems/subsets-ii.js
+  s_833a9549ca6b17::t_864520b641c373 24,26-27,30,76,106
+problems/longest-palindromic-subsequence.js
+  s_833a9549ca6b17::t_eb9868ff2ee954 5,22,32,86
+problems/delete-node-in-a-bst.js
+  s_833a9549ca6b17::t_f12ca03089298c 3,24,45-46,56,60,66,69,74,78,95,97,102,109,112-113,122,126,145,147,157,164,173,182,189-190,201,213,219-223,232
+problems/koko-eating-bananas.js
+  s_833a9549ca6b17::t_ba377dae634227 5,45,56-57,67,69
+problems/lowest-common-ancestor-of-a-binary-search-tree.js
+  s_833a9549ca6b17::t_a7d16fa7253eb9 43,103-104
+  s_833a9549ca6b17::t_9b85e8a9caacf4 3,22,61,65,77,90,101,107
+problems/build-a-matrix-with-conditions.js
+  ai_agent 4,14,17,47,49,67,75,88,108,126,141,149-150,165,172-173,176-178,182,187-188,198,211,214-217
+problems/boats-to-save-people.js
+  s_833a9549ca6b17::t_03574c17f56bdc 3,5,52,103-107,116
+problems/design-circular-queue.js
+  s_833a9549ca6b17::t_665cba724454df 3,5,7-9,27,29,36,40,59,62,68,72,75-76,80,83,89,93,98-99,107-109,115,120,123,141,144-145,187
+  s_833a9549ca6b17::t_f08046012e50f8 10
+problems/word-ladder.js
+  ai_agent 40,79,138,146,148,159
+problems/next-greater-element-ii.js
+  ai_agent 6-7,39,67,95-96,106
+problems/remove-k-digits.js
+  s_833a9549ca6b17::t_1de45fdab76b07 3,5,35,50,83-84,94,102,108-112,121
+problems/minimum-cost-tree-from-leaf-values.js
+  ai_agent 3,5,7,24,26,36,46-47,56,87,90,117-122,131
+problems/move-zeroes.js
+  ai_agent 3,5,41,60,78,83-87,96
+problems/maximum-average-subarray-i.js
+  s_833a9549ca6b17::t_78aec110fdcaca 3,5-6,28,39,48,50,63,67,71,82,87-90,99
+problems/minimized-maximum-of-products-distributed-to-any-store.js
+  ai_agent 5,18,47,58-60,70,72-73
+problems/search-a-2d-matrix.js
+  ai_agent 3,5-6,53-57,62-63,86-87,94-98,106-107
+problems/binary-tree-inorder-traversal.js
+  s_833a9549ca6b17::t_9b85e8a9caacf4 3,6,29-30,54,56,72-73,76,89-91,101,105,110,115,128-129,137-138,153,167,178-179,184-189,197-198
+problems/merge-sorted-array.js
+  s_833a9549ca6b17::t_7c10dbf3cbf2a5 3,5,47,92-96,105
+problems/roman-to-integer.js
+  ai_agent 62
+problems/decode-ways.js
+  s_833a9549ca6b17::t_79cf6f589722a0 5,14,36,58-59,64,67,70
+problems/target-sum.js
+  s_833a9549ca6b17::t_1e92441846c497 5,41-42,49,51,58
+problems/open-the-lock.js
+  ai_agent 10-11,53,61,66-67,82,96,98,109,117-118,126,128,133,135,140,142,149,151
+python/decode-string.py
+  s_833a9549ca6b17::t_e7c5d4bf7289dd 4,12,17,20-21,30-58
+problems/evaluate-reverse-polish-notation.js
+  s_833a9549ca6b17::t_5ad6ffe53d2f04 9,46,57,68,82,96
+problems/reorganize-string.js
+  s_833a9549ca6b17::t_8b0ee97c1fcbff 4,35,42-47,53,68-70,79-80,87-89,111,114-115,130,132,135-136,145,160,163-166
+problems/evaluate-division.js
+  ai_agent 42,95,140
+python/3sum-closest.py
+  s_833a9549ca6b17::t_8cf74b3f78d941 7-12
+problems/binary-tree-right-side-view.js
+  ai_agent 3,24,47-48,65,69-70,80,88-89,96,106,109,111,121,126-129,138,148
+problems/coin-change-ii.js
+  s_833a9549ca6b17::t_d9850cce562710 5,30,53,67
+problems/level-order.js
+  s_833a9549ca6b17::t_9b85e8a9caacf4 3,26,50,69,73-74,86-87,94-95,99-100,106,116,119,128
+problems/online-stock-span.js
+  ai_agent 5,28
+problems/design-hashmap.js
+  s_833a9549ca6b17::t_2971f35d45e0f6 3,6-8,20,32,34,48-50,61-62,76-77,94,101-103,114,128,133-134,144,153-154,156-157
+problems/unique-paths.js
+  s_833a9549ca6b17::t_0a055a5dcea52f 5,47
+problems/palindrome-permutation-ii.js
+  s_833a9549ca6b17::t_beb292150bc0c9 3,47-48,87,110,128-129,162,193,226-230,239
+problems/single-number-ii.js
+  s_833a9549ca6b17::t_6cd2f1c53e473b 9,42,104
+problems/best-time-to-buy-and-sell-stock.js
+  s_833a9549ca6b17::t_9b3f9f24d53140 3,5-6,22,33,50-51,72-75,84
+problems/swim-in-rising-water.js
+  s_833a9549ca6b17::t_9b85e8a9caacf4 3,5,15-16,18-19,35,37,48,56-57,70,72-73,83-84,95,97,110,112,121-125,134,171,175,178
+python/kth-smallest-element-in-a-bst.py
+  s_833a9549ca6b17::t_26960761f49865 3-4,6-17,19
+problems/reconstruct-itinerary.js
+  s_833a9549ca6b17::t_b54974e49e3a82 3,5,60-61,80-81,92,128-132,141
+problems/count-good-nodes-in-binary-tree.js
+  ai_agent 3,21,42-43,47,60,64-65,76,79,84-85,93,95-96,107-108,113,125,131-134,143
+problems/transpose-matrix.js
+  s_833a9549ca6b17::t_a08ea023552605 5,30
+problems/n-queens.js
+  s_833a9549ca6b17::t_d5944693e0428b 3,5,49,85,94,117-122,131
+problems/burst-balloons.js
+  s_833a9549ca6b17::t_dfc7f71b04965a 6,31,42,57-58,77,84,90,96,102
+problems/3sum.js
+  s_833a9549ca6b17::t_9d9c1705c063fd 3,5,105,126
+  s_833a9549ca6b17::t_1a02c34d01202d 15,26,37,72,77,85,92,122-125,135
+problems/trapping-rain-water.js
+  ai_agent 3,5-6,30,41,49,54-55,62,71-72,75,87-88,91,108-111,116,120,155
+problems/find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree.js
+  s_833a9549ca6b17::t_d5944693e0428b 7,68,114,119,168,183
+  s_833a9549ca6b17::t_6214964cb9ac15 149
+problems/min-cost-climbing-stairs.js
+  ai_agent 3,5,12,18,28,33,52-53,61,72,80
+problems/kth-happy-string.js
+  ai_agent 3,36-37,70,84,100,111-112,125,136,158-159,171,178,192,195-198
+problems/minimum-size-subarray-sum.js
+  s_833a9549ca6b17::t_78aec110fdcaca 3,5-6,28,39,47-49,58-59,67-69,82,95,98-100
+problems/reverse-bits.js
+  s_833a9549ca6b17::t_6c1d73bb2da721 3,11-12,17-18,29,39,47,53,55,93-98,106-107
+problems/stone-game-iii.js
+  s_833a9549ca6b17::t_d5944693e0428b 6-7,44,58,87,118
+problems/pow-x-n.js
+  ai_agent 3,5,48,56,89,111-115,124
+problems/candy.js
+  s_833a9549ca6b17::t_d920895317c280 5,30,86
+problems/max-sum-of-rectangle-no-larger-than-k.js
+  s_833a9549ca6b17::t_c9ca9cb070c665 162-167,175
+  s_833a9549ca6b17::t_b7f455ce08b69c 3,5,17,27-29,35,39,46-48,70,72,74,83,91-92,94-95,102,112-114,118,122-124,127,129-134,138,157,172,174,176-177,218
+problems/middle-of-the-linked-list.js
+  s_833a9549ca6b17::t_3553e8b1d35533 3,5-6,9,25,36,38-39,48,65,67
+problems/remove-element.js
+  ai_agent 3,5,27,42,78-83,91-92
+problems/sqrt-x.js
+  ai_agent 5,40-44
+problems/tribonacci.js
+  s_833a9549ca6b17::t_1de45fdab76b07 5,22,30-31,40,61,77
+problems/maximum-product-subarray.js
+  ai_agent 3,5,7-8,18-19,30,35,44,61-63,86,90,93,106,108,110,120-122,127-131,140
+problems/sum-of-two-integers.js
+  ai_agent 3,15,20-22,27-31,37,47,53-57,71,86,88-89,110-111,119,121-125,130-131,136-139,181
+problems/combination-sum-iii.js
+  ai_agent 3,28,33-34,68,72,97,99,109,127,142,150,170,172,184,193-197,206
+problems/implement-stack-using-queues.js
+  s_833a9549ca6b17::t_bb1d4ea36e5774 5-6,32,41,46-47,56,70,78,81,84
+problems/graph-valid-tree.js
+  ai_agent 6-7,63-64,70,72,79,88,120,122,128,131
+problems/kth-largest-element-in-a-stream.js
+  s_833a9549ca6b17::t_8c1e0f55924af6 3,6-8,11,25,47,74,77-79,90-91,93,95,103,107,137,140-142
+  ai_agent 60
+problems/spiral-matrix.js
+  s_833a9549ca6b17::t_9b85e8a9caacf4 3,5,41,60,77,96,106,142,145-148
+python/two-sum-sorted.py
+  s_833a9549ca6b17::t_8cf74b3f78d941 4-5,7
+problems/non-overlapping-intervals.js
+  ai_agent 4,39-40,50,60,68,74-75,87-88,95,97-98,121,123-125
+problems/dota2-senate.js
+  s_833a9549ca6b17::t_2ba07b6bc03f21 5,35,49,64,89
+problems/min-stack.js
+  s_833a9549ca6b17::t_db9a6fa573b56d 3,5-7,9,14,46,50,61,68,76-77,82,96,103,113,125-126,130-133
+problems/find-k-closest-elements.js
+  s_833a9549ca6b17::t_7c10dbf3cbf2a5 3,5,37,77-80,89
+problems/largest-rectangle-in-histogram.js
+  s_833a9549ca6b17::t_b5065d76f59e3c 5,31
+problems/remove-duplicates-from-sorted-array.js
+  ai_agent 3,5,23,71-74,83
+problems/verifying-an-alien-dictionary.js
+  s_833a9549ca6b17::t_3cc2bf8a01762a 133,135
+  s_833a9549ca6b17::t_ad1ae1e0856d2b 3,5,15-17,56,58,67-68,88,90-91,99,109,122,125,144-146,152-157,166,205
+problems/kth-smallest-element-in-a-sorted-matrix.js
+  s_833a9549ca6b17::t_ba377dae634227 3,5,64,152-156,165
+problems/regular-expression-matching.js
+  s_833a9549ca6b17::t_8b16d0b74851eb 6,37,53,76,98,128,131-132
+problems/minimum-number-of-arrows-to-burst-balloons.js
+  s_833a9549ca6b17::t_7743da5d31d72c 5,25,74,127-129
+  s_833a9549ca6b17::t_3553e8b1d35533 26
+  s_833a9549ca6b17::t_2037a8148ab904 55,66,80-81,92,94,96,104
+problems/car-pooling.js
+  s_833a9549ca6b17::t_626377e4962fe5 3,22-23,66,92,96,105,107,121,124
+problems/combination-sum.js
+  s_833a9549ca6b17::t_df649f2e765f47 3,29,33,76,81,96,98,112,126,135,154,156,168,177-181,190
+problems/dijkstra.js
+  ai_agent 3,6,18-19,22,35,39,49,64,72-73,79-80,94,99-100,110,117,158-162,171
+problems/hamming-distance.js
+  s_833a9549ca6b17::t_3b1ea120e802d1 3,10,26,35,107-108,116
+problems/trie.js
+  s_833a9549ca6b17::t_9e797abd7e07ba 3,40,42-47,50-52,79,83,94,162,170,188,193,195-196,200,202,205,207-208,213-216,221,225,242
+problems/peak-index-in-a-mountain-array.js
+  ai_agent 5,42-43
+topics.js
+  ai_agent 216-223,466-473,488-495,1030-1047,1051-1054,1056-1059,1307-1310,1566-1573,1809-1816,1819-1826,1829-1836,2153-2160,2641-2678,2899-2902,3109-3112,3120-3123,3369-3376,4191-4198,4441-4448,4460-4463,4645-4648,4657-4660
+python/word-search-ii.py
+  s_833a9549ca6b17::t_cfacdf77788f63 2-3,12-29,32
+problems/implement-queue-using-stacks.js
+  s_833a9549ca6b17::t_c9483150b522c2 130
+  s_833a9549ca6b17::t_673baa4094c5bc 3,5-6,19,21-22,28,32,39-40,47-48,60,62-63,74,77-78,86-87,95,98-99,102,111,124,128-129,131
+  ai_agent 46
+problems/encode-and-decode-strings.js
+  s_833a9549ca6b17::t_832faaa89d1d90 3,5,11-13,24-27,29,40,48,54,56-60,68,71,91,93,95-96,108-109,137,139-141
+problems/jump-game-ii.js
+  s_833a9549ca6b17::t_350d4ba3eb02c3 5,62,73
+problems/greatest-common-divisor-traversal.js
+  s_833a9549ca6b17::t_5dbd6b35fcb2e8 3,13,76-77,84-85,115,117,181,183,198-199,205-211,219-220
+problems/find-the-duplicate-number.js
+  ai_agent 3,5-8,34,40,52,100-101,106-107,109
+problems/reverse-string.js
+  ai_agent 3,6,11-13,16,18,23-24,28,34,36,38-39,41,45-48,55-57,60,70,75-79,87-88
+problems/find-in-mountain-array.js
+  s_833a9549ca6b17::t_ba377dae634227 5,23,45-46,89-90,103,112-113,130,139
+python/divide-array-in-sets-of-k-consecutive-numbers.py
+  s_833a9549ca6b17::t_8e140983db1b3c 22-23
+  s_833a9549ca6b17::t_a4b46eb34d3210 1-3,8,10-11,14,20-21,33,37-39,51-71,73-82
+problems/ipo.js
+  s_833a9549ca6b17::t_a9fbe7ab564ff3 4,26-28,30-32,39,52-53,55,68-71,77,91,94,114,128-129,137-138,141-143
+problems/partition-labels.js
+  s_833a9549ca6b17::t_7743da5d31d72c 5,42,55-56
+problems/search-in-rotated-sorted-array.js
+  ai_agent 5,44,51,53-54
+problems/serialize-and-deserialize-binary-tree.js
+  ai_agent 3,36,58-59,76,84,88-89,99,103,124,127,139-140,151-152,169,171,190-191,213,219-222,227,231
+problems/magnetic-force-between-two-balls.js
+  s_833a9549ca6b17::t_e82197fdf2f100 3,5,61,73-75,143
+problems/generate-parentheses.js
+  s_833a9549ca6b17::t_9db01b53794dfd 3,37-40,60,62,80,84-85,99,102-103,105,111,123,128,131-132,147,167-171,180
+problems/copy-list-with-random-pointer.js
+  s_833a9549ca6b17::t_fe264a59001737 3,5-6,9-10,13-14,34,41,47-48,56-58,71,81-82,93-94,105-106,121-122,127-128,133,136-137,141-145,169,174
+problems/sequence-reconstruction.js
+  s_833a9549ca6b17::t_6214964cb9ac15 3,5-6,47,53,69,88,90-91,100,103,115-116,144,146,155,157,171,174-177,210-212,223
+problems/parallel-courses.js
+  ai_agent 3,5,38,45,55,68,70,79,142,146-150
+problems/insert-into-a-binary-search-tree.js
+  s_833a9549ca6b17::t_9b85e8a9caacf4 3,17,54,60,71,83,94,107
+  s_833a9549ca6b17::t_5e3a8ed08b4854 39-40,49,69,73-74,80,121,123-125
+problems/sudoku-solver.js
+  ai_agent 4,34,41,125,130,133,144,148,163,165,167,180,182,186,188,194-199,208
+problems/interleaving-string.js
+  s_833a9549ca6b17::t_73dea4422b5e92 3,6,33,38-40,48,73,104,107-108,121-122,124,154-155
+problems/find-minimum-in-rotated-sorted-array.js
+  s_833a9549ca6b17::t_ba377dae634227 5,44-45
+problems/course-schedule-ii.js
+  s_833a9549ca6b17::t_0eb65fe07fe86a 4,6,10-11,41,45,48,50,56,58,67,69,80-81,93,110-111,115,133,135,138,154-162,171,225
+problems/shortest-subarray-with-sum-at-least-k.js
+  s_833a9549ca6b17::t_6e5a3b25a4ddb1 3,5,34,47,71,90,125,130-134,143
+problems/minimum-limit-of-balls-in-a-bag.js
+  s_833a9549ca6b17::t_5c86dbaa911580 3,5-6,27,37,46,57-59,70,72-73,119-123,132,157
+problems/valid-anagram.js
+  ai_agent 3,5-6,17,26,30,36-37,43,56,58-59,71,83,93-94,102-103,109-114,119,122-123
+problems/n-queens-ii.js
+  s_833a9549ca6b17::t_e366667d7934c0 3,34,78,113,140,184-185,193
+problems/single-threaded-cpu.js
+  s_833a9549ca6b17::t_3f0b4858ea5fee 4,6,17-20,36-37,51-52,62,66,73-74,97,120-121,124-127
+  s_833a9549ca6b17::t_7155645ca4bf3c 53
+problems/jump-game-vii.js
+  ai_agent 3,5,9,27,38,52,76-77,88,111-112,119-124,132-133,159-160
+problems/clone-graph.js
+  s_833a9549ca6b17::t_d5944693e0428b 3,5-6,38,40,50,56,61-62,77-78,85-87,103-105,115-117,132,137-142,148,151-152,182
+problems/first-bad-version.js
+  s_833a9549ca6b17::t_ba377dae634227 3,5,12-13,19,24,29,43-45,77,79,84-88,96-97
+problems/next-greater-element-i.js
+  ai_agent 4,6-7,31,40,44,64-65,79,98-99,108,112,114-116,126,135,138-140,142,175
+problems/permutation-sequence.js
+  ai_agent 3,25,29,46,60,65,72,85,92,101-102,115-116,121-126,135
+problems/rotting-oranges.js
+  s_833a9549ca6b17::t_443a65cda414fd 3,37-38,79,89,105,117,120,122,174,179,197,200-203
+problems/house-robber.js
+  s_833a9549ca6b17::t_8644dd1f1aee4b 5,26,32,40-41,53,97
+problems/number-of-islands-ii.js
+  s_833a9549ca6b17::t_37b8b118edb494 3,7-8,31,42-43,56-57,64-65,106,113,150,154-158
+problems/search-a-2d-matrix-ii.js
+  ai_agent 5,45,47,88-89
+problems/longest-repeating-character-replacement.js
+  s_833a9549ca6b17::t_183b48386b0c79 5-6,34,46,53-54
+problems/minimum-path-sum.js
+  s_833a9549ca6b17::t_f34de794f5bc49 5,49,79,96
+problems/set-matrix-zeroes.js
+  s_833a9549ca6b17::t_5ecd7316422aff 5-8,36,47,55,57,65-66,92,124,142,145-146,150,152-153
+problems/is-graph-bipartite.js
+  ai_agent 4,6-7,69,80,83,119,121,136,139-142,170,174,186
+python/3sum.py
+  s_833a9549ca6b17::t_8cf74b3f78d941 11-12,14
+problems/partition-to-k-equal-sum-subsets.js
+  s_833a9549ca6b17::t_81ac531223ba44 3,37-38,80-81,87,93,120,160-161,165-166,172-176,185,202
+problems/find-the-town-judge.js
+  ai_agent 3,5-6,27,31,44,62,64,85,99-100,107,121,123-125,163
+problems/binary-tree-preorder-traversal.js
+  s_833a9549ca6b17::t_9b85e8a9caacf4 3,6,29-30,54,56,72-73,76,89-91,101,105,110,115,128-129,137-138,153,167,178-179,184-189,197-198
+problems/plus-one.js
+  s_833a9549ca6b17::t_bc9e1458a95863 3,5-6,15,22,26,38,50,58,72-73
+problems/longest-happy-string.js
+  ai_agent 42,46-52,57,59,70-71,77-78,93,104,107-108,122,125-126,128,141
+problems/maximum-depth-of-binary-tree.js
+  s_833a9549ca6b17::t_9b85e8a9caacf4 3,15-16
+  s_833a9549ca6b17::t_bbf0dd40047f4d 37-40,44,60,74-76,86,90,95,100,116,124,143,167,180-183,192
+python/reconstruct-itinerary.py
+  s_833a9549ca6b17::t_b54974e49e3a82 6-7,13-17,19-20,23
+problems/max-area-of-island.js
+  ai_agent 33,163,172
+python/number-of-islands-ii.py
+  s_833a9549ca6b17::t_37b8b118edb494 1-2,4-7
+problems/range-sum-query-mutable.js
+  s_833a9549ca6b17::t_a466b20a55417e 4,45-46,52,74,95,104,167,186,250,257-262,271,288
+problems/longest-unique-substring.js
+  s_833a9549ca6b17::t_183b48386b0c79 5-6,34,46,90,92,97
+problems/employee-free-time.js
+  ai_agent 5,51-52,67,70,83,88-89,98,104,106-107,117,120-121,128,131,133-134,144,157,159-161,196
+problems/minimum-add-to-make-parentheses-valid.js
+  s_833a9549ca6b17::t_2037a8148ab904 21-22,33,41-42,50-51,60,72,74
+  s_833a9549ca6b17::t_6214964cb9ac15 3,5-6,89,94-98
+problems/contains-duplicate.js
+  s_833a9549ca6b17::t_cd6ee90a2f4f04 3,5,16,28,38,48,63-64,71-72,78-82,87,90-91
+problems/course-schedule.js
+  s_833a9549ca6b17::t_0eb65fe07fe86a 4,6,10-11,41,45,48,50,56,58,67,69,80-81,93,110-111,115,133,135,138,154-162,171,225
+problems/valid-palindrome.js
+  s_833a9549ca6b17::t_24ec3d20f88e65 3,7-8,42-43,61,64,67,69,75-76,94-95,101-105,114
+problems/4sum.js
+  s_833a9549ca6b17::t_1a02c34d01202d 15,27,38,81,86,94,101,132-135,145
+  s_833a9549ca6b17::t_03574c17f56bdc 3,5,78-79,114,136
+problems/permutations.js
+  ai_agent 3,31,36,73,82,87-88,102,104-105,117-118,129,131-132,146,148,160,175,179-183
+problems/task-scheduler.js
+  s_833a9549ca6b17::t_f00a27d1fc88e3 3,5,18-20,30-31,44-46,52,58,61-63,72,87-88,95-96,113,115-116,139,142-145
+problems/my-calendar-i.js
+  s_833a9549ca6b17::t_885d3cb9f43cc9 4,38-40,54-55,61,66,76-79,87,91,96-97,112,119-121,129-130,144,146-148,179-180,184
+python/excel-sheet-column-title.py
+  ai_agent 2,6,8
+python/multiply-strings.py
+  s_833a9549ca6b17::t_5ad6ffe53d2f04 13,15-17
+python/smallest-string-with-swaps.py
+  ai_agent 6-12,19-20
+problems/best-time-to-buy-and-sell-stock-with-transaction-fee.js
+  ai_agent 5,66
+problems/unique-paths-ii.js
+  s_833a9549ca6b17::t_0a055a5dcea52f 5,69
+python/combination-sum.py
+  s_833a9549ca6b17::t_df649f2e765f47 2-3,5-14,17
+problems/validate-bst.js
+  s_833a9549ca6b17::t_9d9c1705c063fd 3,18,42-43,55-56,59,90-91,98,112,126,129-130,139,145-146,174,178
+problems/sum-of-subarray-minimums.js
+  s_833a9549ca6b17::t_1cf9842f786274 6,38,121
+problems/number-of-islands.js
+  ai_agent 3,32,151,172-175,184
+problems/remove-duplicate-letters.js
+  s_833a9549ca6b17::t_d5944693e0428b 4,6-7,43-44,73,90,111,118,124-128,137
+problems/construct-quad-tree.js
+  ai_agent 3,31,40-41,63,67,93,96-97,104-105,111,114,116,125,135,150,153-156
+problems/count-of-smaller-numbers-after-self.js
+  s_833a9549ca6b17::t_728e33d3b54b74 3,5,54,56,118,130,151-155,164
+problems/subsets.js
+  s_833a9549ca6b17::t_864520b641c373 3,25,29,70,76,88,90,103,105,116,118,127,129,142,157,160-163
+problems/median-of-two-sorted-arrays.js
+  s_833a9549ca6b17::t_9f34bc8b310d1f 3,6-7,29,50-52,63,65,72,74,76-78,91,94-95,106,117,127-131,140
+problems/asteroid-collision.js
+  s_833a9549ca6b17::t_e5c037c6868fe3 5,39,69,85,115-116
+problems/merge-triplets-to-form-target-triplet.js
+  s_833a9549ca6b17::t_6214964cb9ac15 3,16-17,37,50,65,87,99-100,102-103,109-113,122
+problems/min-cost-to-connect-all-points.js
+  s_833a9549ca6b17::t_2f6359e3b84569 3,5,23-27,46,48,50,61,67,81-82,93,95,97,110,126-130,139
+problems/detect-squares.js
+  s_833a9549ca6b17::t_83bcf0cfcd0182 4,7-8,53,67-69,98,111-112,130,135-140,148-149
+hints.js
+  s_833a9549ca6b17::t_7d9fa17a6fa275 2
+problems/search-insert-position.js
+  s_833a9549ca6b17::t_a6637e0d85997f 5,35-37
+problems/cheapest-flights-within-k-stops.js
+  s_833a9549ca6b17::t_6c96359560c98d 3,6-7,32,43,49,59-60,112,128-131,141
+problems/reverse-integer.js
+  s_833a9549ca6b17::t_6214964cb9ac15 3,8-11,33,39,45,57,59-60,62-63,73-76,78-80,82-83,91-92,96-97,100,105-106,125,131-136,141-142,144-145,167,172,178
+problems/diameter-of-binary-tree.js
+  s_833a9549ca6b17::t_9b85e8a9caacf4 3,23,58,62,84,96,124,132,154
+  s_833a9549ca6b17::t_9d9c1705c063fd 44-45,81,93,111,113,162-166,175
+problems/beautiful-arrangement.js
+  s_833a9549ca6b17::t_708fe23874829b 3,30,33,61,71,84,88,114,129,132,150,152,163,169-174,183
+problems/binary-tree-maximum-path-sum.js
+  s_833a9549ca6b17::t_fed847b0070a31 3,24,48-49,64,68-69,102-103,108,118,121,133,145,157,179,185-186,194
+problems/reverse-linked-list-ii.js
+  ai_agent 3,5-6,16,18,35,37,54,56,61-62,68-69,71-72,76,80,87-88,93,98,109,112,114-116,122,136-143,151-152,190,192
+problems/top-k-frequent-elements.js
+  ai_agent 3,5-6,23,42,56,58-59,61,70,81-82,91,138-142,150-151
+problems/subarray-sum-equals-k.js
+  s_833a9549ca6b17::t_515f4cb49eb333 3,5-7,28,31,40,44,50,62,71-72,84-87,107,112-114,116-117,122,125-126,154-155
+  ai_agent 115
+python/combination-sum-ii.py
+  s_833a9549ca6b17::t_df649f2e765f47 2-3,5-16,19
+problems/divide-two-integers.js
+  ai_agent 3,6-7,23,46,49-51,59,61,67-69,126-127,143,146
+problems/assign-cookies.js
+  s_833a9549ca6b17::t_d920895317c280 3,5,37,53,82-86,95
+problems/meeting-rooms.js
+  s_833a9549ca6b17::t_9cd12449df1c56 4,38-39,69,80,83,99,101-102,116-118,150
+python/replace-words.py
+  s_833a9549ca6b17::t_2e695765c17a08 11,13-14
+problems/decode-string.js
+  s_833a9549ca6b17::t_a74ad688afa02f 29-32,37,39,49,77-78,90-91,101,107,166
+  s_833a9549ca6b17::t_0401dcf9227a24 3,5,63
+problems/baseball-game.js
+  ai_agent 5,38,49,51,73
+problems/palindromic-substrings.js
+  s_833a9549ca6b17::t_708fe23874829b 134
+problems/insert-greatest-common-divisors-in-linked-list.js
+  ai_agent 3,5-6,36,48,84,100-101,107-110,119
+problems/maximum-size-subarray-sum-equals-k.js
+  ai_agent 3,5-6,23-24,27,36,40,45,54,60-61,63,72-74,83,90,101,106-112,117,120-121,151-152
+problems/sort-colors.js
+  ai_agent 3,5,24,101-106,114-115
+problems/majority-element-ii.js
+  ai_agent 37,91
+  s_833a9549ca6b17::t_9d9c1705c063fd 5-6,31,52,61,90,109,116,118,123,132
+problems/range-sum-query-immutable.js
+  ai_agent 3,5-6,10,22,33,39-40,49,53-54,72,75,77-78,88-90,103-107,116,146
+problems/insert-interval.js
+  s_833a9549ca6b17::t_9cd12449df1c56 36,74
+problems/longest-common-prefix.js
+  s_833a9549ca6b17::t_9b85e8a9caacf4 3,5-6,42,49,57,67,85,91-94,103
+problems/stone-game-ii.js
+  s_833a9549ca6b17::t_993a252734869a 6,90
+problems/bitwise-ors-of-subarrays.js
+  s_833a9549ca6b17::t_577c5f4e82ed68 3,11-12,29,46,57-58,74,76,80,96,128,130,161-162
+problems/divide-array-in-sets-of-k-consecutive-numbers.js
+  s_833a9549ca6b17::t_8e140983db1b3c 4,6,9-32,50,53-55,61,71-72,87,92-93,96,123-125,131-132,142-143,145-148,158-159,166,169-171,216-217
+problems/lfu-cache.js
+  s_833a9549ca6b17::t_4e8ac8bd744cb2 3,5,7,41,50,61,70-71,84,91-92,95-96,139-140,147-148,150-151,157-158,168-169,179,184-191,199-201
+problems/two-sum-sorted.js
+  s_833a9549ca6b17::t_1a02c34d01202d 3,5,12,16,26,36,43,75-78,87,113
+problems/longest-increasing-path.js
+  ai_agent 7,91,137,142
+problems/capacity-to-ship-packages-within-d-days.js
+  s_833a9549ca6b17::t_ba377dae634227 5,56,68-69,85
+problems/palindrome-partitioning.js
+  s_833a9549ca6b17::t_d48687fe41e60e 3,39-41,88,120,135,138,143,189-193,202
+problems/wiggle-subsequence.js
+  s_833a9549ca6b17::t_378ba5c88d2bfa 3,5-6,24,34-36,52,56,58,60-61,70,98-102,111
+problems/greatest-common-divisor-of-strings.js
+  s_833a9549ca6b17::t_16f72d7e358095 5,9,38-39,43,50-51,58,68-69,92
+problems/binary-search.js
+  s_833a9549ca6b17::t_ba377dae634227 3,5,35-36,65,71-72,80
+problems/find-all-anagrams-in-a-string.js
+  s_833a9549ca6b17::t_9d9c1705c063fd 3,5,61-62,96,138,141-143
+problems/word-break-ii.js
+  ai_agent 30,32-34,37,77,95,108,125,167-168,176-177,180-183
+  s_833a9549ca6b17::t_c177fa65f20982 3
+patterns.js
+  s_833a9549ca6b17::t_7d9fa17a6fa275 413-416,423-426,598-601,1035-1038,1249-1252,1448-1451,1610-1613,1701-1704
+problems/happy-number.js
+  s_833a9549ca6b17::t_f730c9a12c8ee0 3,5-6,27,38,46-47,56-57,69,76,78,85-88,97
+problems/distinct-subsequences.js
+  s_833a9549ca6b17::t_5ab37be609fdf0 6,28,49
+problems/same-tree.js
+  s_833a9549ca6b17::t_f3ce53ca375cba 3,36-37,45-46,52,56-57,61,77-78,88-89,99-100,106,113,118,127-128,136,138-139,147,152-153,167,171-174,186,189
+  s_833a9549ca6b17::t_c3448ddc02026d 96
+  s_833a9549ca6b17::t_9d9c1705c063fd 15
+problems/replace-words.js
+  s_833a9549ca6b17::t_2e695765c17a08 3,37,39-43,46,68,88,136,146,161
+problems/find-median-from-data-stream.js
+  ai_agent 4,28-30,32-36,47-48,50,62-65,73-75,83-87,93-96,106,108-110,119,124-125,132-134,137-139
+problems/ones-and-zeroes.js
+  s_833a9549ca6b17::t_957b99f96aee3c 5,41,53,74
+problems/matchsticks-to-square.js
+  s_833a9549ca6b17::t_c3f75b36bad8b1 3,36-37,77-78,84,90,117,157-158,162-163,169-173,182,198
+problems/range-module.js
+  ai_agent 133
+  s_833a9549ca6b17::t_566351b9278fbf 5,60-64,132,140,169,179,181,184,186,189,195,202,211,221,238,246,249-250,263,268-269,274,277,279,283,290-291,306,313,315-316,323,325,331,334,342-344,349-355,364,382
+problems/permutation-in-string.js
+  s_833a9549ca6b17::t_e070dab424ca9c 3,5-6,46-47,58-59,92,101-102,117-118,134,137-139
+problems/continuous-subarray-sum.js
+  ai_agent 78,86
+  s_833a9549ca6b17::t_728e33d3b54b74 3,5-7,23-24,27,39,44,53,62-63,75-76,79,84,87,93-95,101-102,110,146-147,151
+problems/meeting-rooms-ii.js
+  s_833a9549ca6b17::t_9cd12449df1c56 5,40,81,133,136-139
+problems/stone-game.js
+  ai_agent 5,7,23,33,62,66,69,71,76,89,99,102
+problems/repeated-dna-sequences.js
+  s_833a9549ca6b17::t_e070dab424ca9c 3-4,6,9,19,34,38-39,43,45-47,56,58,69,82-83
+  ai_agent 90-94,103
+problems/counting-bits.js
+  s_833a9549ca6b17::t_b1f68a2623f589 10,43
+problems/valid-parentheses.js
+  ai_agent 7-8,27,36,51,70,77-78,84-85
+problems/merge-k-sorted-lists.js
+  s_833a9549ca6b17::t_6f66c4e6f6e3b5 3,5-6,9,17-18,26,32,35,47,52,54-55,63-64,70-71,91,94,110-111,116-117,128,130-131,144,147-150
+problems/island-perimeter.js
+  ai_agent 23,97
+problems/kth-smallest-element-in-a-bst.js
+  s_833a9549ca6b17::t_9b85e8a9caacf4 3,24,62,66,80,100,107,126
+  s_833a9549ca6b17::t_26960761f49865 47,77,92,132-136
+problems/best-time-to-buy-and-sell-stock-iv.js
+  s_833a9549ca6b17::t_1b37ef2d4d95c6 3,5,38,46,61,153
+python/number-of-connected-components-in-an-undirected-graph.py
+  ai_agent 3-8
+problems/last-stone-weight-ii.js
+  s_833a9549ca6b17::t_8c50ef8a51a244 3,5,31,38-39,45,61,71,161-162,165
+python/matchsticks-to-square.py
+  s_833a9549ca6b17::t_c3f75b36bad8b1 2,9-26
+python/ipo.py
+  s_833a9549ca6b17::t_a9fbe7ab564ff3 12
+problems/combination-sum-ii.js
+  s_833a9549ca6b17::t_df649f2e765f47 3,30,34,77,82,97,99,113,127,141,147,167,169,181,190-195,204-205
+problems/coin-change.js
+  ai_agent 6,46,54,69,76,134,137
+problems/linked-list-cycle.js
+  s_833a9549ca6b17::t_3553e8b1d35533 3,5-6,12,32,40,42-43,52,54,60-61,71-72,86,89-92
+problems/single-number.js
+  s_833a9549ca6b17::t_6cd2f1c53e473b 9,53
+python/generate-parentheses.py
+  s_833a9549ca6b17::t_9db01b53794dfd 2-17
+problems/maximal-rectangle.js
+  s_833a9549ca6b17::t_b5065d76f59e3c 4,17,56,72,95,173,198,201
+python/path-with-minimum-effort.py
+  s_833a9549ca6b17::t_9b85e8a9caacf4 33
+problems/my-calendar-ii.js
+  s_833a9549ca6b17::t_885d3cb9f43cc9 5,39-41,57,61,64,68,73,82,87,101,117,127-128,146-147,156,164,171-173,178-182,191,230,236
+python/design-add-and-search-words-data-structure.py
+  s_833a9549ca6b17::t_89e61d904f219c 22
+problems/construct-binary-tree-from-preorder-and-inorder-traversal.js
+  s_833a9549ca6b17::t_50f21575491c27 3,26,29-30,54,58,63-64,88,91,101,105,108,120,123,126,132-137,145-146
+problems/reverse-linked-list.js
+  s_833a9549ca6b17::t_89a5dcad74e8b3 3,5,59,67,74
+  ai_agent 6,12,21-22,33,41,43-44,52-53,83,87,90-93
+problems/word-search-ii.js
+  s_833a9549ca6b17::t_cfacdf77788f63 3,48-49,115,141,145,177,184,211,217-221,230
+python/4sum.py
+  s_833a9549ca6b17::t_8cf74b3f78d941 13-14,16
+problems/k-closest-points-to-origin.js
+  ai_agent 3,5-7,19-21,42-43,56-57,62-66,75-77,82-83,90,92-95,97,105,111-115,120,123-124,154
+problems/minimum-height-trees.js
+  ai_agent 36,72,102,131
+problems/rotate-array.js
+  ai_agent 3,5-6,30,34,64,92,97-98,103,106
+problems/running-sum-of-1d-array.js
+  ai_agent 3,62-65,74
+problems/substring-with-concatenation-of-all-words.js
+  s_833a9549ca6b17::t_6f861f7b4b224f 40,52
+  s_833a9549ca6b17::t_5d51425cb2443e 3,5-6,61-62,73,80,132,146,167-171,180
+problems/lowest-common-ancestor-of-a-binary-tree.js
+  s_833a9549ca6b17::t_9b85e8a9caacf4 3
+  s_833a9549ca6b17::t_730102d1f06569 37-38,48,76,80,91,103,108,111-113,136,142,146,150,172-177,186,199
+problems/time-based-key-value-store.js
+  s_833a9549ca6b17::t_931d5b204a9b06 3,33,35-38,41-43,64,67,69,80,85,103,106,122,132,143,183,206,209-211
+problems/group-anagrams.js
+  s_833a9549ca6b17::t_99706baf97da2d 3,5-6,21,37,48,57,64,80,82,85,93
+  ai_agent 81,83-84,94
+problems/lru-cache.js
+  s_833a9549ca6b17::t_6f66c4e6f6e3b5 3,5,7-8,40,47,51,71,81,84,91,97,104,121,127,131,135-136,144,149-150,158-159,177,180-182,184
+problems/number-of-connected-components-in-an-undirected-graph.js
+  ai_agent 3,5-6,24,59,79,99-104,113
+problems/longest-turbulent-subarray.js
+  s_833a9549ca6b17::t_48e7f1b5633995 3,5-6,24,35,62-63,65-69,72-74,83,97,101-104
+python/combination-sum-iii.py
+  ai_agent 2-3,5-15,17
+python/hand-of-straights.py
+  s_833a9549ca6b17::t_3d24b8c0742a52 1-3,8,10-11,14,20-21,33-82
+problems/alien-dictionary.js
+  ai_agent 5,26-27,51,62-63,70,118,132,155,172,185,193
+problems/kth-largest.js
+  s_833a9549ca6b17::t_f2c45f17c497b9 3,8-10,24-25,41,103-104,112,127,139,151,156,159-160,178,184,201,206-207,215-216,219-221
+  s_833a9549ca6b17::t_1e200425b7906f 48
+  s_833a9549ca6b17::t_3d24b8c0742a52 6-7,50-81,83,90,116-120,187-196
+  s_833a9549ca6b17::t_790b80f754bee0 157,162
+  s_833a9549ca6b17::t_67f2bdbc98673c 168
+problems/best-time-to-buy-and-sell-stock-iii.js
+  s_833a9549ca6b17::t_832faaa89d1d90 3,5,39,59,68,139
+problems/maximum-product-of-word-lengths.js
+  s_833a9549ca6b17::t_3b1ea120e802d1 3,11,20,39,51,58,61,67,104-105,125-127
+  ai_agent 124,136
+check.js
+  s_833a9549ca6b17::t_8a1b0c944bec80 27-28,30-32,38-41,55
+  s_833a9549ca6b17::t_5d0e72417f6967 19
+  s_833a9549ca6b17::t_6953d0e3f10ed9 24
+  s_833a9549ca6b17::t_c3448ddc02026d 108
+  s_833a9549ca6b17::t_770981efddf73c 69-70,107,109
+problems/simplify-path.js
+  ai_agent 5,10-11,21,34,68,85-87,95,101-102
+problems/reorder-list.js
+  s_833a9549ca6b17::t_7155645ca4bf3c 83,92-93,103-105,112,121,123,131,143
+problems/subtree-of-another-tree.js
+  s_833a9549ca6b17::t_9d9c1705c063fd 3,23,44-47,54,60-61,64-65,72,74,84-85,87-88,97-98,107,109,129-130,148,159-160,166-167,173-174,182-183,187-190,206
+problems/word-search.js
+  s_833a9549ca6b17::t_c177fa65f20982 3
+  ai_agent 27,29-31,36,72,99,102,116,118,121,145,159-160,165-166,180,183-186,204
+problems/accounts-merge.js
+  s_833a9549ca6b17::t_f7b7e01a70f8d5 157
+  s_833a9549ca6b17::t_5dbd6b35fcb2e8 46-47,92,114,133,179
+problems/design-hashset.js
+  s_833a9549ca6b17::t_f11cff07e1696a 3,6-9,29,31,44-46,57-58,65,73-74,87,94-96,102,104-105,110-111,120,125-126,136,141-144,149,152-154,189
+problems/design-twitter.js
+  s_833a9549ca6b17::t_2788b29c90ead3 4,7-11,34,38-41,52-54,73-74,76,78,85-86,94,96,101-103,112,122,144,155-156,172-173,180-182,186-189,251
+  s_833a9549ca6b17::t_8e34a321a38e95 121
+python/letter-combinations-of-a-phone-number.py
+  s_833a9549ca6b17::t_6c96359560c98d 6,10-18,20-21
+problems/triangle.js
+  ai_agent 5,47,67,69,90
+problems/contains-duplicate-ii.js
+  s_833a9549ca6b17::t_9b3f9f24d53140 5-6,57-58,73,75-76
+problems/perfect-squares.js
+  s_833a9549ca6b17::t_708fe23874829b 5,40
+problems/extra-characters-in-a-string.js
+  s_833a9549ca6b17::t_8644dd1f1aee4b 3,21,53,61,86,93,121
+problems/climbing-stairs.js
+  ai_agent 5,23,29,37-38,65,84
+python/beautiful-arrangement.py
+  s_833a9549ca6b17::t_708fe23874829b 2-3,5-17,19
+python/greatest-common-divisor-traversal.py
+  s_833a9549ca6b17::t_5dbd6b35fcb2e8 11-19
+problems/last-stone-weight.js
+  s_833a9549ca6b17::t_9d9c1705c063fd 133,152
+  s_833a9549ca6b17::t_7dbcce6d163d92 3,5,8-9,11,17-40,42,57-58,66-67,79,86,88-91,94,96-97,110,116,123,138,140,153,156-159
+problems/majority-element.js
+  s_833a9549ca6b17::t_9d9c1705c063fd 3,86-90,99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.3",
+  "base_commit_sha": "c253292e70db22acdf5495d9a4b904e87f41e1c4",
+  "prompts": {},
+  "sessions": {
+    "s_833a9549ca6b17": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "26ba8a74-9229-41b8-a64a-9b7198274f3e",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "ganapathyg981 <40750061+ganapathyg981@users.noreply.github.com>"
+    }
+  }
+}
