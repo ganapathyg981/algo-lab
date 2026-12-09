@@ -1,0 +1,35 @@
+problems/two-sum.js
+  s_833a9549ca6b17::t_71893b15b1a2bc 3,5,16,30,43,55,62,69,80,86,102
+  s_833a9549ca6b17::t_1f720aa2791239 92-97,105-107
+index.html
+  s_833a9549ca6b17::t_24f4a975b17748 313-314,441,478
+check.js
+  s_833a9549ca6b17::t_84b72a88ceb226 13-22,24-36,39-63,65-68,74-76,81-116,118-119
+  s_833a9549ca6b17::t_71893b15b1a2bc 23,37-38,64
+pysrc.js
+  s_833a9549ca6b17::t_404ea19a725064 1-18
+learn.js
+  s_833a9549ca6b17::t_1650561824efff 150,509-513
+  s_833a9549ca6b17::t_24f4a975b17748 213,277,297-298,325,335
+engine.js
+  s_833a9549ca6b17::t_24f4a975b17748 4,19-38,427,430-431,434,437-465,479,524-525,531,533
+  s_833a9549ca6b17::t_404ea19a725064 107,121
+build-python.js
+  s_833a9549ca6b17::t_404ea19a725064 18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.3",
+  "base_commit_sha": "c22dc7b850596a98fd1269e1997f7b66be3729cf",
+  "prompts": {},
+  "sessions": {
+    "s_833a9549ca6b17": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "26ba8a74-9229-41b8-a64a-9b7198274f3e",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "ganapathyg981 <40750061+ganapathyg981@users.noreply.github.com>"
+    }
+  }
+}
