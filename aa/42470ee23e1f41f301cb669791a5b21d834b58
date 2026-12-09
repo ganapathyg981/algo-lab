@@ -1,0 +1,21 @@
+problems/kth-largest.js
+  s_833a9549ca6b17::t_6849d3e19a3323 2-3,16-17,28,31,45,53,60-62,64-73,76,98-99,101,104,106-112,115-122,124-126,128-142,146-156,168,171,173-176,189-191,193-196,201,204-214,216,218-227,231,241-242,264-276,278-287,322,340-341,344,346-347,350
+  s_833a9549ca6b17::t_b91dffdfdbfed3 215
+  s_833a9549ca6b17::t_8f2a70b48eb6cf 353
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.3",
+  "base_commit_sha": "aa42470ee23e1f41f301cb669791a5b21d834b58",
+  "prompts": {},
+  "sessions": {
+    "s_833a9549ca6b17": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "26ba8a74-9229-41b8-a64a-9b7198274f3e",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "ganapathyg981 <40750061+ganapathyg981@users.noreply.github.com>"
+    }
+  }
+}
