@@ -2,7 +2,7 @@
    plus a lazy note for its children. Nodes are created only when an operation has to look below a node.
    The picture uses the line 0..8 so the whole tree fits; the code uses 0..1,000,000,000. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const N = 8;                                    /* the picture's number line is [0, 8): 8 unit boxes, so the whole tree fits the pane */
 
   const CODE = [
@@ -57,7 +57,11 @@
     '}',
   ];
 
-  function build({ ops }) {
+  function build({ ops }, L) {
+    const AND = L('&&', 'and'), PD = L('pushDown', 'push_down');
+    const fn = kind => L(kind + 'Range', kind + '_range');      /* addRange / add_range ... */
+    const B = v => L(String(v), v ? 'True' : 'False');          /* a boolean as the code in use prints it */
+    const TR = B(true), FA = B(false);
     if (!Array.isArray(ops) || !ops.length || ops.length > 6) throw new Error('Give 1 to 6 operations.');
     ops.forEach(o => {
       const [kind, l, rt] = Array.isArray(o) ? o : [];
@@ -125,15 +129,15 @@
     const pushText = (id, info) => {
       const kids = `${sp(T[id].left)} and ${sp(T[id].right)}`;
       let h = '';
-      if (info.made) h += `<p><code>pushDown</code> first: the children ${kids} do not exist yet, so they are created now. A new node starts as <b>none</b> with no note.</p>`;
-      if (info.note) h += `<p>${info.made ? 'Then the' : '<code>pushDown</code> first: this node carries a'} waiting note <b>▼${lazyWord(info.note)}</b>${info.made ? ' on this node' : ''}. Someone now needs to look below, so the note is handed down: both children ${kids} become <b>${lazyWord(info.note)}</b> and ${leaf(T[id].left) ? 'the note is erased here' : 'each carries the note for its own children; it is erased here'}.</p>`;
+      if (info.made) h += `<p><code>${PD}</code> first: the children ${kids} do not exist yet, so they are created now. A new node starts as <b>none</b> with no note.</p>`;
+      if (info.note) h += `<p>${info.made ? 'Then the' : `<code>${PD}</code> first: this node carries a`} waiting note <b>▼${lazyWord(info.note)}</b>${info.made ? ' on this node' : ''}. Someone now needs to look below, so the note is handed down: both children ${kids} become <b>${lazyWord(info.note)}</b> and ${leaf(T[id].left) ? 'the note is erased here' : 'each carries the note for its own children; it is erased here'}.</p>`;
       return h;
     };
 
     const r = recorder(['Run the operations']);
     let marks = {}, edgeMarks = {};
     const results = ops.filter(o => o[0] === 'query').map(() => null);
-    const answer = () => (results.some(v => v != null) ? { label: 'queryRange answers', slots: results.map(v => (v == null ? null : String(v))) } : undefined);
+    const answer = () => (results.some(v => v != null) ? { label: `${fn('query')} answers`, slots: results.map(v => (v == null ? null : B(v))) } : undefined);
     const shown = {};
     const repeat = (kind, keep = 2) => (shown[kind] = (shown[kind] || 0) + 1) > keep;
     const said = {};
@@ -162,7 +166,7 @@
     const count = k => ops.filter(o => o[0] === k).length;
     r.step({
       lines: [1, 8], views: views(),
-      html: `<p><b>Goal:</b> keep track of stretches of the number line. <code>addRange</code> starts tracking a stretch, <code>removeRange</code> stops tracking one, and <code>queryRange</code> asks "is <b>every</b> point of this stretch tracked right now?". This run does ${ops.length} operation${ops.length > 1 ? 's' : ''}: ${count('add')} add, ${count('remove')} remove, ${count('query')} query.</p>`
+      html: `<p><b>Goal:</b> keep track of stretches of the number line. <code>${fn('add')}</code> starts tracking a stretch, <code>${fn('remove')}</code> stops tracking one, and <code>${fn('query')}</code> asks "is <b>every</b> point of this stretch tracked right now?". This run does ${ops.length} operation${ops.length > 1 ? 's' : ''}: ${count('add')} add, ${count('remove')} remove, ${count('query')} query.</p>`
         + `<p><b>The plan:</b> build a <b>segment tree</b> over the line. The top node stands for the whole line and each node below for half of its parent. A node only remembers whether its <b>whole</b> span is tracked, so a long stretch is handled by a few big nodes instead of point by point.</p>`,
     });
     r.step({
@@ -172,30 +176,30 @@
     });
 
     let qi = 0;
-    ops.forEach(([kind, L, Rt]) => {
+    ops.forEach(([kind, Lt, Rt]) => {
       marks = {}; edgeMarks = {};
-      const req = [L, Rt], asked = rg(L, Rt);
+      const req = [Lt, Rt], asked = rg(Lt, Rt);
       const where = id => {
         const { lo, hi } = T[id];
-        return `r &lt;= lo → ${Rt} &lt;= ${lo} ${Rt <= lo ? '✓' : '✗'},  hi &lt;= l → ${hi} &lt;= ${L} ${hi <= L ? '✓' : '✗'}`;
+        return `r &lt;= lo → ${Rt} &lt;= ${lo} ${Rt <= lo ? '✓' : '✗'},  hi &lt;= l → ${hi} &lt;= ${Lt} ${hi <= Lt ? '✓' : '✗'}`;
       };
-      const outside = id => (T[id].hi <= L ? `it ends at ${T[id].hi}, and the request starts at ${L}` : `it starts at ${T[id].lo}, and the request ends at ${Rt}`);
+      const outside = id => (T[id].hi <= Lt ? `it ends at ${T[id].hi}, and the request starts at ${Lt}` : `it starts at ${T[id].lo}, and the request ends at ${Rt}`);
 
       if (kind !== 'query') {
-        const val = kind === 'add', op = `${kind}Range(${L}, ${Rt})`, K = val ? 'a' : 'd';
+        const val = kind === 'add', op = `${fn(kind)}(${Lt}, ${Rt})`, K = val ? 'a' : 'd';
         const before = madeCount();
         let visited = 0;
         const whole = [];
         r.step({
           lines: val ? [9, 10] : [12, 13], answer: answer(), views: views({ op, req, hot: ['op'] }),
-          html: `<p><b><code>${op}</code>:</b> ${val ? 'start' : 'stop'} tracking ${asked} (blue). Both add and remove run the same method, <code>update</code>, with <code>val = ${val}</code>.</p>`
+          html: `<p><b><code>${op}</code>:</b> ${val ? 'start' : 'stop'} tracking ${asked} (blue). Both add and remove run the same method, <code>update</code>, with <code>val = ${B(val)}</code>.</p>`
             + (once('update') ? `<p><code>update</code> starts at the root and asks one question at every node: how does this node's span lie compared with ${asked}? <b>Outside</b>: leave it alone. <b>Fully inside</b>: write the answer on this one node and stop. <b>Partly inside</b>: split and ask both children.</p>`
               : `<p>Same three cases at every node: outside is left alone, fully inside is written whole, partly inside asks both children.</p>`),
         });
         (function upd(id) {
           const { lo, hi } = T[id];
           visited++;
-          if (Rt <= lo || hi <= L) {
+          if (Rt <= lo || hi <= Lt) {
             marks[id] = 'dim';
             r.step({
               lines: [21], routine: repeat('u-out'), recap: `${sp(id)} is outside ${asked}: left alone`, answer: answer(),
@@ -204,7 +208,7 @@
             });
             return;
           }
-          if (L <= lo && hi <= Rt) {
+          if (Lt <= lo && hi <= Rt) {
             const was = cov(id), kidsMade = !leaf(id) && S[T[id].left].made;
             S[id].all = val; S[id].lazy = val ? 1 : -1;
             marks[id] = 'match';
@@ -214,7 +218,7 @@
               lines: [22, 23, 24, 25], routine: !first && repeat('u-in-' + K + (kidsMade ? 'k' : '')), recap: `${sp(id)} is fully inside ${asked}: set to ${word(val)}${leaf(id) ? '' : `, note ▼${word(val)} left`}`, answer: answer(),
               views: views({ op, req, node: id, hot: ['node'] }),
               html: `<p>Node ${sp(id)} lies <b>entirely inside</b> ${asked}, so every point of it gets the same answer.</p>`
-                + `<div class="calc">node.all = <b>${val}</b> (was ${was}),  node.lazy = <b>${val ? 1 : -1}</b></div>`
+                + `<div class="calc">node.all = <b>${B(val)}</b> (was ${was}),  node.lazy = <b>${val ? 1 : -1}</b></div>`
                 + (leaf(id) ? `<p><span class="eq">Written.</span> This node is a single box with nothing below it, so its note will never be needed and the picture does not show one.</p>`
                   : `<p><span class="eq">Stop here.</span> The ${hi - lo} boxes below are not visited. Instead the node keeps a <b>lazy note</b> (▼${word(val)})${first ? `: a reminder that says "everything below me is ${val ? 'tracked' : 'untracked'}". It is pushed down to the children only when a later operation needs to look below this node. Being lazy like this is what keeps every operation short.` : `, to be pushed down only if someone later looks below.`}`
                     + (kidsMade ? ` The nodes already below it now hold old values (marked <b>old</b>): the note overrules them until it is pushed down.` : ` Its children ${first ? 'do not even exist yet' : 'are still not created'}.`) + `</p>`),
@@ -231,7 +235,7 @@
             views: views({ op, req, node: id, mid, marks: { [id]: 'cur' }, hot: ['node', 'mid'] }),
             html: `<p>Node ${sp(id)} is only <b>partly inside</b> ${asked}: some of its boxes are asked for and some are not. One flag for the whole node cannot say that, so the work moves to its children.</p>`
               + pushText(id, info)
-              + `<div class="calc">mid = ${lo} + (${hi} - ${lo}) / 2 = <b>${mid}</b>  →  left child ${sp(T[id].left)}, right child ${sp(T[id].right)}</div>`
+              + `<div class="calc">${L(`mid = ${lo} + (${hi} - ${lo}) / 2`, `mid = (${lo} + ${hi}) // 2`)} = <b>${mid}</b>  →  left child ${sp(T[id].left)}, right child ${sp(T[id].right)}</div>`
               + `<p>This node waits (purple) while <code>update</code> calls itself on each child.</p>`,
           });
           upd(T[id].left); upd(T[id].right);
@@ -239,11 +243,11 @@
           S[id].all = a && b;
           marks[id] = 'done';
           r.step({
-            lines: [31], routine: repeat('u-join'), recap: `rebuilt ${sp(id)}: ${a} && ${b} = ${a && b}`, answer: answer(),
+            lines: [31], routine: repeat('u-join'), recap: `rebuilt ${sp(id)}: ${B(a)} ${AND} ${B(b)} = ${B(a && b)}`, answer: answer(),
             views: views({ op, req, node: id, marks: { [id]: 'cur', [T[id].left]: 'read', [T[id].right]: 'read' }, hot: ['node'] }),
             html: `<p>Back at node ${sp(id)}. Its children may have changed, so its own flag is rebuilt from theirs (amber): a span is fully tracked only when <b>both</b> halves are fully tracked.</p>`
-              + `<div class="calc">node.all = left.all && right.all = ${a} && ${b} = <b>${a && b}</b></div>`
-              + `<p>The node now reads <b>${cov(id)}</b>${cov(id) === 'mix' ? ': part of its span is tracked and part is not. The code stores that as <code>all = false</code>' : ''}.</p>`,
+              + `<div class="calc">node.all = left.all ${AND} right.all = ${B(a)} ${AND} ${B(b)} = <b>${B(a && b)}</b></div>`
+              + `<p>The node now reads <b>${cov(id)}</b>${cov(id) === 'mix' ? ': part of its span is tracked and part is not. The code stores that as <code>all = ' + FA + '</code>' : ''}.</p>`,
           });
         })(1);
         const grew = madeCount() - before;
@@ -256,35 +260,35 @@
       }
 
       /* queryRange */
-      const op = `queryRange(${L}, ${Rt})`, me = qi++;
+      const op = `${fn('query')}(${Lt}, ${Rt})`, me = qi++;
       let visited = 0, culprit = null;
       r.step({
         lines: [15, 16], answer: answer(), views: views({ op, req, hot: ['op'] }),
         html: `<p><b><code>${op}</code>:</b> is every point of ${asked} (blue) tracked?</p>`
-          + (once('query') ? `<p><code>query</code> walks the tree with the same three cases. A node <b>outside</b> ${asked} has no say and answers true. A node <b>fully inside</b> answers with its own flag <code>all</code>, without looking below. A node <b>partly inside</b> asks both children and joins their answers with <code>&&</code> (and): one false anywhere makes the whole answer false.</p>`
-            : `<p>Outside nodes answer true, a fully inside node answers with its flag, a partly inside node asks both children and joins them with <code>&&</code>.</p>`),
+          + (once('query') ? `<p><code>query</code> walks the tree with the same three cases. A node <b>outside</b> ${asked} has no say and answers ${TR}. A node <b>fully inside</b> answers with its own flag <code>all</code>, without looking below. A node <b>partly inside</b> asks both children and joins their answers with ${L('<code>&&</code> (and)', '<code>and</code>')}: one ${FA} anywhere makes the whole answer ${FA}.</p>`
+            : `<p>Outside nodes answer ${TR}, a fully inside node answers with its flag, a partly inside node asks both children and joins them with <code>${AND}</code>.</p>`),
       });
       const res = (function q(id) {
         const { lo, hi } = T[id];
         visited++;
-        if (Rt <= lo || hi <= L) {
+        if (Rt <= lo || hi <= Lt) {
           marks[id] = 'dim';
           r.step({
-            lines: [34], routine: repeat('q-out'), recap: `${sp(id)} is outside ${asked}: answers true`, answer: answer(),
+            lines: [34], routine: repeat('q-out'), recap: `${sp(id)} is outside ${asked}: answers ${TR}`, answer: answer(),
             views: views({ op, req, node: id, hot: ['node'] }),
-            html: `<p>Node ${sp(id)} lies <b>entirely outside</b> ${asked}: ${outside(id)}.</p><div class="calc">${where(id)}</div><p>Nobody asked about its points, so it answers <b>true</b>, the value that never spoils an <code>&&</code>. Nothing below it is visited.</p>`,
+            html: `<p>Node ${sp(id)} lies <b>entirely outside</b> ${asked}: ${outside(id)}.</p><div class="calc">${where(id)}</div><p>Nobody asked about its points, so it answers <b>${TR}</b>, the value that never spoils an <code>${AND}</code>. Nothing below it is visited.</p>`,
           });
           return true;
         }
-        if (L <= lo && hi <= Rt) {
+        if (Lt <= lo && hi <= Rt) {
           const ok = S[id].all;
           marks[id] = ok ? 'match' : 'bad';
           if (!ok) culprit = id;
           r.step({
             lines: [35], answer: answer(), views: views({ op, req, node: id, hot: ['node'] }),
             html: `<p>Node ${sp(id)} lies <b>entirely inside</b> ${asked}, so its flag answers for its whole span.</p>`
-              + (ok ? `<p><span class="eq">It reads all: return true.</span> ${leaf(id) ? 'It is a single box.' : `The ${hi - lo} boxes below it are never looked at.`}</p>`
-                : `<p><span class="no">It reads ${cov(id)}, so <code>all</code> is false: return false.</span> ${leaf(id) ? `Box ${lo} is not tracked.` : 'Some point of its span is not tracked, and that is enough to fail the query.'}</p>`),
+              + (ok ? `<p><span class="eq">It reads all: return ${TR}.</span> ${leaf(id) ? 'It is a single box.' : `The ${hi - lo} boxes below it are never looked at.`}</p>`
+                : `<p><span class="no">It reads ${cov(id)}, so <code>all</code> is ${FA}: return ${FA}.</span> ${leaf(id) ? `Box ${lo} is not tracked.` : 'Some point of its span is not tracked, and that is enough to fail the query.'}</p>`),
           });
           return ok;
         }
@@ -299,35 +303,35 @@
           html: `<p>Node ${sp(id)} is only <b>partly inside</b> ${asked}. Its flag (${cov(id)}) speaks for its whole span, including boxes nobody asked about, so it cannot be used. Look below.</p>`
             + pushText(id, info)
             + (firstQPush ? `<p>Even a query pushes notes down: the children must hold correct flags before they are read.</p>` : '')
-            + `<div class="calc">mid = ${lo} + (${hi} - ${lo}) / 2 = <b>${mid}</b>  →  ask ${sp(T[id].left)} first, then ${sp(T[id].right)}</div>`,
+            + `<div class="calc">${L(`mid = ${lo} + (${hi} - ${lo}) / 2`, `mid = (${lo} + ${hi}) // 2`)} = <b>${mid}</b>  →  ask ${sp(T[id].left)} first, then ${sp(T[id].right)}</div>`,
         });
         const a = q(T[id].left);
         if (!a) {
           marks[id] = 'done';
           const firstCut = once('cut');
           r.step({
-            lines: [38, 39], routine: !firstCut, recap: `${sp(id)} passed up false without asking ${sp(T[id].right)}`, answer: answer(),
+            lines: [38, 39], routine: !firstCut, recap: `${sp(id)} passed up ${FA} without asking ${sp(T[id].right)}`, answer: answer(),
             views: views({ op, req, node: id, marks: { [id]: 'cur' }, hot: ['node'] }),
-            html: `<p>Back at node ${sp(id)}: its left half ${sp(T[id].left)} answered <b>false</b>.</p><div class="calc">false && (anything) = <b>false</b></div>`
-              + `<p><span class="no">The answer is already decided</span>, so Java does not run the right side of <code>&&</code>: ${sp(T[id].right)} is never visited. ${id === 1 ? 'The root returns false.' : 'This node passes false up to its caller.'}</p>`,
+            html: `<p>Back at node ${sp(id)}: its left half ${sp(T[id].left)} answered <b>${FA}</b>.</p><div class="calc">${FA} ${AND} (anything) = <b>${FA}</b></div>`
+              + `<p><span class="no">The answer is already decided</span>, so ${L('Java', 'Python')} does not run the right side of <code>${AND}</code>: ${sp(T[id].right)} is never visited. ${id === 1 ? `The root returns ${FA}.` : `This node passes ${FA} up to its caller.`}</p>`,
           });
           return false;
         }
         const b = q(T[id].right);
         marks[id] = 'done';
         r.step({
-          lines: [38, 39], routine: repeat('q-join'), recap: `${sp(id)} passed up true && ${b} = ${b}`, answer: answer(),
+          lines: [38, 39], routine: repeat('q-join'), recap: `${sp(id)} passed up ${TR} ${AND} ${B(b)} = ${B(b)}`, answer: answer(),
           views: views({ op, req, node: id, marks: { [id]: 'cur' }, hot: ['node'] }),
-          html: `<p>Node ${sp(id)} has both answers back: true from ${sp(T[id].left)} and ${b} from ${sp(T[id].right)}.</p><div class="calc">true && ${b} = <b>${b}</b></div><p>${id === 1 ? `The root returns ${b}.` : `It passes ${b} up to its caller.`}</p>`,
+          html: `<p>Node ${sp(id)} has both answers back: ${TR} from ${sp(T[id].left)} and ${B(b)} from ${sp(T[id].right)}.</p><div class="calc">${TR} ${AND} ${B(b)} = <b>${B(b)}</b></div><p>${id === 1 ? `The root returns ${B(b)}.` : `It passes ${B(b)} up to its caller.`}</p>`,
         });
         return b;
       })(1);
       results[me] = res;
       const ln = line(), cells = {}, gaps = [];
-      for (let c = L; c < Rt; c++) { cells[c] = ln[c] ? 'match' : 'bad'; if (!ln[c]) gaps.push(c); }
+      for (let c = Lt; c < Rt; c++) { cells[c] = ln[c] ? 'match' : 'bad'; if (!ln[c]) gaps.push(c); }
       r.step({
         lines: [16], answer: answer(), views: views({ op, req, cells, hot: ['op'] }),
-        html: (res ? `<p><span class="eq"><code>${op}</code> = true.</span> Every box of ${asked} is tracked (green on the line).` : `<p><span class="no"><code>${op}</code> = false.</span> Node ${sp(culprit)} (red) is inside the request and not fully tracked. On the line, box${gaps.length > 1 ? 'es' : ''} ${gaps.join(', ')} of the request ${gaps.length > 1 ? 'are' : 'is'} not tracked (red).`)
+        html: (res ? `<p><span class="eq"><code>${op}</code> = ${TR}.</span> Every box of ${asked} is tracked (green on the line).` : `<p><span class="no"><code>${op}</code> = ${FA}.</span> Node ${sp(culprit)} (red) is inside the request and not fully tracked. On the line, box${gaps.length > 1 ? 'es' : ''} ${gaps.join(', ')} of the request ${gaps.length > 1 ? 'are' : 'is'} not tracked (red).`)
           + ` Only ${visited} node${visited === 1 ? ' was' : 's were'} visited.</p>`,
       });
     });
@@ -335,12 +339,19 @@
     marks = {}; edgeMarks = {};
     r.step({
       lines: [1, 8], done: true, views: views({ op: 'done' }),
-      answer: { label: 'queryRange answers', text: results.length ? results.join(', ') : '(no queries)' },
-      html: `<p><span class="eq">All ${ops.length} operation${ops.length > 1 ? 's are' : ' is'} finished${results.length ? `; the queries returned ${results.join(', ')}` : ''}.</span> Still tracked: ${tracked()}. The tree needed ${madeCount()} of its ${ids.length} possible nodes.</p>`
-        + `<p>This is correct because of two rules that always hold. A node with a note speaks for everything below it, and the note is pushed down before anyone reads or writes below. A node without a note equals <code>left.all && right.all</code>, rebuilt after every change below it. So the flag of any node a query reads is always true to the line.</p>`,
+      answer: { label: `${fn('query')} answers`, text: results.length ? results.map(B).join(', ') : '(no queries)' },
+      html: `<p><span class="eq">All ${ops.length} operation${ops.length > 1 ? 's are' : ' is'} finished${results.length ? `; the queries returned ${results.map(B).join(', ')}` : ''}.</span> Still tracked: ${tracked()}. The tree needed ${madeCount()} of its ${ids.length} possible nodes.</p>`
+        + `<p>This is correct because of two rules that always hold. A node with a note speaks for everything below it, and the note is pushed down before anyone reads or writes below. A node without a note equals <code>left.all ${AND} right.all</code>, rebuilt after every change below it. So the flag of any node a query reads is always true to the line.</p>`,
     });
     return r.finish();
   }
+
+  const insight = (pd, and, yes) => `<span class="k">node covers [lo, hi), children [lo, mid) and [mid, hi)</span>
+update: outside → skip · inside → set all, leave note, stop
+        partly → ${pd}, ask both children, rebuild
+node.all = left.all ${and} right.all
+query:  outside → ${yes} · inside → node.all · partly → left ${and} right
+<span class="k">${pd}: make missing children, hand them the note, erase it</span>`;
 
   AlgoLab.register({
     id: 'range-module',
@@ -350,12 +361,7 @@
     goal: 'Track stretches of the number line: add one, remove one, and ask whether every point of a stretch is tracked.',
     complexity: 'O(log M) per operation · M = length of the line',
     idea: 'Track half-open ranges <code>[left, right)</code> with add, remove and query. Marking every point one by one is far too slow: one range can hold a billion points. A <b>segment tree</b> cuts the line in halves again and again, and each node stores one flag: is my whole span tracked? An add or remove writes that flag on the few big nodes that lie fully inside the range and leaves a <b>lazy note</b> there ("everything below me is tracked / untracked"), pushed down to the children only when a later operation must look below. The line is far too long to build every node up front, so nodes are created only when first needed.',
-    insight: `<span class="k">node covers [lo, hi), children [lo, mid) and [mid, hi)</span>
-update: outside → skip · inside → set all, leave note, stop
-        partly → pushDown, ask both children, rebuild
-node.all = left.all && right.all
-query:  outside → true · inside → node.all · partly → left && right
-<span class="k">pushDown: make missing children, hand them the note, erase it</span>`,
+    insight: both(insight('pushDown', '&&', 'true'), insight('push_down', 'and', 'True')),
     code: { lang: 'Java', lines: CODE },
     presets: [
       { label: 'classic: add, remove, three queries', values: { ops: [['add', 2, 7], ['remove', 4, 5], ['query', 2, 4], ['query', 3, 5], ['query', 5, 6]] } },
@@ -373,7 +379,7 @@ query:  outside → true · inside → node.all · partly → left && right
       { tone: 'dim', label: 'ruled out: a node entirely outside the range' },
       { label: '▼all / ▼none = lazy note waiting on a node · old = value overruled by a note above · dot = not created' },
     ],
-    answerHint: 'true or false per queryRange call',
+    answerHint: both('true or false per queryRange call', 'True or False per query_range call'),
     openAt: 21,
     build,
   });

@@ -3,7 +3,7 @@
   const { recorder } = AlgoLab;
   const fmt = t => String(Math.round(t * 100) / 100);
 
-  function build({ target, position, speed }) {
+  function build({ target, position, speed }, L) {
     const n = position.length;
     if (speed.length !== n) throw new Error('position and speed need the same number of values, one pair per car.');
     if (new Set(position).size !== n) throw new Error('Every car needs its own starting position.');
@@ -41,7 +41,7 @@
     order = order.slice().sort((a, b) => position[b] - position[a]);
     r.step({
       phase: 0, lines: [2, 3, 4, 5, 6, 7, 8], views: views(null, null),
-      html: `<p>Pair each position with its speed in <code>cars</code>, then sort the pairs so the car closest to the target comes first: positions ${order.map(c => position[c]).join(', ')}.</p><p><code>(a, b) -&gt; b[0] - a[0]</code> is the rule handed to <code>sort</code>: it says "the pair with the larger position goes first". This order matters because a car can only be held up by cars ahead of it, so those must be settled before it.</p>`,
+      html: `<p>Pair each position with its speed in <code>cars</code>, then sort the pairs so the car closest to the target comes first: positions ${order.map(c => position[c]).join(', ')}.</p><p>${L('<code>(a, b) -&gt; b[0] - a[0]</code> is the rule handed to <code>sort</code>: it says "the pair with the larger position goes first".', '<code>key=lambda car: car[0]</code> tells <code>sort</code> to order the pairs by their first value, the position, and <code>reverse=True</code> puts the largest first.')} This order matters because a car can only be held up by cars ahead of it, so those must be settled before it.</p>`,
     });
 
     let saidCast = false, saidJoin = false, saidNew = false;
@@ -54,7 +54,7 @@
       r.step({
         phase: 1, lines: [9, 10], views: views(k, time, { marks: { [k]: 'cur' }, hot: ['time'] }),
         html: `<p>Take ${name(c)}, speed ${speed[c]}. How long would it need with nothing in its way?</p><div class="calc">time = (${target} - ${position[c]}) / ${speed[c]} = ${target - position[c]} / ${speed[c]} = <b>${fmt(time)}</b>${whole ? '' : ' (rounded here)'}</div>`
-          + (cast ? `<p>Distance left divided by speed. <code>(double)</code> tells Java to keep the fraction; dividing two <code>int</code> values would drop it.</p>` : ''),
+          + (cast ? `<p>Distance left divided by speed. ${L('<code>(double)</code> tells Java to keep the fraction; dividing two <code>int</code> values would drop it.', 'In Python, <code>/</code> always keeps the fraction, so 5 / 2 is 2.5.')}</p>` : ''),
       });
       if (!stack.length) {
         stack.push(time);

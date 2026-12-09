@@ -2,7 +2,7 @@
 (function () {
   const { tracer, esc, quote: q } = DPLab;
 
-  function build({ a, b }) {
+  function build({ a, b }, L) {
     const m = a.length, n = b.length;
     const t = tracer({
       rows: [{ label: '∅', sub: 0 }, ...[...a].map((ch, k) => ({ label: ch, sub: k + 1 }))],
@@ -88,7 +88,7 @@
       } else if (up >= left) {
         t.visit(i, j, {
           routine: repeat(up === left ? 'walk up tie' : 'walk up', 1), recap: `${esc(x)} and ${esc(y)} differ: moved up from dp[${i}][${j}] to dp[${i - 1}][${j}]`, lines: [19, 22, 23], hi: { row: i, col: j, tone: 'read' }, answer: answer(),
-          html: `<p>At <code>dp[${i}][${j}]</code>, ${q(x)} and ${q(y)} differ. ${up === left ? `The cell above (${up}) and the cell on the left (${left}) are equal, so the test <code>dp[${i - 1}][${j}] &gt;= dp[${i}][${j - 1}]</code> is true and the walk goes up, the way the arrow was drawn.` : `The cell above (${up}) is larger than the cell on the left (${left}), so this value was copied from above.`} Move up to <code>dp[${i - 1}][${j}]</code>.</p>`,
+          html: `<p>At <code>dp[${i}][${j}]</code>, ${q(x)} and ${q(y)} differ. ${up === left ? `The cell above (${up}) and the cell on the left (${left}) are equal, so the test <code>dp[${i - 1}][${j}] &gt;= dp[${i}][${j - 1}]</code> is ${L('true', '<code>True</code>')} and the walk goes up, the way the arrow was drawn.` : `The cell above (${up}) is larger than the cell on the left (${left}), so this value was copied from above.`} Move up to <code>dp[${i - 1}][${j}]</code>.</p>`,
         });
         i--;
       } else {
@@ -107,7 +107,7 @@
       lines: [28], cur: [i, j], walking: true, done: true,
       answer: { ...answer(len ? `<div class="strs">${mark(a, ia)}<br>${mark(b, ib)}</div>` : ''), label: 'LCS' },
       html: `<p>Reached ${i === 0 ? 'row 0' : 'column 0'}, where one prefix is empty and nothing more can match. The letters were collected back to front, so reverse them.</p>
-             <div class="calc">LCS = <b>${result ? '"' + esc(result) + '"' : 'empty string'}</b>, length ${result.length}</div>`,
+             <div class="calc">LCS = <b>${result ? '"' + esc(result) + '"' : 'empty string'}</b>${L(`, length ${result.length}`, `, ${result.length} letter${result.length === 1 ? '' : 's'} long`)}</div>`,
     });
     return t.finish();
   }

@@ -1,14 +1,15 @@
 /* Reverse Linked List: iterative, with prev / curr / next. Nodes stay in place; only the arrows flip. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ values }) {
+  function build({ values }, L) {
+    const NUL = L('null', 'None'), NX = L('next', 'nxt');
     const a = values.slice(), n = a.length;
     const r = recorder(['Reverse']);
     let prev = -1, curr = 0, next = null;          /* indexes: -1 = leading null, n = trailing null */
     const arrows = a.map(() => 'right');           /* arrows[i] = the gap between node i and node i + 1 */
     let leadArrow = 'none';                        /* node 0 points back at null only after its flip */
-    const name = i => (i < 0 || i >= n ? 'null' : String(a[i]));
+    const name = i => (i < 0 || i >= n ? NUL : String(a[i]));
     const reversed = () => { const s = a.map(() => null); for (let i = prev, k = 0; i >= 0; i--, k++) s[k] = a[i]; return s; };
 
     const views = (extra, hot) => {
@@ -17,8 +18,8 @@
       if (curr < n) marks[curr] = 'cur';
       return [
         { type: 'array', kind: 'linked', label: 'list (nodes stay put, arrows show each .next)', items: a,
-          arrows, leadNull: true, leadArrow, marks: { ...marks, ...extra }, pointers: { prev, curr, next } },
-        { type: 'vars', items: { prev: name(prev), curr: name(curr), next: next == null ? '–' : name(next) }, hot: hot || [] },
+          arrows, leadNull: true, leadArrow, marks: { ...marks, ...extra }, pointers: { prev, curr, [NX]: next } },
+        { type: 'vars', items: { prev: name(prev), curr: name(curr), [NX]: next == null ? '–' : name(next) }, hot: hot || [] },
       ];
     };
     const ans = () => ({ label: 'Reversed so far', slots: reversed() });
@@ -29,7 +30,7 @@
     });
     r.step({
       lines: [2, 3], views: views(), answer: ans(),
-      html: `<p>Reading the picture: each box is a node and each arrow is that node's <code>.next</code>. The boxes never move, only the arrows change. Three pointers (names that refer to one node) sit under the list and repeat in the chips: <b>curr</b> is the node being worked on and starts at the first node, <b>${a[0]}</b>, which the code calls <code>head</code>, and <b>prev</b> is the node before it and starts at <b>null</b>, which means "no node". <b>next</b> will remember the node after <code>curr</code> and is not set yet.</p>`,
+      html: `<p>Reading the picture: each box is a node and each arrow is that node's <code>.next</code>. The boxes never move, only the arrows change. Three pointers (names that refer to one node) sit under the list and repeat in the chips: <b>curr</b> is the node being worked on and starts at the first node, <b>${a[0]}</b>, which the code calls <code>head</code>, and <b>prev</b> is the node before it and starts at <b>${NUL}</b>, which means "no node". <b>${NX}</b> will remember the node after <code>curr</code> and is not set yet.</p>`,
     });
 
     while (curr < n) {
@@ -37,10 +38,10 @@
       const routine = curr >= 2 && curr < n - 1;
       next = curr + 1;
       r.step({
-        routine, recap: `next saved ${name(curr + 1)}, the node after ${a[curr]}`, lines: [4, 5], views: views({}, ['next']), answer: ans(),
+        routine, recap: `${NX} saved ${name(curr + 1)}, the node after ${a[curr]}`, lines: [4, 5], views: views({}, [NX]), answer: ans(),
         html: next < n
-          ? `<p><code>curr</code> is <b>${a[curr]}</b>, not null, so there is work to do. First save its next node, <b>${name(next)}</b>, in <code>next</code>.</p><p>The following line overwrites <code>curr.next</code>. Without this copy the rest of the list would be lost.</p>`
-          : `<p><code>curr</code> is <b>${a[curr]}</b>, not null, so there is work to do. ${a[curr]} is the last node, so there is nothing after it: <code>next</code> is <b>null</b>.</p><p>The code still makes this copy, because it treats every node the same way.</p>`,
+          ? `<p><code>curr</code> is <b>${a[curr]}</b>, not ${NUL}, so there is work to do. First save its next node, <b>${name(next)}</b>, in <code>${NX}</code>.</p><p>The following line overwrites <code>curr.next</code>. Without this copy the rest of the list would be lost.</p>`
+          : `<p><code>curr</code> is <b>${a[curr]}</b>, not ${NUL}, so there is work to do. ${a[curr]} is the last node, so there is nothing after it: <code>${NX}</code> is <b>${NUL}</b>.</p><p>The code still makes this copy, because it treats every node the same way.</p>`,
       });
 
       arrows[curr] = 'none';
@@ -48,14 +49,14 @@
       r.step({
         lines: [6], views: views({}, []), answer: ans(),
         html: `<p>Flip the pointer of node ${a[curr]}: <code>curr.next = prev</code>.</p><div class="calc">${a[curr]}.next = <b>${name(prev)}</b></div>` + (next < n
-          ? `<p>Node ${a[curr]} now points backward. Its old link to ${name(next)} is cut, which is why the gap on its right is empty. We can still reach ${name(next)} through <code>next</code>.</p>`
-          : `<p>Node ${a[curr]} now points backward. It was the last node, so its old link led to no node, and the gap on its right is empty. There is no rest of the list to hold on to, which is why <code>next</code> is null.</p>`),
+          ? `<p>Node ${a[curr]} now points backward. Its old link to ${name(next)} is cut, which is why the gap on its right is empty. We can still reach ${name(next)} through <code>${NX}</code>.</p>`
+          : `<p>Node ${a[curr]} now points backward. It was the last node, so its old link led to no node, and the gap on its right is empty. There is no rest of the list to hold on to, which is why <code>${NX}</code> is ${NUL}.</p>`),
       });
 
       prev = curr;
       r.step({
         routine, recap: `prev moved onto ${a[prev]}`, lines: [7], views: views({}, ['prev']), answer: ans(),
-        html: `<p>Move <code>prev</code> onto <b>${a[prev]}</b>. Node ${a[prev]} is now the head of the reversed part: ${reversed().filter(x => x != null).join(' → ')} → null.</p>`,
+        html: `<p>Move <code>prev</code> onto <b>${a[prev]}</b>. Node ${a[prev]} is now the head of the reversed part: ${reversed().filter(x => x != null).join(' → ')} → ${NUL}.</p>`,
       });
 
       curr = next; next = null;
@@ -63,14 +64,14 @@
         routine, recap: `curr moved onto ${name(curr)}`, lines: [8], views: views({}, ['curr']), answer: ans(),
         html: curr < n
           ? `<p>Move <code>curr</code> to the saved node, <b>${a[curr]}</b>. Everything left of it is reversed. Everything from ${a[curr]} onward still points right.</p>`
-          : `<p>Move <code>curr</code> to the saved node, which is <b>null</b>. There are no nodes left to flip.</p>`,
+          : `<p>Move <code>curr</code> to the saved node, which is <b>${NUL}</b>. There are no nodes left to flip.</p>`,
       });
     }
 
     r.step({
       lines: [4, 10], views: views({ [prev]: 'match' }, ['prev']), done: true,
       answer: { label: 'Reversed list', slots: reversed() },
-      html: `<p><span class="eq">curr is null, so the loop ends.</span> Every arrow points left now. <code>prev</code> sits on the old tail, <b>${a[prev]}</b>, which is the new head. Return it.</p><div class="calc">${reversed().join(' → ')} → null</div>`,
+      html: `<p><span class="eq">curr is ${NUL}, so the loop ends.</span> Every arrow points left now. <code>prev</code> sits on the old tail, <b>${a[prev]}</b>, which is the new head. Return it.</p><div class="calc">${reversed().join(' → ')} → ${NUL}</div>`,
     });
     return r.finish();
   }
@@ -79,14 +80,17 @@
     id: 'reverse-linked-list',
     category: 'Linked List',
     title: 'Reverse Linked List',
-    subtitle: 'Flip one pointer at a time with prev, curr, next',
+    subtitle: both('Flip one pointer at a time with prev, curr, next', 'Flip one pointer at a time with prev, curr, nxt'),
     goal: 'Reverse a linked list so the last node becomes the first.',
     complexity: 'O(n) time · O(1) space',
     idea: 'Reverse a singly linked list in place. Copying the values into an array and rebuilding costs extra memory. Instead, walk the list once and make each node point at the node before it. Three pointers are enough: where we came from, where we are, and where to go after the link is overwritten.',
-    insight: `<span class="k">invariant: left of curr is reversed, prev is its head</span>
+    insight: both(`<span class="k">invariant: left of curr is reversed, prev is its head</span>
 next = curr.next   <span class="k">→ save the way forward</span>
 curr.next = prev   <span class="k">→ flip one arrow</span>
-prev = curr; curr = next   <span class="k">→ slide both one node right</span>`,
+prev = curr; curr = next   <span class="k">→ slide both one node right</span>`, `<span class="k">invariant: left of curr is reversed, prev is its head</span>
+nxt = curr.next    <span class="k">→ save the way forward</span>
+curr.next = prev   <span class="k">→ flip one arrow</span>
+prev = curr, then curr = nxt   <span class="k">→ slide both one node right</span>`),
     code: {
       lang: 'Java',
       lines: [

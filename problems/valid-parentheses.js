@@ -4,7 +4,8 @@
   const OPEN_FOR = { ')': '(', ']': '[', '}': '{' };
   const CLOSE_LINE = { ')': 11, ']': 12, '}': 13 };
 
-  function build({ s }) {
+  function build({ s }, L) {
+    const T = L('true', 'True'), F = L('false', 'False');
     const chars = [...s];
     chars.forEach((c, k) => {
       if (!'()[]{}'.includes(c)) throw new Error(`Use only the brackets ( ) [ ] { }. Character ${k + 1} is "${c}".`);
@@ -23,7 +24,7 @@
         marks: stackMarks || {}, emptyText: '(empty)' },
     ];
     const fail = (lines, i, c, extra, html) => r.step({
-      lines, views: views(i, c, extra), html, done: true, answer: { label: 'Valid', text: 'false' },
+      lines, views: views(i, c, extra), html, done: true, answer: { label: 'Valid', text: F },
     });
 
     r.step({
@@ -32,7 +33,7 @@
     });
     r.step({
       lines: [2], views: views(null, null),
-      html: `<p>Reading the picture: the top row is the string <code>s</code>, where the pointer <b>i</b> will mark the character being read and the chip <b>c</b> shows it. Below is the <b>stack</b> of open brackets, newest on top. The <code>Deque</code> in the code is the Java class used as that stack. The chips <b>top of stack</b> and <b>stack size</b> describe it.</p>`,
+      html: `<p>Reading the picture: the top row is the string <code>s</code>, where the pointer <b>i</b> will mark the character being read and the chip <b>c</b> shows it. Below is the <b>stack</b> of open brackets, newest on top. ${L('The <code>Deque</code> in the code is the Java class used as that stack.', 'In the code that stack is a plain Python list: <code>stack.append(c)</code> pushes onto its end, and <code>stack.pop()</code> takes the newest one back off.')} The chips <b>top of stack</b> and <b>stack size</b> describe it.</p>`,
     });
 
     for (let i = 0; i < chars.length; i++) {
@@ -47,7 +48,7 @@
       }
       if (!stack.length) {
         fail([4, 5, 9], i, c, { [i]: 'bad' },
-          `<p>${b(c)} closes a bracket, but <span class="no">the stack is empty</span>. Nothing is open, so this closer has no partner.</p><p>Return <code>false</code>.</p>`);
+          `<p>${b(c)} closes a bracket, but <span class="no">the stack is empty</span>. Nothing is open, so this closer has no partner.</p><p>Return <code>${F}</code>.</p>`);
         return r.finish();
       }
       const top = stack[stack.length - 1], open = chars[top];
@@ -66,22 +67,22 @@
         const lines = [10];
         for (let l = 11; l <= CLOSE_LINE[c]; l++) lines.push(l);
         fail(lines, i, c, { [i]: 'bad', [top]: 'bad' },
-          `<p>${b(open)} has been popped off the stack, so ${stack.length ? `the stack now shows what is left, with ${b(chars[stack[stack.length - 1]])} on top` : 'the stack is now empty'}. Compare the popped ${b(open)} with ${b(c)}.</p><div class="calc">${esc(open)} ${esc(c)}  different kinds</div><p><span class="no">${b(open)} needed ${b({ '(': ')', '[': ']', '{': '}' }[open])} but got ${b(c)}.</span> The brackets cross each other, so the string is not valid. Return <code>false</code>.</p>`);
+          `<p>${b(open)} has been popped off the stack, so ${stack.length ? `the stack now shows what is left, with ${b(chars[stack[stack.length - 1]])} on top` : 'the stack is now empty'}. Compare the popped ${b(open)} with ${b(c)}.</p><div class="calc">${esc(open)} ${esc(c)}  different kinds</div><p><span class="no">${b(open)} needed ${b({ '(': ')', '[': ']', '{': '}' }[open])} but got ${b(c)}.</span> The brackets cross each other, so the string is not valid. Return <code>${F}</code>.</p>`);
         return r.finish();
       }
     }
 
     if (!stack.length) {
       r.step({
-        lines: [15], views: views(chars.length, null), done: true, answer: { label: 'Valid', text: 'true' },
-        html: `<p>The whole string is read and <span class="eq">the stack is empty</span>. Every opener found its partner in the right order. Return <code>true</code>.</p>`,
+        lines: [15], views: views(chars.length, null), done: true, answer: { label: 'Valid', text: T },
+        html: `<p>The whole string is read and <span class="eq">the stack is empty</span>. Every opener found its partner in the right order. Return <code>${T}</code>.</p>`,
       });
     } else {
       const left = {}, sm = {};
       stack.forEach((k, d) => { left[k] = 'bad'; sm[d] = 'bad'; });
       r.step({
-        lines: [15], views: views(chars.length, null, left, sm), done: true, answer: { label: 'Valid', text: 'false' },
-        html: `<p>The whole string is read, but <span class="no">the stack still holds ${stack.length} opener${stack.length === 1 ? '' : 's'}</span>. ${stack.length === 1 ? 'It was' : 'They were'} never closed. Return <code>false</code>.</p>`,
+        lines: [15], views: views(chars.length, null, left, sm), done: true, answer: { label: 'Valid', text: F },
+        html: `<p>The whole string is read, but <span class="no">the stack still holds ${stack.length} opener${stack.length === 1 ? '' : 's'}</span>. ${stack.length === 1 ? 'It was' : 'They were'} never closed. Return <code>${F}</code>.</p>`,
       });
     }
     return r.finish();

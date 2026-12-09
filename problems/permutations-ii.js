@@ -1,6 +1,6 @@
 /* Permutations II: backtracking with a used[] array; among equal numbers the left one must be used first. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const CODE = [
     'static List<List<Integer>> res = new ArrayList<>();',
@@ -27,15 +27,15 @@
     '    }',
     '}',
   ];
-  const L = s => CODE.findIndex(l => l.includes(s)) + 1;
+  const ln = s => CODE.findIndex(l => l.includes(s)) + 1;
   const LN = {
-    sort: L('Arrays.sort'), first: L('new boolean'), ret: L('return res'), head: L('static void backtrack'),
-    full: L('perm.size() == nums.length'), save: L('res.add'), back: L('        return;'), loop: L('for (int i'),
-    used: L('if (used[i])'), twin: L('!used[i - 1]'), mark: L('used[i] = true'), add: L('perm.add'),
-    rec: L('backtrack(nums, used, perm)'), undo: L('perm.remove'), free: L('used[i] = false'),
+    sort: ln('Arrays.sort'), first: ln('new boolean'), ret: ln('return res'), head: ln('static void backtrack'),
+    full: ln('perm.size() == nums.length'), save: ln('res.add'), back: ln('        return;'), loop: ln('for (int i'),
+    used: ln('if (used[i])'), twin: ln('!used[i - 1]'), mark: ln('used[i] = true'), add: ln('perm.add'),
+    rec: ln('backtrack(nums, used, perm)'), undo: ln('perm.remove'), free: ln('used[i] = false'),
   };
 
-  function build({ nums }) {
+  function build({ nums }, L) {
     const a = nums.slice().sort((x, y) => x - y), n = a.length;
     const r = recorder(['Backtrack']);
     const nodes = [{ id: 0, label: '•', children: [] }];
@@ -75,7 +75,7 @@
     });
     r.step({
       lines: [LN.sort, LN.first], views: views(), answer: ans(),
-      html: `<p>Reading the picture: the row <b>nums</b> is the sorted input, <code>i</code> is the position being tried, and purple cells are positions already placed in <code>perm</code>, the ordering being built. The code remembers them in <code>used</code>, an array of true/false values, one per position.</p><p>In the <b>tree</b>, each circle is one call of <code>backtrack</code> and the number inside is the number just chosen; reading down from the top spells <code>perm</code>. Blue is the call running now, purple circles are calls waiting for a call below them, grey ones are finished, green is a complete permutation and red is a choice that was skipped. <code>res</code> is the list of answers so far.</p>`,
+      html: `<p>Reading the picture: the row <b>nums</b> is the sorted input, <code>i</code> is the position being tried, and purple cells are positions already placed in <code>perm</code>, the ordering being built. The code remembers them in <code>used</code>, ${L('an array of true/false values', 'a list of True/False values')}, one per position.</p><p>In the <b>tree</b>, each circle is one call of <code>backtrack</code> and the number inside is the number just chosen; reading down from the top spells <code>perm</code>. Blue is the call running now, purple circles are calls waiting for a call below them, grey ones are finished, green is a complete permutation and red is a choice that was skipped. <code>res</code> is the list of answers so far.</p>`,
     });
 
     r.step({
@@ -102,7 +102,7 @@
             ptr = i; extra = { [i]: 'read' }; hot = ['i'];
             r.step({
               lines: [LN.loop, LN.used], views: views(), answer: ans(),
-              html: `<p>${here()} <code>used[${i}]</code> is true: position ${i} (the ${v}) is already in <code>perm</code>. Each position may appear once in a permutation, so pass over it.</p><p>From now on this is mentioned in passing instead of being shown as a step of its own.</p>`,
+              html: `<p>${here()} <code>used[${i}]</code> is ${L('true', 'True')}: position ${i} (the ${v}) is already in <code>perm</code>. Each position may appear once in a permutation, so pass over it.</p><p>From now on this is mentioned in passing instead of being shown as a step of its own.</p>`,
             });
           } else pending.push(i);
           continue;
@@ -116,7 +116,7 @@
           r.step({
             routine: skipShown >= 2, recap: `skipped the twin ${v} at position ${i} in the call for ${fmt(perm)}`,
             lines: [LN.loop, LN.twin], views: views(), answer: ans(),
-            html: `<p>${pre} nums[${i}] = ${v} equals its left neighbour nums[${i - 1}] = ${v}, and that neighbour is free (<code>used[${i - 1}]</code> is false). It is free because this call already tried it in place ${place} and undid it. Putting its twin in the same place would build the same permutations again. <span class="no">Skip it.</span></p><div class="calc">nums[${i}] == nums[${i - 1}]: ${v} == ${v} ✓   !used[${i - 1}] ✓ → continue</div>${first ? `<p>This is the rule "left twin first": a number may only be chosen while the equal number on its left is already in <code>perm</code>.</p>` : ''}`,
+            html: `<p>${pre} nums[${i}] = ${v} equals its left neighbour nums[${i - 1}] = ${v}, and that neighbour is free (<code>used[${i - 1}]</code> is ${L('false', 'False')}). It is free because this call already tried it in place ${place} and undid it. Putting its twin in the same place would build the same permutations again. <span class="no">Skip it.</span></p><div class="calc">nums[${i}] == nums[${i - 1}]: ${v} == ${v} ✓   ${L('!', 'not ')}used[${i - 1}] ✓ → continue</div>${first ? `<p>This is the rule "left twin first": a number may only be chosen while the equal number on its left is already in <code>perm</code>.</p>` : ''}`,
           });
           skipShown++;
           continue;
@@ -133,18 +133,18 @@
         let html;
         if (chooseShown === 0) {
           html = `<p>${pre} Position ${i} is free. <b>Choose</b> nums[${i}] = ${v}: mark the position used and add ${v} to <code>perm</code>, which becomes ${fmt(perm)}.</p>`;
-          html += leaf ? '' : `<p><b>Explore</b>: call <code>backtrack</code> again to choose place ${place + 1}. This is recursion: the method calls itself and comes back to this line when that call has finished.</p>`;
+          html += leaf ? '' : `<p><b>Explore</b>: call <code>backtrack</code> again to choose place ${place + 1}. This is recursion: the ${L('method', 'function')} calls itself and comes back to this line when that call has finished.</p>`;
         } else {
           html = `<p>${pre} Choose nums[${i}] = ${v}: <code>perm</code> = ${fmt(perm)}.${leaf ? '' : ` Explore: the new call chooses place ${place + 1}.`}</p>`;
         }
         if (allowed) {
-          html += `<p>${allowSaid ? `nums[${i}] equals nums[${i - 1}], and the left twin is in <code>perm</code>, so it is allowed.` : `nums[${i}] equals nums[${i - 1}], but the left twin is already in <code>perm</code> (<code>used[${i - 1}]</code> is true), so the rule "left twin first" is kept and this choice is allowed.`}</p>`;
+          html += `<p>${allowSaid ? `nums[${i}] equals nums[${i - 1}], and the left twin is in <code>perm</code>, so it is allowed.` : `nums[${i}] equals nums[${i - 1}], but the left twin is already in <code>perm</code> (<code>used[${i - 1}]</code> is ${L('true', 'True')}), so the rule "left twin first" is kept and this choice is allowed.`}</p>`;
           allowSaid = true;
         }
         if (leaf) {
           html += leafShown
             ? `<p><span class="eq">All ${n} places are filled.</span> The next call saves ${fmt(perm)} in <code>res</code> and returns.</p>`
-            : `<p><span class="eq">All ${n} places are filled.</span> The next call sees <code>perm.size() == nums.length</code>, saves a copy of ${fmt(perm)} in <code>res</code> and returns at once. That stopping test is the base case. It must be a copy, because <code>perm</code> keeps changing afterwards.</p>`;
+            : `<p><span class="eq">All ${n} places are filled.</span> The next call sees <code>${L('perm.size() == nums.length', 'len(perm) == len(nums)')}</code>, saves a copy of ${fmt(perm)} in <code>res</code> and returns at once. That stopping test is the base case. It must be a copy, because <code>perm</code> keeps changing afterwards.</p>`;
           leafShown = true;
         }
         r.step({
@@ -187,6 +187,11 @@
     return r.finish();
   }
 
+  const insight = not => `<span class="k">perm full → save a copy, return</span>
+skip position i when used[i]
+skip when nums[i] == nums[i - 1] and ${not}used[i - 1]
+<span class="k">so equal numbers always enter perm left to right</span>`;
+
   AlgoLab.register({
     id: 'permutations-ii',
     category: 'Backtracking',
@@ -195,10 +200,7 @@
     goal: 'List every different ordering of the numbers, when some numbers appear more than once.',
     complexity: 'O(n · n!) time · O(n) extra space',
     idea: 'List all orderings of a list that may hold duplicates, each ordering once. Building all n! orderings and removing repeats afterwards wastes most of the work. Sort the numbers, fill one place at a time by choose, explore, undo, and never choose a number while the equal number on its left is still free.',
-    insight: `<span class="k">perm full → save a copy, return</span>
-skip position i when used[i]
-skip when nums[i] == nums[i - 1] and !used[i - 1]
-<span class="k">so equal numbers always enter perm left to right</span>`,
+    insight: both(insight('!'), insight('not ')),
     code: { lang: 'Java', lines: CODE },
     inputs: [
       { id: 'nums', label: 'nums (up to 3, sorted for you)', type: 'ints', max: 3, min: 1, lo: -9, hi: 9, value: [1, 1, 2] },

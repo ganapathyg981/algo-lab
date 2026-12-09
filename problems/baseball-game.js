@@ -2,7 +2,7 @@
 (function () {
   const { recorder, esc } = AlgoLab;
 
-  function build({ ops }) {
+  function build({ ops }, L) {
     const toks = String(ops).split(',').filter(Boolean);
     if (!toks.length) throw new Error('Enter at least one operation, separated by commas.');
     if (toks.length > 10) throw new Error('Use at most 10 operations.');
@@ -35,7 +35,7 @@
     });
     r.step({
       lines: [1, 2], views: views(null),
-      html: `<p>Reading the picture: the top row is the list of <b>operations</b>, and the pointer <b>op</b> will mark the one being handled. Below is the <b>stack</b> of scores, newest on top. The <code>Deque</code> in the code is the Java class used as that stack: <code>push</code> puts a score on top, <code>pop</code> takes the top one off, <code>peek</code> reads the top without removing it. The chips show the current <b>op</b>, the <b>top of stack</b> and how many <b>scores</b> are on the record.</p>`,
+      html: `<p>Reading the picture: the top row is the list of <b>operations</b>, and the pointer <b>op</b> will mark the one being handled. Below is the <b>stack</b> of scores, newest on top. ${L('The <code>Deque</code> in the code is the Java class used as that stack: <code>push</code> puts a score on top, <code>pop</code> takes the top one off, <code>peek</code> reads the top without removing it.', 'In the code the stack is a plain list: <code>stack.append(x)</code> puts a score on top, <code>stack.pop()</code> takes the top one off, <code>stack[-1]</code> reads the top without removing it.')} The chips show the current <b>op</b>, the <b>top of stack</b> and how many <b>scores</b> are on the record.</p>`,
     });
 
     let saidPlus = false, saidParse = false;
@@ -46,9 +46,9 @@
         stack.push(sum);
         r.step({
           lines: [3, 4, 5, 6, 7, 8], views: views(i, { [n - 2]: 'read', [n - 1]: 'read', [n]: 'cur' }),
-          html: `<p>${b('+')} means: the new score is the sum of the last two scores, ${b(below)} and ${b(top)}.</p><div class="calc">sum = ${top} + ${below < 0 ? `(${below})` : below} = <b>${sum}</b></div>`
+          html: `<p>${b('+')} means: the new score is the sum of the last two scores, ${b(below)} and ${b(top)}.</p><div class="calc">${L('sum', 'new_score')} = ${top} + ${below < 0 ? `(${below})` : below} = <b>${sum}</b></div>`
             + (saidPlus ? `<p>Both stay on the record, and ${b(sum)} is pushed on top.</p>`
-              : `<p>A stack only shows its top. To reach the score under it, the code pops the top (${top}), peeks at the one below (${below}), then pushes ${top} back. Both stay on the record, and ${b(sum)} is pushed on top.</p>`),
+              : `<p>A stack only shows its top. To reach the score under it, the code pops the top (${top}), ${L('peeks at', 'reads')} the one below (${below})${L('', ' with <code>stack[-1]</code>')}, then pushes ${top} back. Both stay on the record, and ${b(sum)} is pushed on top.</p>`),
         });
         saidPlus = true;
       } else if (t === 'D') {
@@ -70,7 +70,7 @@
         r.step({
           lines: [3, 4, 9, 11, 13, 14], views: views(i, { [n]: 'cur' }),
           html: `<p>${b(t)} is not one of <code>+</code>, <code>D</code>, <code>C</code>, so it is a plain score. Push ${b(Number(t))} on top of the stack.</p>`
-            + (saidParse ? '' : `<p>The operations arrive as text, so <code>Integer.parseInt</code> turns the text "${esc(t)}" into the number ${Number(t)}.</p>`),
+            + (saidParse ? '' : `<p>The operations arrive as text, so <code>${L('Integer.parseInt', 'int(op)')}</code> turns the text "${esc(t)}" into the number ${Number(t)}.</p>`),
         });
         saidParse = true;
       }

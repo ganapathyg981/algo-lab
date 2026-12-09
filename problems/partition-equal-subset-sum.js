@@ -1,14 +1,15 @@
 /* Partition Equal Subset Sum: which sums can a subset reach? One boolean per sum, updated right to left. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums }) {
+  function build({ nums }, L) {
     const a = nums.slice(), n = a.length;
     const total = a.reduce((x, y) => x + y, 0);
     const even = total % 2 === 0, target = total / 2;
     const dp = even ? Array(target + 1).fill(false) : [];
     const r = recorder(['Set up', 'Fill the table', 'Answer']);
     const tf = v => (v ? 'T' : 'F');
+    const T = L('true', 'True'), F = L('false', 'False');   /* how the code in use spells the two values */
     const seen = {};
     let created = false, saidConcrete = false, saidSure = false;
 
@@ -28,32 +29,32 @@
     });
     r.step({
       lines: [1], views: views(),
-      html: `<p><b>Reading the picture:</b> the row <code>nums</code> is the list, and the pointer <code>num</code> will mark the number being handled. The row <code>dp</code> appears once the half is known: one cell per sum, holding T (true) or F (false). Pointer <code>s</code> marks the cell being decided and <code>s - num</code> the cell it reads. The chips show <code>total</code> (the sum of all numbers), <code>target</code> (half of it), <code>num</code> and <code>s</code>.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>nums</code> is the list, and the pointer <code>num</code> will mark the number being handled. The row <code>dp</code> appears once the half is known: one cell per sum, holding T (${T}) or F (${F}). Pointer <code>s</code> marks the cell being decided and <code>s - num</code> the cell it reads. The chips show <code>total</code> (the sum of all numbers), <code>target</code> (half of it), <code>num</code> and <code>s</code>.</p>`,
     });
     r.step({
       lines: [2, 3], views: views({ total, hot: ['total'] }),
-      html: `<p>Add up all the numbers. The line <code>for (int x : nums)</code> takes the numbers one at a time.</p><div class="calc">total = ${a.join(' + ')} = <b>${total}</b></div>`,
+      html: `<p>Add up all the numbers. The line <code>${L('for (int x : nums)', 'for x in nums')}</code> takes the numbers one at a time.</p><div class="calc">total = ${a.join(' + ')} = <b>${total}</b></div>`,
     });
 
     if (!even) {
       r.step({
         phase: 2, lines: [4], done: true, views: views({ total, never: true, hot: ['total'] }),
-        answer: { label: 'Can be split equally', text: 'false' },
+        answer: { label: 'Can be split equally', text: F },
         html: `<p><code>total % 2</code> is the remainder after dividing by 2. It is 1 here, so the total is odd.</p><div class="calc">total % 2 = ${total} % 2 = <b>${total % 2}</b>, not 0</div>`
-          + `<p><span class="no">${total} cannot be cut into two equal whole numbers</span>, and sums of whole numbers are whole. This is correct without any table: two equal groups would add up to an even total. Return <code>false</code>.</p>`,
+          + `<p><span class="no">${total} cannot be cut into two equal whole numbers</span>, and sums of whole numbers are whole. This is correct without any table: two equal groups would add up to an even total. Return <code>${F}</code>.</p>`,
       });
       return r.finish();
     }
 
     r.step({
       lines: [4, 5], views: views({ total, target, hot: ['target'] }),
-      html: `<p><code>total % 2</code> is the remainder after dividing by 2. It is 0, so the total is even and can be halved.</p><div class="calc">target = total / 2 = ${total} / 2 = <b>${target}</b></div>`
+      html: `<p><code>total % 2</code> is the remainder after dividing by 2. It is 0, so the total is even and can be halved.${L('', ' In Python <code>//</code> divides and gives a whole number.')}</p><div class="calc">target = total ${L('/', '//')} 2 = ${total} ${L('/', '//')} 2 = <b>${target}</b></div>`
         + `<p>If some of the numbers add up to exactly ${target}, the numbers left over add up to ${total} - ${target} = ${target} as well. A group of numbers picked from the list, each used at most once, is called a <b>subset</b>. So the question is now: does some subset add up to ${target}?</p>`,
     });
     created = true; dp[0] = true;
     r.step({
       lines: [6, 7], views: views({ total, target, marks: { 0: 'cur' } }),
-      html: `<p>Create the table <code>dp</code> with ${target + 1} cells, one for each sum 0 to ${target}. <b><code>dp[s]</code> means: some subset of the numbers handled so far adds up to exactly <code>s</code>.</b> Solving a problem by storing answers to smaller versions of it in a table is called dynamic programming (DP). A new <code>boolean</code> array in Java starts all false (F).</p>`
+      html: `<p>Create the table <code>dp</code> with ${target + 1} cells, one for each sum 0 to ${target}. <b><code>dp[s]</code> means: some subset of the numbers handled so far adds up to exactly <code>s</code>.</b> Solving a problem by storing answers to smaller versions of it in a table is called dynamic programming (DP). ${L('A new <code>boolean</code> array in Java starts all false (F).', '<code>[False] * (target + 1)</code> makes a list in which every cell starts as <code>False</code> (F).')}</p>`
         + `<p>No number is handled yet, but sum 0 is still reachable: pick nothing. A cell we can fill without any calculation is called a <b>base case</b>.</p><div class="calc">dp[0] = <b>T</b>  (base case: the empty subset adds up to 0)</div>`,
     });
 
@@ -63,8 +64,8 @@
       if (num > target) {
         r.step({
           phase: 1, lines: [8, 9], views: views({ total, target, k }),
-          html: `<p><b>Number ${num}.</b> The inner loop would start at <code>s</code> = ${target} and needs <code>s &gt;= num</code>, but ${target} &gt;= ${num} is false. ${num} is larger than the target ${target}, so it cannot be part of a subset that adds up to ${target}. The table does not change.</p>`
-            + `<div class="calc">s &gt;= num ?  ${target} &gt;= ${num} is <span class="no">false</span>, loop skipped</div>`,
+          html: `<p><b>Number ${num}.</b> ${L(`The inner loop would start at <code>s</code> = ${target} and needs <code>s &gt;= num</code>, but ${target} &gt;= ${num} is false.`, `The inner loop would count <code>s</code> down from ${target} to <code>num</code> = ${num}, but ${target} is already below ${num}, so <code>range(target, num - 1, -1)</code> has no values.`)} ${num} is larger than the target ${target}, so it cannot be part of a subset that adds up to ${target}. The table does not change.</p>`
+            + `<div class="calc">${L(`s &gt;= num ?  ${target} &gt;= ${num} is <span class="no">false</span>`, `range(${target}, ${num - 1}, -1) is <span class="no">empty</span>`)}, loop skipped</div>`,
         });
         continue;
       }
@@ -78,7 +79,7 @@
           head = `<p><b>Number ${num}.</b> For every sum <code>s</code> from ${target} down to ${num}, ask: can ${num} complete a subset that adds up to <code>s</code>? Sums below ${num} are skipped because ${num} does not fit in them.</p>`;
           if (!saidDown) {
             saidDown = true;
-            head += `<p>Why does <code>s</code> go downward? The cell read, <code>dp[s - num]</code>, lies to the left of <code>s</code>. Going right to left, that cell has not been touched in this pass yet, so it still describes subsets <b>without</b> ${num}. That is what keeps each number used at most once.</p>`;
+            head += `<p>${L('', `<code>range(target, num - 1, -1)</code> counts down one at a time, from ${target} to ${num}. `)}Why does <code>s</code> go downward? The cell read, <code>dp[s - num]</code>, lies to the left of <code>s</code>. Going right to left, that cell has not been touched in this pass yet, so it still describes subsets <b>without</b> ${num}. That is what keeps each number used at most once.</p>`;
           }
         }
         const rule = saidRule ? '' : `<p>The rule (called a <b>recurrence</b>, because it fills a cell from cells filled earlier): a subset adding up to <code>s</code> either leaves ${num} out, and then <code>dp[s]</code> was already T, or it uses ${num}, and then the rest of it adds up to <code>s - ${num}</code>, which must be reachable without ${num}.</p>`;
@@ -110,7 +111,7 @@
         const hitTarget = changed && s === target;
         if (hitTarget && !saidSure && k < n - 1) {
           saidSure = true;
-          html += `<p><code>dp[${target}]</code> is now T, and a T never goes back to F, so the answer is already sure to be <code>true</code>. This simple version still handles the remaining numbers. Nothing they do can change the answer.</p>`;
+          html += `<p><code>dp[${target}]</code> is now T, and a T never goes back to F, so the answer is already sure to be <code>${T}</code>. This simple version still handles the remaining numbers. Nothing they do can change the answer.</p>`;
         }
         seen[kind] = (seen[kind] || 0) + 1;
         const routine = !(seen[kind] <= 2 || first || s === firstChange || hitTarget);
@@ -125,17 +126,23 @@
     r.step({
       phase: 2, lines: [13], done: true,
       views: views({ total, target, marks: { [target]: ok ? 'match' : 'bad' } }),
-      answer: { label: 'Can be split equally', text: String(ok) },
+      answer: { label: 'Can be split equally', text: ok ? T : F },
       html: ok
-        ? `<p>All numbers are handled. <span class="eq">dp[${target}] is T</span>: some subset adds up to ${target}, and the numbers left over add up to ${total} - ${target} = ${target} too. Return <code>true</code>.</p>`
+        ? `<p>All numbers are handled. <span class="eq">dp[${target}] is T</span>: some subset adds up to ${target}, and the numbers left over add up to ${total} - ${target} = ${target} too. Return <code>${T}</code>.</p>`
           + `<div class="calc">return dp[target] = dp[${target}] = <b>T</b></div>`
           + `<p>This is correct because every T in the table was built by adding one number, used once, to a sum that was already reachable.</p>`
-        : `<p>All numbers are handled. <span class="no">dp[${target}] is still F</span>: no subset adds up to ${target}, so the list cannot be split into two groups of ${target}. Return <code>false</code>.</p>`
+        : `<p>All numbers are handled. <span class="no">dp[${target}] is still F</span>: no subset adds up to ${target}, so the list cannot be split into two groups of ${target}. Return <code>${F}</code>.</p>`
           + `<div class="calc">return dp[target] = dp[${target}] = <b>F</b></div>`
           + `<p>This is correct because the table turned T for every sum that some subset can reach, and ${target} is not one of them.</p>`,
     });
     return r.finish();
   }
+
+  const insight = (base, rule) => `<span class="k">dp[s] = some subset of the numbers handled so far adds up to exactly s</span>
+${base}                       <span class="k">base case: pick nothing</span>
+for each num, s from target DOWN to num:
+    ${rule}
+<span class="k">downward: dp[s - num] is still "without num", so num is used once</span>`;
 
   AlgoLab.register({
     id: 'partition-equal-subset-sum',
@@ -145,11 +152,7 @@
     goal: 'Decide whether a list of numbers can be split into two groups with the same sum.',
     complexity: 'O(n × target) time · O(target) space',
     idea: 'Split a list into two groups with equal sums. Two equal groups each hold half the total, so the real question is whether some of the numbers add up to exactly half. Trying every way to pick numbers doubles the work with each number. Instead keep one true/false cell per sum and let each number, one at a time, extend the sums that are already reachable.',
-    insight: `<span class="k">dp[s] = some subset of the numbers handled so far adds up to exactly s</span>
-dp[0] = true                        <span class="k">base case: pick nothing</span>
-for each num, s from target DOWN to num:
-    if dp[s - num] then dp[s] = true
-<span class="k">downward: dp[s - num] is still "without num", so num is used once</span>`,
+    insight: both(insight('dp[0] = true ', 'if dp[s - num] then dp[s] = true'), insight('dp[0] = True ', 'if dp[s - num]: dp[s] = True')),
     code: {
       lang: 'Java',
       lines: [

@@ -1,6 +1,6 @@
 /* k-th happy string: build strings over a, b, c in dictionary order, never repeating the previous letter, and count them. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const CODE = [
     'static int count = 0;',
@@ -33,7 +33,8 @@
   const q = t => `"${t}"`;
   const nth = x => x + (x % 10 === 1 && x !== 11 ? 'st' : x % 10 === 2 && x !== 12 ? 'nd' : x % 10 === 3 && x !== 13 ? 'rd' : 'th');
 
-  function build({ n, k }) {
+  function build({ n, k }, pick) {
+    const T = pick('true', 'True'), F = pick('false', 'False'), fn = pick('method', 'function');
     if (n < 1 || n > 3) throw new Error('n must be between 1 and 3, so the tree fits on the page.');
     if (k < 1 || k > 15) throw new Error('k must be between 1 and 15.');
     const r = recorder(['Backtrack']);
@@ -66,7 +67,7 @@
       return [
         { type: 'tree', wide: true, label: 'decision tree: each node is one letter added to cur; under a full string is its number in the list', root: 0, nodes, marks, notes, edgeMarks },
         { type: 'array', label: 'the letters to choose from', items: ABC, marks: ci != null && tone ? { [ci]: tone } : {}, pointers: { ch: ci }, showIndex: false },
-        { type: 'array', label: `cur (the string being built, needs ${n} letter${n > 1 ? 's' : ''})`, items: cur, marks: curMarks, showIndex: false, emptyText: '""  (empty)' },
+        { type: 'array', label: pick(`cur (the string being built, needs ${n} letter${n > 1 ? 's' : ''})`, `cur (the list of letters chosen so far, needs ${n} letter${n > 1 ? 's' : ''})`), items: cur, marks: curMarks, showIndex: false, emptyText: pick('""  (empty)', '[]  (empty)') },
         { type: 'vars', items: { n, k, count, ans: q(ansText) }, hot: hot || [] },
       ];
     };
@@ -80,7 +81,7 @@
     });
     r.step({
       lines: setup, views: views(null, null), answer: ans(),
-      html: `<p><b>Reading the picture:</b> the <b>decision tree</b> grows as the code runs. The dot is the empty string, and every other node is one letter added. A path from the dot down to a node spells a string. The row <b>a b c</b> shows the letters, where the pointer <code>ch</code> marks the one the loop is trying. <b>cur</b> is the string being built (a <code>StringBuilder</code>, Java's editable string). The chips show <code>n</code>, <code>k</code>, <code>count</code>, how many full happy strings have been seen, and <code>ans</code>.</p>`,
+      html: `<p><b>Reading the picture:</b> the <b>decision tree</b> grows as the code runs. The dot is the empty string, and every other node is one letter added. A path from the dot down to a node spells a string. The row <b>a b c</b> shows the letters, where the pointer <code>ch</code> marks the one the loop is trying. <b>cur</b> is the string being built ${pick('(a <code>StringBuilder</code>, Java\'s editable string)', '(a <code>list</code> of letters, because a Python string cannot be changed; the letters are joined into a string at the end)')}. The chips show <code>n</code>, <code>k</code>, <code>count</code>, how many full happy strings have been seen, and <code>ans</code>.</p>`,
     });
 
     const seen = {};
@@ -96,7 +97,7 @@
           state[id] = 'match'; ansText = word;
           r.step({
             lines: [L('cur.length() == n'), L('count++'), L('count == k) ans'), L('return count == k')], views: views(null, null, ['count', 'ans']), answer: ans(),
-            html: `<p>cur = ${q(word)} has ${n} letter${n > 1 ? 's' : ''}: a full happy string${firstLeaf ? '. This stopping point of a recursion is called a <b>base case</b>' : ''}.</p><div class="calc">count = ${count - 1} + 1 = <b>${count}</b> <span class="eq">= k</span></div><p><span class="eq">This is the ${nth(k)} happy string.</span> Store it in <code>ans</code> and return <code>true</code>, the signal that the search is over.</p>`,
+            html: `<p>cur = ${q(word)} has ${n} letter${n > 1 ? 's' : ''}: a full happy string${firstLeaf ? '. This stopping point of a recursion is called a <b>base case</b>' : ''}.</p><div class="calc">count = ${count - 1} + 1 = <b>${count}</b> <span class="eq">= k</span></div><p><span class="eq">This is the ${nth(k)} happy string.</span> Store it in <code>ans</code> and return <code>${T}</code>, the signal that the search is over.</p>`,
           });
           firstLeaf = false;
           return true;
@@ -107,8 +108,8 @@
           routine, recap: `${q(word)} counted as number ${count}`,
           lines: [L('cur.length() == n'), L('count++'), L('count == k) ans'), L('return count == k')], views: views(null, null, ['count']), answer: ans(),
           html: firstLeaf
-            ? `<p>cur = ${q(word)} has ${n} letter${n > 1 ? 's' : ''}, so it is a full happy string. This stopping point of a recursion is called a <b>base case</b>. Count it.</p><div class="calc">count = ${count - 1} + 1 = <b>${count}</b>, k = ${k}</div><p>${count} is not ${k} yet, so this is not the one. Return <code>false</code>, which tells the caller to keep searching. The small <b>#${count}</b> under the node is this string's number in the list.</p>`
-            : `<p>cur = ${q(word)} is a full happy string, number <b>${count}</b>.</p><div class="calc">count = ${count - 1} + 1 = <b>${count}</b>, k = ${k}</div><p>Not the ${nth(k)} yet: return <code>false</code> and keep searching.</p>`,
+            ? `<p>cur = ${q(word)} has ${n} letter${n > 1 ? 's' : ''}, so it is a full happy string. This stopping point of a recursion is called a <b>base case</b>. Count it.</p><div class="calc">count = ${count - 1} + 1 = <b>${count}</b>, k = ${k}</div><p>${count} is not ${k} yet, so this is not the one. Return <code>${F}</code>, which tells the caller to keep searching. The small <b>#${count}</b> under the node is this string's number in the list.</p>`
+            : `<p>cur = ${q(word)} is a full happy string, number <b>${count}</b>.</p><div class="calc">count = ${count - 1} + 1 = <b>${count}</b>, k = ${k}</div><p>Not the ${nth(k)} yet: return <code>${F}</code> and keep searching.</p>`,
         });
         firstLeaf = false;
         return false;
@@ -121,7 +122,7 @@
             routine, recap: `${ch} would repeat the last letter of ${before}: skipped`,
             lines: [L('for (char ch'), L('int len'), L('cur.charAt(len - 1) == ch'), L('same as last letter')], views: views(ci, 'bad', [], 'read'), answer: ans(),
             html: firstReject
-              ? `<p>With cur = ${before}, try <b>${ch}</b>. <code>cur.charAt(len - 1)</code> reads the last letter of cur, and it is also ${ch}.</p><div class="calc"><span class="no">last letter ${ch} == ${ch}</span> → "${cur.join('')}${ch}" would have two ${ch}'s in a row</div><p><span class="no">Rejected.</span> <code>continue</code> jumps to the next letter, and no string starting with "${cur.join('')}${ch}" is ever built.</p>`
+              ? `<p>With cur = ${before}, try <b>${ch}</b>. <code>${pick('cur.charAt(len - 1)', 'cur[length - 1]')}</code> reads the last letter of cur, and it is also ${ch}.</p><div class="calc"><span class="no">last letter ${ch} == ${ch}</span> → "${cur.join('')}${ch}" would have two ${ch}'s in a row</div><p><span class="no">Rejected.</span> <code>continue</code> jumps to the next letter, and no string starting with "${cur.join('')}${ch}" is ever built.</p>`
               : `<p>With cur = ${before}, try <b>${ch}</b>. <span class="no">Rejected:</span> the last letter of cur is also ${ch}, and a happy string never repeats a letter side by side.${ci === 2 ? ' c was the last letter to try here.' : ''}</p>`,
           });
           firstReject = false;
@@ -132,7 +133,7 @@
         const routine = rep('choose', 4) && len > 0;
         let extra = '';
         if (firstChoose) {
-          extra = `<p><code>dfs(cur, n, k)</code>: the method calls itself to pick the next letter. That is recursion: a method calling itself, and when the inner call finishes, the code comes back to this exact line and carries on. The call answers <code>true</code> if the ${nth(k)} string was found below it.</p>`;
+          extra = `<p><code>${pick('dfs(cur, n, k)', 'dfs(cur)')}</code>: the ${fn} calls itself to pick the next letter. That is recursion: a ${fn} calling itself, and when the inner call finishes, the code comes back to this exact line and carries on. The call answers <code>${T}</code> if the ${nth(k)} string was found below it.</p>`;
         }
         r.step({
           routine, recap: `chose ${ch}: cur = ${q(cur.join(''))}`,
@@ -154,8 +155,8 @@
           routine: routineU, recap: `removed ${ch}, cur back to ${q(cur.join(''))}`,
           lines: [L('// found: stop'), L('// undo')], views: views(ci, null, []), answer: ans(),
           html: firstUndo
-            ? `<p>The inner call returned <code>false</code>: ${len + 1 === n ? `${full} was not the ${nth(k)} string` : `the ${nth(k)} string does not start with ${full}`}. The code is back in the call where cur was ${q(cur.join(''))}.</p><p><b>Undo.</b> <code>cur.deleteCharAt(len)</code> removes the letter at position ${len}, the ${ch} just added, so cur is ${q(cur.join(''))} again, exactly as it was before the choice. cur is one shared string, so without this line the ${ch} would wrongly stay in everything tried next. Grey nodes are finished.</p>`
-            : `<p>${len + 1 === n ? `${full} was not the ${nth(k)} string.` : `Every happy string starting with ${full} has been counted (${count} so far), and none was the ${nth(k)}.`} <b>Undo</b>: remove ${ch}, cur is back to ${q(cur.join(''))}. ${ci < 2 ? `The loop moves on to <b>${ABC[ci + 1]}</b>.` : 'c was the last letter to try here, so this call returns false too.'}</p>`,
+            ? `<p>The inner call returned <code>${F}</code>: ${len + 1 === n ? `${full} was not the ${nth(k)} string` : `the ${nth(k)} string does not start with ${full}`}. The code is back in the call where cur was ${q(cur.join(''))}.</p><p><b>Undo.</b> ${pick(`<code>cur.deleteCharAt(len)</code> removes the letter at position ${len}, the ${ch} just added,`, `<code>cur.pop()</code> removes the last letter of the list, the ${ch} just added,`)} so cur is ${q(cur.join(''))} again, exactly as it was before the choice. cur is one shared ${pick('string', 'list')}, so without this line the ${ch} would wrongly stay in everything tried next. Grey nodes are finished.</p>`
+            : `<p>${len + 1 === n ? `${full} was not the ${nth(k)} string.` : `Every happy string starting with ${full} has been counted (${count} so far), and none was the ${nth(k)}.`} <b>Undo</b>: remove ${ch}, cur is back to ${q(cur.join(''))}. ${ci < 2 ? `The loop moves on to <b>${ABC[ci + 1]}</b>.` : 'c was the last letter to try here, so this call returns ' + F + ' too.'}</p>`,
         });
         firstUndo = false;
       }
@@ -167,14 +168,14 @@
       r.step({
         lines: [L('// found: stop'), L('return ans')], views: views(null, null, ['ans']), done: true,
         answer: { label: `Happy string number ${k}`, text: q(ansText) },
-        html: `<p>The <code>true</code> travels back up: every call that was waiting sees it and returns <code>true</code> at once, so no more letters are tried${count < total ? ` and the remaining ${total - count} happy string${total - count > 1 ? 's are' : ' is'} never built` : ''}.</p><p><span class="eq">The ${nth(k)} happy string of length ${n} is ${q(ansText)}.</span> It is correct because trying a before b before c at every position produces the strings in dictionary order, and exactly ${k - 1} happy string${k - 1 === 1 ? ' was' : 's were'} counted before it.</p>`,
+        html: `<p>The <code>${T}</code> travels back up: every call that was waiting sees it and returns <code>${T}</code> at once, so no more letters are tried${count < total ? ` and the remaining ${total - count} happy string${total - count > 1 ? 's are' : ' is'} never built` : ''}.</p><p><span class="eq">The ${nth(k)} happy string of length ${n} is ${q(ansText)}.</span> It is correct because trying a before b before c at every position produces the strings in dictionary order, and exactly ${k - 1} happy string${k - 1 === 1 ? ' was' : 's were'} counted before it.</p>`,
       });
     } else {
       stack.length = 0; state[0] = 'done';
       r.step({
         lines: [L('return false'), L('return ans')], views: views(null, null, ['count', 'ans']), done: true,
         answer: { label: `Happy string number ${k}`, text: '"" (there is none)' },
-        html: `<p>The first loop has finished and every call returned <code>false</code>: the whole tree has been built.</p><p><span class="no">Only ${count} happy strings of length ${n} exist, fewer than k = ${k}.</span> <code>ans</code> was never set, so the method returns the empty string. That is certain because every happy string was counted once: 3 choices for the first letter, then 2 for each later one, which is ${n > 1 ? `3${' × 2'.repeat(n - 1)} = ` : ''}${total}.</p>`,
+        html: `<p>The first loop has finished and every call returned <code>${F}</code>: the whole tree has been built.</p><p><span class="no">Only ${count} happy strings of length ${n} exist, fewer than k = ${k}.</span> <code>ans</code> was never set, so the ${fn} returns the empty string. That is certain because every happy string was counted once: 3 choices for the first letter, then 2 for each later one, which is ${n > 1 ? `3${' × 2'.repeat(n - 1)} = ` : ''}${total}.</p>`,
       });
     }
     return r.finish();
@@ -188,10 +189,13 @@
     goal: 'Find the k-th string, in dictionary order, among the strings of a, b, c of length n that never repeat a letter side by side.',
     complexity: 'O(k · n) time, at most O(3 · 2ⁿ⁻¹) · O(n) space',
     idea: 'A happy string uses only a, b, c and has no two equal neighbours. Return the k-th one of length n in dictionary order, or "" if there are fewer than k. Generating all 3ⁿ strings and filtering is wasteful. Backtracking that always tries a, then b, then c, and skips a letter equal to the previous one, produces exactly the happy strings, already sorted, so count them and stop at the k-th.',
-    insight: `try 'a', 'b', 'c' in that order   <span class="k">→ strings come out in dictionary order</span>
+    insight: both(`try 'a', 'b', 'c' in that order   <span class="k">→ strings come out in dictionary order</span>
 ch == last letter of cur         <span class="k">→ skip</span>
 cur.length() == n                <span class="k">→ count++; if count == k, this is the answer</span>
-<span class="k">return true stops every waiting call at once</span>`,
+<span class="k">return true stops every waiting call at once</span>`, `try "a", "b", "c" in that order   <span class="k">→ strings come out in dictionary order</span>
+ch == last letter of cur         <span class="k">→ skip</span>
+len(cur) == n                    <span class="k">→ count += 1; if count == k, this is the answer</span>
+<span class="k">return True stops every waiting call at once</span>`),
     code: { lang: 'Java', lines: CODE },
     inputs: [
       { id: 'n', label: 'n, the length (1 to 3)', type: 'int', lo: 1, hi: 3, value: 3 },

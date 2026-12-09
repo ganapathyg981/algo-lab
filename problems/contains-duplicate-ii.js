@@ -2,7 +2,8 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ nums, k }) {
+  function build({ nums, k }, L) {
+    const T = L('true', 'True'), F = L('false', 'False');
     const a = nums.slice(), n = a.length;
     const r = recorder(['Slide the window']);
     let left = 0;
@@ -53,8 +54,8 @@
         found = [j, right];
         r.step({
           lines: [9], views: views(right, { added: true, marks: { [j]: 'match', [right]: 'match' }, setMarks: { [inSet.indexOf(v)]: 'match' } }),
-          done: true, answer: { label: 'Nearby duplicate', text: `true (indices ${j} and ${right})` },
-          html: `<p><code>nums[${right}] = ${v}</code>, and the set already holds <b>${v}</b>. <span class="eq">Found a nearby duplicate.</span> Return <code>true</code>.</p><div class="calc">${right} - ${j} = <b>${right - j}</b> ≤ k = ${k}</div><p>This is correct because the set only ever holds numbers from the last ${k} position${k === 1 ? '' : 's'}, so the earlier ${v}, at index ${j}, must be that close.</p>`,
+          done: true, answer: { label: 'Nearby duplicate', text: `${T} (indices ${j} and ${right})` },
+          html: `<p><code>nums[${right}] = ${v}</code>, and the set already holds <b>${v}</b>. <span class="eq">Found a nearby duplicate.</span> Return <code>${T}</code>.</p><div class="calc">${right} - ${j} = <b>${right - j}</b> ≤ k = ${k}</div><p>This is correct because the set only ever holds numbers from the last ${k} position${k === 1 ? '' : 's'}, so the earlier ${v}, at index ${j}, must be that close.</p>`,
         });
         break;
       }
@@ -69,10 +70,10 @@
 
     if (!found) {
       r.step({
-        lines: [12], views: views(null, { final: true }), done: true, answer: { label: 'Nearby duplicate', text: 'false' },
+        lines: [12], views: views(null, { final: true }), done: true, answer: { label: 'Nearby duplicate', text: F },
         html: k === 0
-          ? `<p><span class="no">No nearby duplicate.</span> With k = 0 two equal numbers would have to sit at the same position, which is impossible. That is why the set was emptied before every check and nothing ever matched. The answer is <code>false</code>.</p>`
-          : `<p><span class="no">No nearby duplicate.</span> Every number was checked against the up to ${k} number${k === 1 ? '' : 's'} just before it, and none matched. Any equal numbers in the list are more than ${k} apart, so the answer is <code>false</code>.</p>`,
+          ? `<p><span class="no">No nearby duplicate.</span> With k = 0 two equal numbers would have to sit at the same position, which is impossible. That is why the set was emptied before every check and nothing ever matched. The answer is <code>${F}</code>.</p>`
+          : `<p><span class="no">No nearby duplicate.</span> Every number was checked against the up to ${k} number${k === 1 ? '' : 's'} just before it, and none matched. Any equal numbers in the list are more than ${k} apart, so the answer is <code>${F}</code>.</p>`,
       });
     }
     return r.finish();

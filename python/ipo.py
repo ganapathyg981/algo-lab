@@ -9,7 +9,7 @@ def find_maximized_capital(k: int, w: int, profits: list[int], capital: list[int
     ready = []  #@7,8
     for i in range(len(profits)):  #@9
         heapq.heappush(locked, (capital[i], profits[i]))  #@10
-    for _ in range(k):  #@11
+    for round_no in range(k):  #@11
         while locked and locked[0][0] <= w:  #@12
             heapq.heappush(ready, -heapq.heappop(locked)[1])  #@13
         if not ready:  #@14

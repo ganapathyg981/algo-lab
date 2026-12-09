@@ -7,7 +7,7 @@
   const sumOf = n => WORTH.filter((w, c) => bits(n)[c] === '1').join(' + ') || '0';
   const BLANK = Array(W).fill('');
 
-  function build({ nums }) {
+  function build({ nums }, L) {
     const seen = new Map();
     nums.forEach(v => seen.set(v, (seen.get(v) || 0) + 1));
     const singles = [...seen].filter(([, c]) => c === 1), others = [...seen].filter(([, c]) => c !== 1);
@@ -52,7 +52,7 @@
       xor = xor ^ x;
       let html;
       if (k === 0) {
-        html = `<p><code>for (int x : nums)</code> hands us the numbers one at a time; first x = ${x}. The operator <code>^</code> (XOR, "exclusive or") works on each column by itself: the result bit is 1 when the two bits <b>differ</b> and 0 when they are the <b>same</b>.</p>`
+        html = `<p><code>${L('for (int x : nums)', 'for x in nums')}</code> hands us the numbers one at a time; first x = ${x}. The operator <code>^</code> (XOR, "exclusive or") works on each column by itself: the result bit is 1 when the two bits <b>differ</b> and 0 when they are the <b>same</b>.</p>`
           + `<div class="calc">0 ^ 0 = 0&nbsp;&nbsp;&nbsp;0 ^ 1 = 1&nbsp;&nbsp;&nbsp;1 ^ 0 = 1&nbsp;&nbsp;&nbsp;1 ^ 1 = 0</div>`
           + `<div class="calc">xor = ${bs(before)} ^ ${bs(x)} = <b>${bs(xor)}</b> (${xor})</div>`
           + `<p><code>xor</code> was all zeros, so the result is a copy of ${x}: any number ^ 0 is itself.</p>`;

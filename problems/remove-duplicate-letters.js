@@ -1,9 +1,10 @@
 /* Remove Duplicate Letters: a monotonic stack of letters, a table of each letter's last index, and an "in stack" flag.
    A bigger letter on top is popped only if it appears again later. */
 (function () {
-  const { recorder, esc } = AlgoLab;
+  const { recorder, esc, both } = AlgoLab;
 
-  function build({ s }) {
+  function build({ s }, L) {
+    const IS = L('inStack', 'in_stack');
     const a = [...s];
     a.forEach((c, p) => { if (!/[a-z]/.test(c)) throw new Error(`Use lowercase letters a to z only. Character ${p + 1} is "${c}".`); });
     const n = a.length;
@@ -39,8 +40,8 @@
     });
     r.step({
       lines: [2, 6, 7], views: views(null),
-      html: `<p><b>Reading the picture:</b> the row <code>s</code> is the string, with positions (indices) from 0; the pointer <code>i</code> marks the letter being read, called <code>ch</code> in the code. The table holds two facts per letter: <code>last</code>, the last index where it appears, and <code>inStack</code>, whether it is already in the answer. The row below is a <b>stack</b>: a pile where letters are added and removed only at one end, the top. It is drawn lying down so it reads as the answer so far; its right end is the top.</p>`
-        + `<p>In the code both tables are arrays with 26 slots, one per letter. <code>ch - 'a'</code> turns a letter into its slot number: a is 0, b is 1, up to z = 25. The picture shows only the letters that occur.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>s</code> is the string, with positions (indices) from 0; the pointer <code>i</code> marks the letter being read, called <code>ch</code> in the code. The table holds two facts per letter: <code>last</code>, the last index where it appears, and <code>${IS}</code>, whether it is already in the answer. The row below is a <b>stack</b>: a pile where letters are added and removed only at one end, the top. It is drawn lying down so it reads as the answer so far; its right end is the top.</p>`
+        + `<p>${L(`In the code both tables are arrays with 26 slots, one per letter. <code>ch - 'a'</code> turns a letter into its slot number: a is 0, b is 1, up to z = 25.`, `In the code both tables are lists with 26 slots, one per letter. <code>ord(ch) - ord("a")</code> turns a letter into its slot number: <code>ord</code> gives a letter's character code, so a is 0, b is 1, up to z = 25. The stack is a plain list too; its last item is the top.`)} The picture shows only the letters that occur.</p>`,
     });
 
     /* ---- phase 0: last index of every letter ---- */
@@ -69,7 +70,7 @@
         gone[i] = 'dim'; skips++;
         r.step({
           phase: 1, lines: [8, 9, 10], views: views(i, { s: { [i]: 'cur' }, cols: { [c]: 'read' }, hot: ['i', 'ch'] }),
-          html: `<p>Read <b>${c}</b> at index ${i}. <code>inStack[${c}]</code> is yes: ${c} is already in the answer.</p>`
+          html: `<p>Read <b>${c}</b> at index ${i}. <code>${IS}[${c}]</code> is yes: ${c} is already in the answer.</p>`
             + `<p><span class="rd">Skip this copy.</span> ${skips === 1 ? `Each letter may appear only once, and the ${c} already placed stands further left, where it was put in the best spot found so far. <code>continue</code> jumps straight to the next letter of the loop.` : `The ${c} already on the stack stays where it is.`}</p>`,
         });
         continue;
@@ -86,7 +87,7 @@
           html: `<p>${fresh ? `Read <b>${c}</b> at index ${i}. It is not in the stack yet. ` : ''}The top is <b>${top}</b>, which comes after ${c} in the alphabet, and ${top} appears again later (amber, index ${last[top]}).</p>`
             + `<div class="calc">top &gt; ch → ${top} &gt; ${c} → <b>yes</b>     last[${top}] &gt; i → ${last[top]} &gt; ${i} → <b>yes</b></div>`
             + `<p><span class="no">Pop ${top}.</span> ${pops === 1
-              ? `Putting ${c} in ${top}'s place makes the answer start with a smaller letter, and ${top} is not lost: its later copy can still be added behind. <code>deleteCharAt</code> removes the stack's last letter, and <code>inStack[${top}]</code> goes back to no so that the later copy will be accepted.`
+              ? `Putting ${c} in ${top}'s place makes the answer start with a smaller letter, and ${top} is not lost: its later copy can still be added behind. ${L('<code>deleteCharAt</code>', '<code>stack.pop()</code>')} removes the stack's last letter, and <code>${IS}[${top}]</code> goes back to no so that the later copy will be accepted.`
               : `${c} moves one place forward, and ${top} can be picked up again at index ${last[top]}.`}</p>`,
         });
         fresh = false;
@@ -107,18 +108,23 @@
       r.step({
         phase: 1, lines: fresh ? [8, 9, 10, 11, 12, 13, 17, 18] : [11, 12, 13, 17, 18],
         views: views(i, { s: { [i]: 'cur' }, stack: { [stack.length - 1]: 'cur' }, cols: { [c]: 'cur' }, hot: ['i', 'ch'] }),
-        html: `<p>${fresh ? `Read <b>${c}</b> at index ${i}. It is not in the stack yet. ` : `Still on <b>${c}</b> (index ${i}). `}${why} ${pushes === 1 ? `<code>append</code> puts ${c} on top of the stack, and <code>inStack[${c}]</code> becomes yes.` : `Push ${c} and mark it as in the stack.`}</p>`,
+        html: `<p>${fresh ? `Read <b>${c}</b> at index ${i}. It is not in the stack yet. ` : `Still on <b>${c}</b> (index ${i}). `}${why} ${pushes === 1 ? `<code>append</code> puts ${c} on top of the stack, and <code>${IS}[${c}]</code> becomes yes.` : `Push ${c} and mark it as in the stack.`}</p>`,
       });
     }
 
     const res = stack.map(p => a[p]).join('');
     r.step({
       phase: 1, lines: [20], views: views(null, { final: true }), done: true, answer: { label: 'Smallest result', text: res },
-      html: `<p>Every letter is read. <span class="eq">The stack, read left to right, is the answer: ${res}.</span> ${keys.length === 1 ? 'The one letter there is' : `Each of the ${keys.length} different letters`} appears once, in an order that exists inside ${esc(s)}.</p>`
+      html: `<p>Every letter is read. <span class="eq">The stack, read left to right, is the answer: ${res}.</span> ${L('', '<code>"".join(stack)</code> glues its letters into one string. ')}${keys.length === 1 ? 'The one letter there is' : `Each of the ${keys.length} different letters`} appears once, in an order that exists inside ${esc(s)}.</p>`
         + `<p><b>Why the greedy choice is safe:</b> dictionary order is decided by the first position that differs, so a smaller letter further left always wins. Popping a bigger letter is done only when another copy of it still lies ahead, so nothing is ever lost by it; and a letter with no copy ahead is never popped, because the answer must contain it.</p>`,
     });
     return r.finish();
   }
+
+  const insight = flag => `<span class="k">for each letter ch not already in the stack:</span>
+top &gt; ch and last[top] &gt; i  <span class="k">→ pop top (it comes back later)</span>
+top &lt; ch or  last[top] &lt; i  <span class="k">→ stop</span>
+push ch                       <span class="k">→ ${flag}</span>`;
 
   AlgoLab.register({
     id: 'remove-duplicate-letters',
@@ -128,10 +134,7 @@
     goal: 'Keep one copy of every letter, in order, so that the result comes first in the dictionary.',
     complexity: 'O(n) time · O(1) space',
     idea: 'Delete duplicate letters so each appears once and the result is the smallest in dictionary order. Trying every choice of copies is exponential. Keep the answer on a stack: when a smaller letter arrives, pop the bigger letters on top of it, as long as each of them occurs again later (known from a table of last positions). A flag per letter says whether it is already on the stack.',
-    insight: `<span class="k">for each letter ch not already in the stack:</span>
-top &gt; ch and last[top] &gt; i  <span class="k">→ pop top (it comes back later)</span>
-top &lt; ch or  last[top] &lt; i  <span class="k">→ stop</span>
-push ch                       <span class="k">→ inStack[ch] = true</span>`,
+    insight: both(insight('inStack[ch] = true'), insight('in_stack[ch] = True')),
     code: {
       lang: 'Java',
       lines: [

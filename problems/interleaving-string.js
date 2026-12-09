@@ -1,9 +1,9 @@
 /* Interleaving String. A true/false table: rows = letters of s1 used, columns = letters of s2 used. */
 (function () {
-  const { recorder, esc, quote: q } = AlgoLab;
+  const { recorder, both, esc, quote: q } = AlgoLab;
   const sub = k => String(k).replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[d]);
 
-  function build({ s1, s2, s3 }) {
+  function build({ s1, s2, s3 }, L) {
     const m = s1.length, n = s2.length;
     const r = recorder(['Set up', 'Fill the table']);
     const pre = x => (x ? `"${esc(x)}"` : 'the empty string ∅');
@@ -30,14 +30,14 @@
     });
     r.step({
       phase: 0, lines: [2, 3], views: views(null, null),
-      html: `<p><b>Reading the picture:</b> the table has one row per letter of s1 and one column per letter of s2, plus a row and a column marked ∅ for "no letters used yet" (the empty string). A starting piece of a string is called a <b>prefix</b>. Cell <code>dp[i][j]</code> will be T (true) if the first <code>i</code> letters of s1 and the first <code>j</code> letters of s2 can be interleaved into the first <code>i + j</code> letters of s3, and F (false) if not. The row under the table is s3, with a band over the part being built and the letter being placed marked. The chips show <code>i</code>, <code>j</code> and the letters being compared.</p>`,
+      html: `<p><b>Reading the picture:</b> the table has one row per letter of s1 and one column per letter of s2, plus a row and a column marked ∅ for "no letters used yet" (the empty string). A starting piece of a string is called a <b>prefix</b>. Cell <code>dp[i][j]</code> will be T (${L('true', '<code>True</code>')}) if the first <code>i</code> letters of s1 and the first <code>j</code> letters of s2 can be interleaved into the first <code>i + j</code> letters of s3, and F (${L('false', '<code>False</code>')}) if not. The row under the table is s3, with a band over the part being built and the letter being placed marked. The chips show <code>i</code>, <code>j</code> and the letters being compared.</p>`,
     });
 
     if (m + n !== s3.length) {
       r.step({
-        phase: 0, lines: [3], done: true, answer: { label: 'Interleaving', text: 'false' }, views: views(null, null),
-        html: `<p><span class="no">The lengths do not add up.</span> An interleaving uses every letter of both strings exactly once, so s3 would need ${m} + ${n} = ${m + n} letters, but it has ${s3.length}. The answer is <b>false</b>, and it is correct without filling any cell because no shuffle can add or lose letters.</p>
-               <div class="calc">${m} + ${n} = ${m + n} ≠ ${s3.length} → return false</div>`,
+        phase: 0, lines: [3], done: true, answer: { label: 'Interleaving', text: L('false', 'False') }, views: views(null, null),
+        html: `<p><span class="no">The lengths do not add up.</span> An interleaving uses every letter of both strings exactly once, so s3 would need ${m} + ${n} = ${m + n} letters, but it has ${s3.length}. The answer is <b>${L('false', 'False')}</b>, and it is correct without filling any cell because no shuffle can add or lose letters.</p>
+               <div class="calc">${m} + ${n} = ${m + n} ≠ ${s3.length} → return ${L('false', 'False')}</div>`,
       });
       return r.finish();
     }
@@ -45,7 +45,7 @@
     dp[0][0] = true;
     r.step({
       phase: 0, lines: [4, 5], views: views(0, 0, { '0,0': 'cur' }),
-      html: `<p>The lengths fit: ${m} + ${n} = ${s3.length}. Now the one answer that needs no thinking, called the <b>base case</b>: using no letters of s1 and no letters of s2 builds the empty start of s3, so <code>dp[0][0]</code> is true. Every other cell starts as F, because Java fills a new <code>boolean</code> table with false, and becomes T only if one of the two checks in the loop succeeds.</p><div class="calc">dp[0][0] = <b>T</b></div>`,
+      html: `<p>The lengths fit: ${m} + ${n} = ${s3.length}. Now the one answer that needs no thinking, called the <b>base case</b>: using no letters of s1 and no letters of s2 builds the empty start of s3, so <code>dp[0][0]</code> is ${L('true', '<code>True</code>')}. Every other cell starts as F, because ${L('Java fills a new <code>boolean</code> table with false', 'the code creates the table full of <code>False</code>')}, and becomes T only if one of the two checks in the loop succeeds.</p><div class="calc">dp[0][0] = <b>T</b></div>`,
     });
 
     const shown = {};
@@ -70,7 +70,7 @@
           return `<p><b>From ${name}?</b> <span class="eq">Yes.</span> The cell ${where} is T${k === 0 ? ' (nothing used and nothing built yet)' : `, so ${pre(restA)} and ${pre(restB)} build ${pre(s3.slice(0, k))}`}, and the letter ${name} offers next is ${q(o.ch)}, exactly what s3 needs.</p>`;
         };
         const only = i === 0 ? `<p>Row ∅ uses no letters of s1, so the letter can only come from s2.</p>` : j === 0 ? `<p>Column ∅ uses no letters of s2, so the letter can only come from s1.</p>` : '';
-        const why = first ? `<p>Why two checks are enough: the last letter of a mix was taken either from the end of the s1 prefix (then the rest is the cell <span class="rd">above</span>, one letter of s1 fewer) or from the end of the s2 prefix (then the rest is the cell on the <span class="rd">left</span>). Letter number <code>i + j</code> of s3 is read with <code>charAt(i + j - 1)</code> because Java counts positions from 0; the same offset applies to <code>charAt(i - 1)</code> and <code>charAt(j - 1)</code>.</p>` : '';
+        const why = first ? `<p>Why two checks are enough: the last letter of a mix was taken either from the end of the s1 prefix (then the rest is the cell <span class="rd">above</span>, one letter of s1 fewer) or from the end of the s2 prefix (then the rest is the cell on the <span class="rd">left</span>). Letter number <code>i + j</code> of s3 is read with <code>${L('charAt(i + j - 1)', 's3[i + j - 1]')}</code> because ${L('Java', 'Python')} counts positions from 0; the same offset applies to <code>${L('charAt(i - 1)', 's1[i - 1]')}</code> and <code>${L('charAt(j - 1)', 's2[j - 1]')}</code>.</p>` : '';
         first = false;
         const part = (o, where) => `(${where} ${tf(o.cell)} and '${esc(o.ch)}' == '${esc(need)}')`;
         const terms = [up && part(up, 'above'), lf && part(lf, 'left')].filter(Boolean);
@@ -101,11 +101,11 @@
 
     const ans = dp[m][n];
     r.step({
-      lines: [17], done: true, answer: { label: 'Interleaving', text: String(ans) },
+      lines: [17], done: true, answer: { label: 'Interleaving', text: L(String(ans), ans ? 'True' : 'False') },
       views: views(m, n, { [m + ',' + n]: ans ? 'match' : 'bad' }),
       html: ans
-        ? `<p>The bottom-right cell uses all of ${pre(s1)} and all of ${pre(s2)}, and it is T: <span class="eq">${pre(s3)} is an interleaving. The answer is <b>true</b>.</span></p><p>It is correct because a cell is T only when a T neighbour was extended by the right letter, so a chain of T cells leads from <code>dp[0][0]</code> to the corner, placing the letters of s3 one by one.</p><div class="calc">dp[${m}][${n}] = <b>T</b></div>`
-        : `<p>The bottom-right cell uses all of ${pre(s1)} and all of ${pre(s2)}, and it is F: <span class="no">${pre(s3)} is not an interleaving. The answer is <b>false</b>.</span></p><p>It is correct because every way of taking letters in order was tried through the T cells, and none of them reaches the corner.</p><div class="calc">dp[${m}][${n}] = <b>F</b></div>`,
+        ? `<p>The bottom-right cell uses all of ${pre(s1)} and all of ${pre(s2)}, and it is T: <span class="eq">${pre(s3)} is an interleaving. The answer is <b>${L('true', 'True')}</b>.</span></p><p>It is correct because a cell is T only when a T neighbour was extended by the right letter, so a chain of T cells leads from <code>dp[0][0]</code> to the corner, placing the letters of s3 one by one.</p><div class="calc">dp[${m}][${n}] = <b>T</b></div>`
+        : `<p>The bottom-right cell uses all of ${pre(s1)} and all of ${pre(s2)}, and it is F: <span class="no">${pre(s3)} is not an interleaving. The answer is <b>${L('false', 'False')}</b>.</span></p><p>It is correct because every way of taking letters in order was tried through the T cells, and none of them reaches the corner.</p><div class="calc">dp[${m}][${n}] = <b>F</b></div>`,
     });
     return r.finish();
   }
@@ -118,10 +118,10 @@
     goal: 'Decide whether a third string is the first two shuffled together, with each one keeping its own letter order.',
     complexity: 'O(m·n) time · O(m·n) space',
     idea: 'Decide whether s3 is s1 and s2 woven together with each string keeping its order. Trying every weave is exponential: at each letter you could take from either string. The trick: all that matters is <em>how many</em> letters of each string have been used, so there are only (m+1)·(n+1) situations, and each one is answered from two neighbours.',
-    insight: `<span class="k">dp[i][j] = first i letters of s1 + first j letters of s2 can build the first i+j letters of s3</span>
-dp[0][0] = true
+    insight: both(...['true', 'True'].map(yes => `<span class="k">dp[i][j] = first i letters of s1 + first j letters of s2 can build the first i+j letters of s3</span>
+dp[0][0] = ${yes}
 dp[i][j] = dp[i-1][j] and s1[i-1] == s3[i+j-1]     <span class="k">last letter taken from s1 (cell above)</span>
-        or dp[i][j-1] and s2[j-1] == s3[i+j-1]     <span class="k">last letter taken from s2 (cell on the left)</span>`,
+        or dp[i][j-1] and s2[j-1] == s3[i+j-1]     <span class="k">last letter taken from s2 (cell on the left)</span>`)),
     code: {
       lang: 'Java',
       lines: [
@@ -151,8 +151,8 @@ dp[i][j] = dp[i-1][j] and s1[i-1] == s3[i+j-1]     <span class="k">last letter t
       { id: 's3', label: 's3 (up to 12)', type: 'text', max: 12, value: 'aadbbcbcac' },
     ],
     presets: [
-      { label: 'true', values: { s1: 'aabcc', s2: 'dbbca', s3: 'aadbbcbcac' } },
-      { label: 'false', values: { s1: 'aabcc', s2: 'dbbca', s3: 'aadbbbaccc' } },
+      { label: both('true', 'True'), values: { s1: 'aabcc', s2: 'dbbca', s3: 'aadbbcbcac' } },
+      { label: both('false', 'False'), values: { s1: 'aabcc', s2: 'dbbca', s3: 'aadbbbaccc' } },
       { label: 's2 empty', values: { s1: 'abc', s2: '', s3: 'abc' } },
       { label: 'lengths differ', values: { s1: 'ab', s2: 'cd', s3: 'abc' } },
     ],

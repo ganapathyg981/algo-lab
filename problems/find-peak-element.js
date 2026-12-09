@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ nums }) {
+  function build({ nums }, L) {
     const a = nums.slice(), n = a.length;
     for (let i = 0; i + 1 < n; i++) if (a[i] === a[i + 1]) throw new Error('nums: two neighbours may not be equal (the problem promises this).');
 
@@ -35,8 +35,8 @@
       r.step({
         lines: [3, 4, 5], views: views(mid, { [mid]: 'read', [mid + 1]: 'read' }),
         html: `<p>A peak is somewhere in ${range(lo, hi)}. Compare the middle number with its right neighbour to see which of the two is higher.</p>`
-          + `<div class="calc">mid = ${lo} + (${hi} - ${lo}) / 2 = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}, nums[${mid}] = <b>${a[mid]}</b>, nums[${mid + 1}] = <b>${a[mid + 1]}</b></div>`
-          + (rounds ? `<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}. Rounding down also means <code>mid</code> is always left of <code>hi</code>, so the neighbour <code>mid + 1</code> always exists.</p>` : ''),
+          + `<div class="calc">mid = ${L(`${lo} + (${hi} - ${lo}) / 2`, `(${lo} + ${hi}) // 2`)} = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}, nums[${mid}] = <b>${a[mid]}</b>, nums[${mid + 1}] = <b>${a[mid + 1]}</b></div>`
+          + (rounds ? L(`<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}. Rounding down also means <code>mid</code> is always left of <code>hi</code>, so the neighbour <code>mid + 1</code> always exists.</p>`, `<p>${lo + hi} / 2 is ${(lo + hi) / 2}, but <code>//</code> is Python's integer division: it drops the fraction, so the result is ${Math.floor((lo + hi) / 2)}. Rounding down also means <code>mid</code> is always left of <code>hi</code>, so the neighbour <code>mid + 1</code> always exists.</p>`) : ''),
       });
       if (a[mid] < a[mid + 1]) {
         upSeen++;
@@ -68,7 +68,7 @@
     r.step({
       lines: [8], views: views(null), done: true, answer: { label: 'Peak at index', text: lo },
       html: (n === 1
-        ? `<p>The list has one number, so <code>lo</code> and <code>hi</code> both start at 0 and the loop <code>while (lo &lt; hi)</code> never runs.</p>`
+        ? `<p>The list has one number, so <code>lo</code> and <code>hi</code> both start at 0 and the loop <code>${L('while (lo &lt; hi)', 'while lo &lt; hi')}</code> never runs.</p>`
         : `<p><code>lo</code> and <code>hi</code> meet at position ${lo}, so the window holds a single position and the loop stops.</p>`)
         + `<p><span class="eq">Return ${lo}: the number ${a[lo]} is a peak.</span> This is correct because ${a[lo]} is larger than ${left} and larger than ${right}. The window was only ever moved towards the higher neighbour, so the numbers just outside it were always lower than the numbers just inside.</p>`,
     });

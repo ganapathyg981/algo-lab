@@ -1,8 +1,8 @@
 /* Daily Temperatures: a monotonic stack of day indices still waiting for a warmer day. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ temperatures }) {
+  function build({ temperatures }, L) {
     const T = temperatures, n = T.length;
     const r = recorder(['Scan', 'Result']);
     const stack = [];                         /* indices of days still waiting */
@@ -33,7 +33,7 @@
     });
     r.step({
       lines: [1, 2, 3, 4], views: views(null),
-      html: `<p>Reading the picture: each bar is one day's temperature, with its position (index) underneath, and the pointer <b>i</b> will mark today. <b>res</b> holds the answer for each day and starts as all 0. The <b>stack</b> holds the days still waiting, written as <code>[day] temperature</code>. It stores the day's index, not the temperature, because the answer is a distance between two indices. The chips show <b>i</b>, <b>today</b>'s temperature, the <b>top of stack</b> and how many <b>days</b> are waiting.</p>`,
+      html: `<p>Reading the picture: each bar is one day's temperature, with its position (index) underneath, and the pointer <b>i</b> will mark today. <b>res</b> holds the answer for each day and starts as all 0. The <b>stack</b> holds the days still waiting, written as <code>[day] temperature</code>. It stores the day's index, not the temperature, because the answer is a distance between two indices.${L('', ' In the code the stack is a plain list: <code>stack.append(i)</code> pushes on top, <code>stack.pop()</code> takes the top off, and <code>stack[-1]</code> reads the top.')} The chips show <b>i</b>, <b>today</b>'s temperature, the <b>top of stack</b> and how many <b>days</b> are waiting.</p>`,
     });
 
     const shown = {};
@@ -68,7 +68,7 @@
         why = `<p>${fresh ? `Today is ${day(i)}. ` : ''}${fresh && i === 0 ? 'The stack is empty, so no day is waiting for an answer' : fresh ? 'The stack is empty, so no day is waiting' : 'The stack is now empty: every waiting day has been answered'}. Day ${i} does not know its own warmer day yet, so push its index to wait.</p>`;
       } else {
         why = `<p>${fresh ? `Today is ${day(i)}. ` : ''}The top of the stack is ${day(top)}, which is ${T[top] === T[i] ? 'equally warm, and equal is not warmer' : 'not colder than today'}.</p>`
-          + `<div class="calc">${T[top]} &lt; ${T[i]} is false</div>`
+          + `<div class="calc">${T[top]} &lt; ${T[i]} is ${L('false', 'False')}</div>`
           + (saidStop ? `<p>The loop stops, and day ${i} is pushed to wait for its own warmer day.</p>`
             : `<p>So today answers nobody${fresh ? '' : ' else'}: the loop stops. There is no need to look deeper, because every day below the top is at least as warm as the top. Push day ${i} to wait for its own warmer day.</p>`);
         saidStop = true;
@@ -99,6 +99,11 @@
     return r.finish();
   }
 
+  const insight = (pop, push) => `<span class="k">for each day i:</span>
+while temps[top] &lt; temps[i]<span class="k">→ ${pop}, res[j] = i - j</span>
+${push}            <span class="k">→ day i now waits</span>
+<span class="k">invariant: temperatures on the stack never rise from bottom to top</span>`;
+
   AlgoLab.register({
     id: 'daily-temperatures',
     category: 'Stack',
@@ -107,10 +112,7 @@
     goal: 'For each day, count how many days you must wait until a warmer one.',
     complexity: 'O(n) time · O(n) space',
     idea: 'For every day, find the distance to the next warmer day. Scanning ahead from each day is O(n²). Keep a stack of the days that have no answer yet. Their temperatures never rise from bottom to top (a monotonic stack), so a new day only has to compare itself with the top.',
-    insight: `<span class="k">for each day i:</span>
-while temps[top] &lt; temps[i]<span class="k">→ j = pop, res[j] = i - j</span>
-push i                     <span class="k">→ day i now waits</span>
-<span class="k">invariant: temperatures on the stack never rise from bottom to top</span>`,
+    insight: both(insight('j = pop', 'push i         '), insight('j = stack.pop()', 'stack.append(i)')),
     code: {
       lang: 'Java',
       lines: [

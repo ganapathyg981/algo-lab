@@ -1,11 +1,11 @@
 def convert_to_title(n: int) -> str:  #@1
-    sb = []  # letters, last one first  #@2
+    letters = []  # last letter first  #@2
     while n > 0:  #@3
         n -= 1  #@4
         rem = n % 26  #@5
-        sb.append(chr(ord("A") + rem))  #@6
+        letters.append(chr(ord("A") + rem))  #@6
         n //= 26  #@7
-    return "".join(reversed(sb))  #@9
+    return "".join(reversed(letters))  #@9
 
 # ---- tests (not shown in the app) ----
 assert convert_to_title(701) == "ZY"

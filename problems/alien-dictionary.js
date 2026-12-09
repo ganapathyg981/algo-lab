@@ -2,7 +2,7 @@
 (function () {
   const { recorder, esc } = AlgoLab;
 
-  function build({ words }) {
+  function build({ words }, L) {
     if (!Array.isArray(words) || !words.length) throw new Error('Give at least one word.');
     const letters = [];
     words.forEach(w => [...w].forEach(ch => { if (!letters.includes(ch)) letters.push(ch); }));
@@ -23,6 +23,8 @@
       return { id: ch, x: Math.round(50 + 48 * Math.cos(ang)), y: Math.round(50 + 44 * Math.sin(ang)) };
     });
     const q = s => `"${s}"`;
+    /* order as the code holds it: a string being built in Java, a list of letters in Python */
+    const ord = s => L(q(s), '[' + [...s].map(ch => `"${ch}"`).join(', ') + ']');
     const colLabels = Array.from({ length: maxLen }, (_, k) => String(k));
 
     /* One helper draws every step. o: { i, j, cmp: {a, b, marks}, nodeMarks, edgeMarks, c, hot } */
@@ -46,7 +48,7 @@
           nodes, edges, marks, edgeMarks: em, notes },
         { type: 'array', kind: 'queue', label: 'queue: letters with nothing left that must come before them', items: queue,
           marks: Object.fromEntries(queue.map((_, k) => [k, 'path'])), showIndex: false, emptyText: '(empty)' },
-        { type: 'vars', items: { j: o.j ?? '–', c: o.c ?? '–', order: q(order) }, hot: o.hot || [] },
+        { type: 'vars', items: { j: o.j ?? '–', c: o.c ?? '–', order: ord(order) }, hot: o.hot || [] },
       ];
     };
 
@@ -57,15 +59,15 @@
     });
     r.step({
       lines: [1, 2, 3], views: views(),
-      html: `<p><b>Reading the picture:</b> the top row is the word list; <code>a</code> and <code>b</code> will mark the two neighbouring words being compared, and the small table spells them out with one column per position <code>j</code>. The circles are the letters. A circle is a <b>node</b>, an arrow between two nodes is an <b>edge</b>, and the whole drawing is a <b>graph</b>. In the code, <code>adj</code> is a hash map (a lookup table) from a letter to the set of letters its arrows point to, and <code>indeg</code> maps a letter to how many arrows point into it.</p>`
-        + `<p>The <b>queue</b> is a waiting line: letters join at the back and leave from the front. The chips show <code>j</code>, the letter <code>c</code> just taken from the queue, and <code>order</code>, the alphabet built so far.</p>`,
+      html: `<p><b>Reading the picture:</b> the top row is the word list; <code>a</code> and <code>b</code> will mark the two neighbouring words being compared, and the small table spells them out with one column per position <code>j</code>. The circles are the letters. A circle is a <b>node</b>, an arrow between two nodes is an <b>edge</b>, and the whole drawing is a <b>graph</b>. In the code, <code>adj</code> is ${L('a hash map (a lookup table)', 'a dictionary (a <code>dict</code>, Python\'s hash map: a lookup table)')} from a letter to the set of letters its arrows point to, and <code>indeg</code> maps a letter to how many arrows point into it.</p>`
+        + `<p>The <b>queue</b> is a waiting line: letters join at the back and leave from the front.${L('', ' In the code it is <code>q</code>, a <code>deque</code>: a list that is quick at both ends.')} The chips show <code>j</code>, the letter <code>c</code> just taken from the queue, and <code>order</code>, ${L('the alphabet built so far', 'the list of letters written so far, joined into one string at the end')}.</p>`,
     });
 
     letters.forEach(ch => { indeg[ch] = 0; });
     counted = true;
     r.step({
       lines: [4, 5, 6, 7], views: views(),
-      html: `<p>First, give every letter that appears in any word a node with no arrows yet. There are ${letters.length}: <b>${letters.join(', ')}</b>.</p><p>The label above each node, <code>in 0</code>, is its entry in <code>indeg</code>: the number of arrows pointing into it, which is the number of letters known to come before it. <code>putIfAbsent</code> adds an entry only when the letter has none yet.</p>`,
+      html: `<p>First, give every letter that appears in any word a node with no arrows yet. There are ${letters.length}: <b>${letters.join(', ')}</b>.</p><p>The label above each node, <code>in 0</code>, is its entry in <code>indeg</code>: the number of arrows pointing into it, which is the number of letters known to come before it. ${L('<code>putIfAbsent</code>', '<code>setdefault</code>')} adds an entry only when the letter has none yet.</p>`,
     });
 
     const seen = {};
@@ -113,7 +115,7 @@
         routine: repeat('compare'), recap: `${esc(a)} vs ${esc(b)}: first difference at position ${j}, ${x} vs ${y}`,
         lines: [10, 11, 12], views: views({ i, j, cmp: { a, b, marks: cm }, nodeMarks: { [x]: 'read', [y]: 'read' }, hot: ['j'] }),
         html: `<p>Compare <b>${esc(a)}</b> with the next word <b>${esc(b)}</b>, one position at a time. ${same}: <b>${x}</b> in ${esc(a)}, <b>${y}</b> in ${esc(b)}.</p>`
-          + `<div class="calc">j = ${j}: a.charAt(${j}) = '${x}', b.charAt(${j}) = '${y}'</div>`
+          + `<div class="calc">${L(`j = ${j}: a.charAt(${j}) = '${x}', b.charAt(${j}) = '${y}'`, `j = ${j}: a[${j}] = "${x}", b[${j}] = "${y}"`)}</div>`
           + (saidRule ? '' : `<p>The <code>while</code> loop moves <code>j</code> forward as long as both words have the same letter there.</p>`),
       });
 
@@ -127,7 +129,7 @@
           : `<p>A dictionary decides the order of two words at their <b>first different letter</b> and nowhere else. In English, "cat" comes before "cow" because a comes before o; the t and w are never looked at.</p><p>Here <b>${esc(a)}</b> is listed before <b>${esc(b)}</b> and they first differ at <b>${x}</b> vs <b>${y}</b>. So in the alien alphabet <b>${x}</b> comes before <b>${y}</b>.</p>`)
           + (isNew
             ? `<p><span class="eq">New rule: draw the arrow ${x} → ${y}.</span> One more arrow now points into ${y}.</p><div class="calc">indeg[${y}] = ${indeg[y] - 1} + 1 = <b>${indeg[y]}</b></div>`
-            : `<p><span class="rd">The arrow ${x} → ${y} is already there.</span> ${saidDup ? '' : `<code>add</code> on a set returns <code>false</code> when the item was already in it, so the <code>if</code> is skipped and `}<code>indeg[${y}]</code> stays ${indeg[y]}. Counting the same rule twice would make ${y} wait for a letter that never comes.</p>`),
+            : `<p><span class="rd">The arrow ${x} → ${y} is already there.</span> ${saidDup ? '' : L(`<code>add</code> on a set returns <code>false</code> when the item was already in it, so the <code>if</code> is skipped and `, `<code>y not in adj[x]</code> is <code>False</code>, because the set already holds ${y}. The <code>if</code> is skipped and `)}<code>indeg[${y}]</code> stays ${indeg[y]}. Counting the same rule twice would make ${y} wait for a letter that never comes.</p>`),
       });
       saidRule = true;
       if (!isNew) saidDup = true;
@@ -150,7 +152,7 @@
       const outs = adj[c];
       r.step({
         lines: [25, 26, 27], views: views({ c, nodeMarks: { [c]: 'cur' }, edgeMarks: Object.fromEntries(outs.map(y => [c + '-' + y, 'cur'])), hot: ['c', 'order'] }),
-        html: `<p>Take the front letter out of the queue (<code>poll</code>): <b>${c}</b>. Nothing unwritten has to come before it, so it is safe to write it next.</p><div class="calc">order = ${q(order)}</div>`
+        html: `<p>Take the front letter out of the queue (${L('<code>poll</code>', '<code>q.popleft()</code>')}): <b>${c}</b>. Nothing unwritten has to come before it, so it is safe to write it next.</p><div class="calc">order = ${ord(order)}</div>`
           + `<p>${outs.length
             ? `${c} has ${outs.length === 1 ? 'an arrow' : 'arrows'} to <b>${outs.join(', ')}</b>. ${saidPoll ? (outs.length === 1 ? 'That rule is now satisfied, so the arrow is crossed off next.' : 'Those rules are now satisfied, so the arrows are crossed off next.') : `Now that ${c} is written, the rule${outs.length === 1 ? '' : 's'} "${c} before …" ${outs.length === 1 ? 'is' : 'are'} satisfied, so ${outs.length === 1 ? 'that arrow' : 'those arrows'} can be crossed off next.`}`
             : `${c} has no arrows going out, so no other letter was waiting for it.`}</p>`,
@@ -167,7 +169,7 @@
           views: views({ c, nodeMarks: { [c]: 'cur', [y]: 'read' }, edgeMarks: { [c + '-' + y]: 'cur' }, hot: [] }),
           html: `<p>Cross off the arrow ${c} → ${y}: ${c} is already written, so ${y} no longer waits for it.</p><div class="calc">indeg[${y}] = ${indeg[y] + 1} - 1 = <b>${indeg[y]}</b></div>`
             + `<p>${free
-              ? `<span class="eq">${y} has in 0 now</span>: every letter that must come before it is written. It joins the back of the queue (<code>offer</code>).`
+              ? `<span class="eq">${y} has in 0 now</span>: every letter that must come before it is written. It joins the back of the queue (${L('<code>offer</code>', '<code>q.append(y)</code>')}).`
               : `<span class="rd">${y} still has ${indeg[y]} arrow${indeg[y] === 1 ? '' : 's'} pointing in</span>, so some letter that must come before it is not written yet. It keeps waiting.`}${saidDec ? '' : ' Grey arrows are the ones already crossed off.'}</p>`,
         });
         saidDec = true;
@@ -180,7 +182,7 @@
         lines: [33], views: views({ nodeMarks: Object.fromEntries(stuck.map(ch => [ch, 'bad'])) }), done: true,
         answer: { label: 'Alien order', text: '"" (no valid order)' },
         html: `<p>The queue is empty, but only ${order.length} of ${letters.length} letters ${order.length === 1 ? 'was' : 'were'} written. <span class="no">${stuck.join(', ')} never reached in 0.</span> Each of them waits for another one of them, round in a circle. A circle of arrows is called a <b>cycle</b>.</p>`
-          + `<div class="calc">order.length() = ${order.length} &lt; ${letters.length} letters → return ""</div>`
+          + `<div class="calc">${L(`order.length() = ${order.length} &lt; ${letters.length} letters → return ""`, `len(order) = ${order.length} &lt; len(indeg) = ${letters.length} letters → return ""`)}</div>`
           + `<p>The rules contradict each other, so no alphabet can make this word list sorted. That is correct because any alphabet would have to put one letter of the circle first, and the circle says some other letter comes before it.</p>`,
       });
       return r.finish();
@@ -188,7 +190,7 @@
     r.step({
       lines: [33, 34], views: views({ nodeMarks: Object.fromEntries(letters.map(ch => [ch, 'match'])) }), done: true,
       answer: { label: 'Alien order', text: q(order) },
-      html: `<p>The queue is empty and all ${letters.length} letters are written.</p><div class="calc">order = <b>${q(order)}</b></div>`
+      html: `<p>The queue is empty and all ${letters.length} letters are written.</p><div class="calc">${L('order', '"".join(order)')} = <b>${q(order)}</b></div>`
         + `<p><span class="eq">This alphabet makes the word list sorted.</span> It is correct because a letter was written only after its in-count fell to 0, that is, after every letter that must come before it. When several letters wait in the queue at once, any of them could go first, so other answers can be just as right.</p>`,
     });
     return r.finish();

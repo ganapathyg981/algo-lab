@@ -1,6 +1,6 @@
 /* Palindrome Permutation II: count letters, keep half of each, permute the half, mirror it. */
 (function () {
-  const { recorder, esc } = AlgoLab;
+  const { recorder, esc, both } = AlgoLab;
 
   const CODE = [
     'static List<String> res = new ArrayList<>();',
@@ -44,7 +44,8 @@
   const q = t => `"${t}"`;
   const list = xs => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1] : String(xs[0]));
 
-  function build({ s }) {
+  function build({ s }, pick) {
+    const fn = pick('method', 'function'), div = pick('/', '//');
     s = String(s).toLowerCase();
     if (!/^[a-z]+$/.test(s)) throw new Error('Use letters a to z only.');
     if (s.length > 7) throw new Error('Use at most 7 letters, so the tree fits on the page.');
@@ -83,7 +84,7 @@
         { type: 'array', label: 's (the letters to rearrange)', items: s.split(''), marks: o.sMarks || {}, showIndex: false },
         { type: 'grid', label: 'count, one counter per letter', cells: [count.map(x => (counted ? x : '·'))], colLabels: letters, rowLabels: ['count'], marks: cm },
         { type: 'tree', wide: true, label: 'decision tree: each node is one letter added to left; under a finished half is its palindrome', root: 0, nodes, marks, notes, edgeMarks },
-        { type: 'array', label: 'left (the left half being built)', items: left, marks: leftMarks, showIndex: false, emptyText: '""  (empty)' },
+        { type: 'array', label: pick('left (the left half being built)', 'left (the left half being built, a list of letters)'), items: left, marks: leftMarks, showIndex: false, emptyText: pick('""  (empty)', '[]  (empty)') },
         { type: 'array', label: 'res (palindromes saved so far)', items: res, marks: Object.fromEntries(res.map((_, i) => [i, 'match'])), showIndex: false, emptyText: '(none yet)' },
         { type: 'vars', items: { mid: q(mid), half }, hot: o.hot || [] },
       ];
@@ -106,7 +107,7 @@
     counted = true;
     r.step({
       lines: [L('count[ch - \'a\']++')], views: views({ cMarks: Object.fromEntries(letters.map((_, i) => [i, 'cur'])) }), answer: ans(),
-      html: `<p>Walk over s once and add 1 to the counter of each letter seen.</p><div class="calc">${letters.map((l, i) => `${l}: ${count[i]}`).join(' &nbsp; ')}</div><p><code>ch - 'a'</code> turns a letter into a number: 'a' gives 0, 'b' gives 1, up to 'z' giving 25. That number is the letter's slot in the <code>count</code> array.</p>`,
+      html: `<p>Walk over s once and add 1 to the counter of each letter seen.</p><div class="calc">${letters.map((l, i) => `${l}: ${count[i]}`).join(' &nbsp; ')}</div><p>${pick(`<code>ch - 'a'</code> turns a letter into a number: 'a' gives 0, 'b' gives 1, up to 'z' giving 25. That number is the letter's slot in the <code>count</code> array.`, `<code>ord(ch) - ord("a")</code> turns a letter into a number. <code>ord</code> gives the code number of a character, and the letters a to z have codes in a row, so "a" gives 0, "b" gives 1, up to "z" giving 25. That number is the letter's slot in the <code>count</code> list.`)}</p>`,
     });
 
     let firstEven = true, firstOdd = true, evens = 0, twoOdd = null;
@@ -124,8 +125,8 @@
         routine, recap: `${l}: ${was} is even, halved to ${count[i]}, half = ${half}`,
         lines, views: views({ cMarks: { [i]: 'cur' }, hot: odd ? ['mid', 'half'] : ['half'] }), answer: ans(),
         html: intro + (odd
-          ? `<p>Letter <b>${l}</b> appears ${was} time${was > 1 ? 's' : ''}, an odd number. (<code>%</code> gives the remainder of a division, and ${was} % 2 = 1.) ${firstOdd ? `In a palindrome every letter left of the centre has a twin on the right, so letters come in pairs. One ${l} is left without a twin; the only place for it is the exact middle.` : ''}</p><div class="calc">mid = ${q(l)} &nbsp; count[${l}] = ${was} / 2 = <b>${count[i]}</b> (integer division drops the fraction) &nbsp; half = <b>${half}</b></div>`
-          : `<p>Letter <b>${l}</b> appears ${was} times, an even number${firstEven ? ` (<code>%</code> gives the remainder of a division, and ${was} % 2 = 0)` : ''}. ${firstEven ? `In a palindrome every letter left of the centre has a twin on the right. So ${was} ${l}'s make ${was / 2} pair${was > 2 ? 's' : ''}: ${was / 2} go${was > 2 ? '' : 'es'} in the left half, and the mirror supplies the rest.` : `That is ${was / 2} pair${was > 2 ? 's' : ''}: ${was / 2} for the left half.`}</p><div class="calc">count[${l}] = ${was} / 2 = <b>${count[i]}</b> &nbsp; half = <b>${half}</b></div>`)
+          ? `<p>Letter <b>${l}</b> appears ${was} time${was > 1 ? 's' : ''}, an odd number. (<code>%</code> gives the remainder of a division, and ${was} % 2 = 1.) ${firstOdd ? `In a palindrome every letter left of the centre has a twin on the right, so letters come in pairs. One ${l} is left without a twin; the only place for it is the exact middle.` : ''}</p><div class="calc">mid = ${q(l)} &nbsp; count[${l}] = ${was} ${div} 2 = <b>${count[i]}</b> ${pick('(integer division drops the fraction)', '(<code>//</code> is integer division: it drops the fraction)')} &nbsp; half = <b>${half}</b></div>`
+          : `<p>Letter <b>${l}</b> appears ${was} times, an even number${firstEven ? ` (<code>%</code> gives the remainder of a division, and ${was} % 2 = 0)` : ''}. ${firstEven ? `In a palindrome every letter left of the centre has a twin on the right. So ${was} ${l}'s make ${was / 2} pair${was > 2 ? 's' : ''}: ${was / 2} go${was > 2 ? '' : 'es'} in the left half, and the mirror supplies the rest.` : `That is ${was / 2} pair${was > 2 ? 's' : ''}: ${was / 2} for the left half.`}</p><div class="calc">count[${l}] = ${was} ${div} 2 = <b>${count[i]}</b> &nbsp; half = <b>${half}</b></div>`)
           + (firstEven && firstOdd ? `<p>From here on, <code>count</code> means: how many of this letter may still go into the left half.</p>` : ''),
       });
       if (odd) firstOdd = false; else firstEven = false;
@@ -158,7 +159,7 @@
           html: (half === 0
             ? `<p><code>half = 0</code>, so the left half is already complete while still empty. This stopping point of a recursion is called a <b>base case</b>.</p>`
             : firstSave
-              ? `<p>left = ${q(lt)} has ${half} letter${half > 1 ? 's' : ''}, which is <code>half</code>: the left half is complete. This stopping point of a recursion is called a <b>base case</b>.</p><p>Mirror it: <code>reverse()</code> gives the same letters in the opposite order. A <code>StringBuilder</code> is Java's editable string; a copy is reversed so that left itself stays as it is.</p>`
+              ? `<p>left = ${q(lt)} has ${half} letter${half > 1 ? 's' : ''}, which is <code>half</code>: the left half is complete. This stopping point of a recursion is called a <b>base case</b>.</p><p>Mirror it: ${pick('<code>reverse()</code> gives the same letters in the opposite order. A <code>StringBuilder</code> is Java\'s editable string; a copy is reversed so that left itself stays as it is.', '<code>reversed(left)</code> gives the same letters in the opposite order, and <code>"".join(...)</code> glues letters into one string. left itself stays as it is.')}</p>`
               : `<p>left = ${q(lt)} has ${half} letter${half > 1 ? 's' : ''}: the left half is complete. Mirror it.</p>`)
             + `<div class="calc">${q(lt)} + ${q(mid)} + ${q(rt)} = <b>${q(p)}</b></div><p><span class="eq">Save ${q(p)} in res</span> and return to the caller.</p>`,
         });
@@ -189,7 +190,7 @@
           views: views({ tree: true, cMarks: { [i]: 'cur' } }), answer: ans(),
           html: (phaseStart ? `<p>Now build the left half, ${half} letter${half > 1 ? 's' : ''} long, in every possible order.</p>` : '') + skipText
             + (firstChoose
-              ? `<p><b>Choose.</b> The loop tries the letters in alphabetical order. <b>${l}</b> has count ${count[i] + 1}, so one may be used: lower its count to ${count[i]} and append it. left = ${q(left.join(''))}, and a node "${l}" appears in the tree.</p><p><b>Explore.</b> <code>dfs(left, half, mid)</code>: the method calls itself to pick the next letter. That is recursion: a method calling itself, and when the inner call finishes, the code comes back to this exact line and carries on.</p>`
+              ? `<p><b>Choose.</b> The loop tries the letters in alphabetical order. <b>${l}</b> has count ${count[i] + 1}, so one may be used: lower its count to ${count[i]} and append it. left = ${q(left.join(''))}, and a node "${l}" appears in the tree.</p><p><b>Explore.</b> <code>${pick('dfs(left, half, mid)', 'dfs(left)')}</code>: the ${fn} calls itself to pick the next letter. That is recursion: a ${fn} calling itself, and when the inner call finishes, the code comes back to this exact line and carries on.</p>`
               : `<p>With left = ${before}, try <b>${l}</b>: its count is ${count[i] + 1}, so choose it. Count drops to ${count[i]}, left = ${q(left.join(''))}.</p>`),
         });
         firstChoose = false; phaseStart = false;
@@ -222,6 +223,11 @@
     return r.finish();
   }
 
+  const insight = (rev, halve) => `<span class="k">palindrome = left + mid + ${rev}</span>
+more than one letter with an odd count  <span class="k">→ impossible</span>
+count[c] ${halve}   <span class="k">→ copies of c that go in the left half</span>
+count[c] == 0    <span class="k">→ skip: none left for this half</span>`;
+
   AlgoLab.register({
     id: 'palindrome-permutation-ii',
     category: 'Backtracking',
@@ -230,10 +236,7 @@
     goal: 'List every different palindrome that can be made by rearranging the letters of a word.',
     complexity: 'O((n/2)! · n) time · O(n) space',
     idea: 'Return all palindromes that are rearrangements of s, without duplicates. Generating every ordering of the letters and testing each one is far too slow and produces repeats. A palindrome is decided by its left half, so count the letters, check that at most one letter has an odd count, and backtrack over half of the letters only.',
-    insight: `<span class="k">palindrome = left + mid + reverse(left)</span>
-more than one letter with an odd count  <span class="k">→ impossible</span>
-count[c] /= 2    <span class="k">→ copies of c that go in the left half</span>
-count[c] == 0    <span class="k">→ skip: none left for this half</span>`,
+    insight: both(insight('reverse(left)', '/= 2 '), insight('reversed(left)', '//= 2')),
     code: { lang: 'Java', lines: CODE },
     inputs: [
       { id: 's', label: 'Letters (up to 7)', type: 'text', max: 7, min: 1, value: 'aabbc' },

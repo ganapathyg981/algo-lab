@@ -20,7 +20,7 @@
   ];
   const DIRS = [['up', -1, 0, 7, 'r == 0'], ['down', 1, 0, 8, 'r == rows - 1'], ['left', 0, -1, 9, 'c == 0'], ['right', 0, 1, 10, 'c == cols - 1']];
 
-  function build({ grid }) {
+  function build({ grid }, L) {
     if (!Array.isArray(grid) || !grid.length || !Array.isArray(grid[0]) || !grid[0].length) throw new Error('The grid needs at least one cell.');
     const m = grid.length, n = grid[0].length;
     if (m > 5 || n > 6) throw new Error('The grid can have at most 5 rows and 6 columns.');
@@ -94,7 +94,7 @@
             if (k.kind !== 'land') { perimeter++; sides++; }
             const add = `<div class="calc">perimeter = ${before} + 1 = <b>${perimeter}</b></div>`;
             const html = k.kind === 'edge'
-              ? `<p>Look ${k.name} from ${at(row, col)}: there is no cell there, because <code>${k.edgeTest}</code> is true and this cell sits on the edge of the grid. Beyond the grid counts as water, so this side is outline.</p>${add}` + (saidOr ? '' : `<p><code>||</code> means "or": when the first test is already true, Java does not evaluate the second one, which is what keeps the code from reading a cell that does not exist.</p>`)
+              ? `<p>Look ${k.name} from ${at(row, col)}: there is no cell there, because <code>${k.edgeTest}</code> is true and this cell sits on the edge of the grid. Beyond the grid counts as water, so this side is outline.</p>${add}` + (saidOr ? '' : L(`<p><code>||</code> means "or": when the first test is already true, Java does not evaluate the second one, which is what keeps the code from reading a cell that does not exist.</p>`, `<p><code>or</code> joins two tests: when the first test is already true, Python does not evaluate the second one, which is what keeps the code from reading a cell that does not exist.</p>`))
               : k.kind === 'water'
                 ? `<p>Look ${k.name} from ${at(row, col)}: cell ${at(k.nr, k.nc)} holds 0, water. Land meets water along this side, so it is outline.</p>${add}`
                 : `<p>Look ${k.name} from ${at(row, col)}: cell ${at(k.nr, k.nc)} holds 1, land. This side lies between two land cells, inside the island, so it is <span class="no">not</span> part of the outline. <code>perimeter</code> stays ${perimeter}.</p>`;

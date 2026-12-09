@@ -1,9 +1,10 @@
 /* Redundant Connection: union-find; the answer is the first edge whose two ends already share a root.
  * Graphs come from presets. Nodes are numbered from 1, as in the problem. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nodes, edges: pairs }) {
+  function build({ nodes, edges: pairs }, L) {
+    const RA = L('rootA', 'root_a'), RB = L('rootB', 'root_b');
     const n = pairs.length;
     const r = recorder(['Every node alone', 'Add edges one at a time']);
     const edges = pairs.map(([a, b]) => ({ a, b }));
@@ -26,7 +27,7 @@
           marks: { ...eMarks, ...(o.e != null && !eMarks[o.e] ? { [o.e]: 'cur' } : {}) }, pointers: { e: o.e ?? null }, showIndex: false },
         { type: 'array', label: 'parent (index = node, value = that node\'s parent; index 0 is unused)',
           items: parent.map((p, i) => i === 0 ? '–' : p), marks: { 0: 'dim', ...(o.pMarks || {}) }, showIndex: true },
-        { type: 'vars', items: { rootA: o.rootA ?? '–', rootB: o.rootB ?? '–' }, hot: o.hot || [] },
+        { type: 'vars', items: { [RA]: o.rootA ?? '–', [RB]: o.rootB ?? '–' }, hot: o.hot || [] },
       ];
     };
 
@@ -42,7 +43,7 @@
     });
     r.step({
       lines: [4, 5, 6], views: views({ pMarks: Object.fromEntries(parent.slice(1).map((_, i) => [i + 1, 'cur'])) }),
-      html: `<p>No edge has been added yet, so no node is joined to any other: every node is its own parent, the root of a group of one. Nodes are numbered from 1, so the array gets ${n + 1} cells and cell 0 is never used.</p><div class="calc">parent[1..${n}] = [${parent.slice(1).join(', ')}]</div>`,
+      html: `<p>No edge has been added yet, so no node is joined to any other: every node is its own parent, the root of a group of one. Nodes are numbered from 1, so the ${L('array', 'list')} gets ${n + 1} cells and cell 0 is never used.</p><div class="calc">parent[1..${n}] = [${parent.slice(1).join(', ')}]</div>`,
     });
 
     let shownFlat = 0, saidWalk = false, saidUnion = false;
@@ -62,7 +63,7 @@
       r.step({
         phase: 1, lines: [7, 8, 9, 17, 18], routine: quiet || undefined,
         recap: quiet ? `edge ${a}–${b}: find gave roots ${ra} and ${rb}` : undefined,
-        views: views({ e: idx, marks: { [a]: 'cur', [b]: 'cur' }, edgeMarks: { [key]: 'cur' }, pMarks: pm, rootA: ra, rootB: rb, hot: ['rootA', 'rootB'] }),
+        views: views({ e: idx, marks: { [a]: 'cur', [b]: 'cur' }, edgeMarks: { [key]: 'cur' }, pMarks: pm, rootA: ra, rootB: rb, hot: [RA, RB] }),
         html: `<p>Edge <b>${a}–${b}</b>${idx === 0 ? ' is the first edge' : ''}. Find the root of each end.</p>`
           + `<div class="calc">${say(a, wa)}<br>${say(b, wb)}</div>`
           + (explain ? `<p><code>find</code> keeps stepping to the parent while <code>parent[x]</code> is not x itself. The amber cells are the ones it read on the way.</p>` : ''),
@@ -111,11 +112,11 @@
     goal: 'A tree was given one edge too many. Find the edge to remove so that it is a tree again.',
     complexity: 'O(n²) time as shown · O(n) space',
     idea: 'A tree has no cycle, and one extra edge creates exactly one. Removing each edge in turn and re-checking the graph costs a full walk per edge. Instead add the edges in input order with union-find. An edge whose ends have different roots joins two groups safely. The first edge whose ends already share a root closes the cycle, and it is the answer.',
-    insight: `parent[x] == x          <span class="k">→ x is a root (leader of its group)</span>
-find(a) != find(b)      <span class="k">→ safe: union, parent[rootA] = rootB</span>
+    insight: both(...[['rootA', 'rootB'], ['root_a', 'root_b']].map(([ra, rb]) => `parent[x] == x          <span class="k">→ x is a root (leader of its group)</span>
+find(a) != find(b)      <span class="k">→ safe: union, parent[${ra}] = ${rb}</span>
 find(a) == find(b)      <span class="k">→ already joined: redundant edge</span>
 <span class="k">faster versions also shorten the parent chains</span>
-<span class="k">(path compression, union by size)</span>`,
+<span class="k">(path compression, union by size)</span>`)),
     code: { lang: 'Java', lines: [
       'int[] parent;',
       '',

@@ -1,8 +1,8 @@
 /* Parallel Courses: Kahn's algorithm run one whole queue-load (one semester) at a time. Courses are numbered 1..n. Graphs come from presets. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ n, nodes, relations }) {
+  function build({ n, nodes, relations }, L) {
     if (n > 7) throw new Error('At most 7 courses.');
     const r = recorder(['Count the arrows', 'Semester by semester', 'Answer']);
     const edges = relations.map(([a, b]) => ({ a, b, directed: true }));
@@ -35,14 +35,14 @@
     r.step({
       lines: [1, 2, 3, 4], views: views(),
       html: `<p><b>Reading the picture:</b> this is a <b>graph</b>: circles called nodes (one per course) joined by arrows called directed edges. An arrow <code>a → b</code> says course a must be taken before course b. A <b>cycle</b> is a loop of arrows; courses on a cycle wait for each other forever.</p>`
-        + `<p><code>indegree</code> will hold, for each course, how many arrows point at it: the prerequisites it still waits for. Courses are numbered from 1, so cell 0 is never used. The <b>queue</b> is a waiting line: courses join at the back and leave from the front. The chips show the <code>semesters</code> counted, the <code>size</code> of the current semester, the <code>course</code> being taken, and how many are <code>taken</code>.</p>`,
+        + `<p><code>indegree</code> will hold, for each course, how many arrows point at it: the prerequisites it still waits for. Courses are numbered from 1, so cell 0 is never used. The <b>queue</b> is a waiting line${L('', ' (in Python a <code>deque</code>, a list built for use at both ends)')}: courses join at the back and leave from the front. The chips show the <code>semesters</code> counted, the <code>size</code> of the current semester, the <code>course</code> being taken, and how many are <code>taken</code>.</p>`,
     });
 
     relations.forEach(([a, b]) => { adj[a].push(b); indeg[b]++; });
     r.step({
       lines: [5, 6, 7], views: views({ inMarks: Object.fromEntries(indeg.map((d, i) => [i, d && i ? 'cur' : null]).filter(x => x[1])) }),
       html: relations.length
-        ? `<p>Read each pair. A pair <code>[a, b]</code> becomes the arrow <code>a → b</code>: b is added to <code>adj.get(a)</code>, the list of courses that a unlocks, and <code>indegree[b]</code> goes up by 1.</p>`
+        ? `<p>Read each pair. A pair <code>[a, b]</code> becomes the arrow <code>a → b</code>: b is added to <code>${L('adj.get(a)', 'adj[a]')}</code>, the list of courses that a unlocks, and <code>indegree[b]</code> goes up by 1.</p>`
           + `<div class="calc">${relations.map(([a, b]) => `[${a}, ${b}]: ${a} → ${b}`).join('<br>')}</div>`
           + `<div class="calc">indegree[1..${n}] = [${list(indeg.slice(1))}]</div>`
         : `<p>There are no pairs to read, so there are no arrows and every <code>indegree</code> stays 0. No course waits for any other.</p>`,
@@ -52,7 +52,7 @@
     r.step({
       lines: [9, 10, 11], views: views({ inMarks: Object.fromEntries(queue.map(i => [i, 'read'])) }),
       html: queue.length
-        ? `<p>Look for courses whose indegree is 0. Nothing points at them, so they can be taken in the very first semester: <b>${list(queue)}</b>. Put ${queue.length === 1 ? 'it' : 'them'} in the queue (<code>offer</code> adds at the back).</p>`
+        ? `<p>Look for courses whose indegree is 0. Nothing points at them, so they can be taken in the very first semester: <b>${list(queue)}</b>. Put ${queue.length === 1 ? 'it' : 'them'} in the queue (<code>${L('offer', 'append')}</code> adds at the back).</p>`
         : `<p>Look for courses whose indegree is 0, the ones that could be taken in the first semester. <span class="no">There are none:</span> every course waits for another one, so the queue starts empty.</p>`,
     });
 
@@ -65,9 +65,9 @@
       const batch = queue.slice();
       r.step({
         phase: 1, lines: [13, 14, 15, 16], views: views({ size, hot: ['semesters', 'size'] }),
-        html: `<p><b>Semester ${semesters}</b> begins.</p><div class="calc">semesters = ${semesters - 1} + 1 = <b>${semesters}</b> &nbsp; size = queue.size() = <b>${size}</b></div>`
+        html: `<p><b>Semester ${semesters}</b> begins.</p><div class="calc">semesters = ${semesters - 1} + 1 = <b>${semesters}</b> &nbsp; size = ${L('queue.size()', 'len(queue)')} = <b>${size}</b></div>`
           + (semesters === 1
-            ? `<p>The queue holds exactly the courses that are free right now: ${list(batch)}. ${size === 1 ? 'It is taken' : 'All of them are taken together'} this semester. <code>size</code> is written down first, because courses that become free during this semester join the same queue but must wait for the next semester. The inner loop therefore polls exactly ${plural(size, 'course')}.</p>`
+            ? `<p>The queue holds exactly the courses that are free right now: ${list(batch)}. ${size === 1 ? 'It is taken' : 'All of them are taken together'} this semester. <code>size</code> is written down first, because courses that become free during this semester join the same queue but must wait for the next semester. The inner loop therefore ${L('polls', 'takes')} exactly ${plural(size, 'course')}.</p>`
             : `<p>The ${plural(size, 'course')} in the queue now (${list(batch)}) became free last semester, so ${size === 1 ? 'it is taken' : 'they are all taken together'} in this one.</p>`),
       });
       for (let k = 0; k < size; k++) {
@@ -76,7 +76,7 @@
         const outs = adj[c];
         r.step({
           lines: [17, 18], views: views({ size, course: c, hot: ['course', 'taken'] }),
-          html: `<p>${saidPoll ? `Take the front course, <b>${c}</b>, in semester ${semesters}.` : `Take the course at the front of the queue (<code>poll</code> removes it): <b>${c}</b>, in semester ${semesters}.`} <code>taken</code> becomes ${taken}.</p>`
+          html: `<p>${saidPoll ? `Take the front course, <b>${c}</b>, in semester ${semesters}.` : `Take the course at the front of the queue (<code>${L('poll', 'popleft')}</code> removes it): <b>${c}</b>, in semester ${semesters}.`} <code>taken</code> becomes ${taken}.</p>`
             + (outs.length
               ? `<p>Next, cross off the ${outs.length === 1 ? 'arrow' : plural(outs.length, 'arrow')} leaving ${c}: ${outs.map(v => `${c} → ${v}`).join(', ')}.</p>`
               : `<p>No arrows leave ${c}, so it unlocks nothing.</p>`),
@@ -139,11 +139,15 @@
     goal: 'Find the fewest semesters needed to finish every course when some courses must come before others and any number can be taken together.',
     complexity: 'O(V + E) time · O(V + E) space',
     idea: 'Each pair [a, b] says course a must be taken before course b, and a semester may hold any number of courses. Trying every timetable is hopeless. Instead count, for each course, how many prerequisites it still waits for (its indegree). Each semester, take <b>all</b> courses whose count is 0 and cross off their arrows; the courses this frees form the next semester. The number of rounds is the answer, and if some course never reaches 0 there is a cycle and the answer is -1.',
-    insight: `<span class="k">Kahn's algorithm, one queue-load per semester</span>
+    insight: both(`<span class="k">Kahn's algorithm, one queue-load per semester</span>
 size = queue.size()   <span class="k">→ the courses of this semester</span>
 take c                <span class="k">→ indegree[next]-- for every arrow c → next</span>
 indegree[next] == 0   <span class="k">→ next is free from the following semester</span>
-taken &lt; n             <span class="k">→ a cycle blocks the rest: -1</span>`,
+taken &lt; n             <span class="k">→ a cycle blocks the rest: -1</span>`, `<span class="k">Kahn's algorithm, one queue-load per semester</span>
+size = len(queue)     <span class="k">→ the courses of this semester</span>
+take c                <span class="k">→ indegree[nxt] -= 1 for every arrow c → nxt</span>
+indegree[nxt] == 0    <span class="k">→ nxt is free from the following semester</span>
+taken &lt; n             <span class="k">→ a cycle blocks the rest: -1</span>`),
     code: { lang: 'Java', lines: [
       'int minimumSemesters(int n, int[][] relations) {',
       '    List<List<Integer>> adj = new ArrayList<>();',

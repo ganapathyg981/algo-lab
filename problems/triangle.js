@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ triangle }) {
+  function build({ triangle }, L) {
     const t = triangle;
     if (!Array.isArray(t) || !t.length) throw new Error('The triangle needs at least one row.');
     const n = t.length;
@@ -44,7 +44,7 @@
       lines: [4, 5], views: views(n - 1, null, baseBoth, {}, ['r']),
       html: `<p>Start with row ${n - 1}, the last row. A path that starts there is already at the bottom: it stands on that one cell and stops. So each cell's cheapest total is just its own number.</p>`
         + `<div class="calc">${t[n - 1].map((v, c) => `dp[${n - 1}][${c}] = ${v}`).join('   ')}</div>`
-        + `<p>Cells filled without looking at other cells are called the <b>base case</b>. In the code, <code>triangle.get(r).get(c)</code> reads the number at row r, position c.</p>`,
+        + `<p>Cells filled without looking at other cells are called the <b>base case</b>. In the code, <code>${L('triangle.get(r).get(c)', 'triangle[r][c]')}</code> reads the number at row r, position c.</p>`,
     });
 
     const shown = {};
@@ -64,9 +64,9 @@
           recap: `dp[${row}][${col}] = ${cost} + min(${down}, ${diag}) = ${cost + best}`,
           views: views(row, col, { [key]: 'cur' }, { [(row + 1) + ',' + col]: 'read', [(row + 1) + ',' + (col + 1)]: 'read' }, col === 0 ? ['r', 'c'] : ['c']),
           html: (first
-            ? `<p>Now row ${row}, one row up. Take cell ${at(row, col)}, which costs ${cost}. A path from here must stand on this cell and then step to ${at(row + 1, col)} straight below or to ${at(row + 1, col + 1)} down-right. Those two cells already say the cheapest way to finish from them: ${down} and ${diag}. So pick the smaller one and add this cell's own cost. <code>Math.min(a, b)</code> gives the smaller of two numbers.</p>`
+            ? `<p>Now row ${row}, one row up. Take cell ${at(row, col)}, which costs ${cost}. A path from here must stand on this cell and then step to ${at(row + 1, col)} straight below or to ${at(row + 1, col + 1)} down-right. Those two cells already say the cheapest way to finish from them: ${down} and ${diag}. So pick the smaller one and add this cell's own cost. <code>${L('Math.min(a, b)', 'min(a, b)')}</code> gives the smaller of two numbers.</p>`
             : `<p>${col === 0 ? `Row ${row} begins. ` : ''}Cell ${at(row, col)} costs ${cost}. Finishing from straight below costs ${down}, from down-right ${diag}; ${from}.</p>`)
-            + `<div class="calc">cost = ${cost}, down = dp[${row + 1}][${col}] = ${down}, downRight = dp[${row + 1}][${col + 1}] = ${diag}</div><div class="calc">dp[${row}][${col}] = ${par(cost)} + min(${down}, ${diag}) = <b>${cost + best}</b></div>`
+            + `<div class="calc">cost = ${cost}, down = dp[${row + 1}][${col}] = ${down}, ${L('downRight', 'down_right')} = dp[${row + 1}][${col + 1}] = ${diag}</div><div class="calc">dp[${row}][${col}] = ${par(cost)} + min(${down}, ${diag}) = <b>${cost + best}</b></div>`
             + (first ? `<p>A rule that works out one cell from cells already filled is called a <b>recurrence</b>. It is right because whatever the first step is, the rest of the path should be the cheapest way to finish from where that step lands, and that number is already in the row below.</p>` : '')
             + (tie && !first ? `<p>Both ways cost the same here, so two different paths are equally cheap.</p>` : ''),
         });
@@ -87,7 +87,7 @@
       phase: 2, lines: [14], views: views(0, 0, green, {}), done: true,
       answer: { label: 'Minimum path sum', text: ans },
       html: `<p><span class="eq">The cheapest path costs ${ans}</span>: it is <code>dp[0][0]</code>, the cheapest total from the top cell to the bottom.</p>`
-        + (n > 1 ? `<p>The green cells are one such path: from each cell, step to whichever of the two cells below has the smaller <code>dp</code> value, because that is the one <code>Math.min</code> picked.</p><div class="calc">${sum} = <b>${ans}</b></div>` : `<p>The triangle has a single cell, so the path is that cell alone.</p>`)
+        + (n > 1 ? `<p>The green cells are one such path: from each cell, step to whichever of the two cells below has the smaller <code>dp</code> value, because that is the one <code>${L('Math.min', 'min')}</code> picked.</p><div class="calc">${sum} = <b>${ans}</b></div>` : `<p>The triangle has a single cell, so the path is that cell alone.</p>`)
         + `<p>This is correct because every cell kept the cheaper of its only two ways down, so the top cell holds the cheapest total over all paths.</p>`,
     });
     return r.finish();

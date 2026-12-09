@@ -4,12 +4,12 @@ def three_sum_closest(nums: list[int], target: int) -> int:  #@1
     for i in range(len(nums) - 2):  #@4
         l, r = i + 1, len(nums) - 1  #@5
         while l < r:  #@6
-            sum = nums[i] + nums[l] + nums[r]  #@7
-            if abs(sum - target) < abs(best - target):  #@8
-                best = sum  #@8
-            if sum == target:  #@9
-                return sum  #@9
-            if sum < target:  #@10
+            total = nums[i] + nums[l] + nums[r]  #@7
+            if abs(total - target) < abs(best - target):  #@8
+                best = total  #@8
+            if total == target:  #@9
+                return total  #@9
+            if total < target:  #@10
                 l += 1  #@10
             else:  #@11
                 r -= 1  #@11

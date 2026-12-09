@@ -3,7 +3,8 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ nums }) {
+  function build({ nums }, L) {
+    const F = L('false', 'False');
     const N = nums, n = N.length;
     const r = recorder(['First lap', 'Second lap', 'Result']);
     const stack = [];                         /* indices still waiting */
@@ -35,7 +36,7 @@
     });
     r.step({
       lines: [1, 2, 3, 4, 5], views: views(null),
-      html: `<p><b>Reading the picture:</b> each bar is one number, with its index underneath. <b>res</b> holds the answer for each index; <code>Arrays.fill(res, -1)</code> has set every slot to −1, the answer for "nothing larger". The <b>stack</b> holds the indices still waiting, written as <code>[index] value</code>. The chips show the loop counter <code>i</code>, the position <code>i % n</code> it stands on (marked under the bars), the number <code>x</code> there, and the top of the stack.</p>`,
+      html: `<p><b>Reading the picture:</b> each bar is one number, with its index underneath. <b>res</b> holds the answer for each index; <code>${L('Arrays.fill(res, -1)', 'res = [-1] * n')}</code> has set every slot to −1, the answer for "nothing larger". The <b>stack</b>${L('', ' (in the Python code a plain list, with the top at its end)')} holds the indices still waiting, written as <code>[index] value</code>. The chips show the loop counter <code>i</code>, the position <code>i % n</code> it stands on (marked under the bars), the number <code>x</code> there, and the top of the stack.</p>`,
     });
 
     const shown = {};
@@ -63,7 +64,7 @@
         let tail = '';
         if (lap2 && !more && !saidNoPush) {
           saidNoPush = true;
-          tail = `<p>In this second lap nothing is pushed (<code>i &lt; n</code> is false): index ${p} already had its turn to wait in the first lap.</p>`;
+          tail = `<p>In this second lap nothing is pushed (<code>i &lt; n</code> is ${F}): index ${p} already had its turn to wait in the first lap.</p>`;
         }
         r.step({
           phase: lap2 ? 1 : 0,
@@ -91,8 +92,8 @@
           lines: [6, 7, 8, 11], views: views(i, { marks: { [p]: 'cur', ...(self ? {} : { [top]: 'read' }) }, stackMarks: { [stack.length - 1]: 'read' }, hot: ['i', 'i % n', 'x'] }),
           answer: { label: 'res so far', slots: res.slice() },
           html: lapIntro + `<p><code>x</code> = ${x}, at index ${p}. The top of the stack is ${at(top)}${self ? ', which is this very position' : ''}.</p>`
-            + `<div class="calc">${N[top]} &lt; ${x} is false</div>`
-            + `<p>${x} answers nobody.${first ? ` And in this second lap nothing is pushed (<code>i &lt; n</code> is false): index ${p} already had its turn to wait in the first lap.` : ' Nothing is pushed in the second lap.'}</p>`,
+            + `<div class="calc">${N[top]} &lt; ${x} is ${F}</div>`
+            + `<p>${x} answers nobody.${first ? ` And in this second lap nothing is pushed (<code>i &lt; n</code> is ${F}): index ${p} already had its turn to wait in the first lap.` : ' Nothing is pushed in the second lap.'}</p>`,
         });
         continue;
       }
@@ -102,7 +103,7 @@
         why = `<p>${fresh ? `<code>x</code> = ${x}, at index ${p}. ` : ''}${fresh ? 'The stack is empty, so no position is waiting' : 'The stack is now empty: every waiting position has been answered'}. Index ${i} does not know its own next greater number yet, so it is pushed onto the stack to wait.${i === 0 ? ' The stack stores the index, not the value, because the answer has to be written into <code>res</code> at that index.' : ''}</p>`;
       } else {
         why = `<p>${fresh ? `<code>x</code> = ${x}, at index ${p}. ` : ''}The top of the stack is ${at(top)}, which is ${N[top] === x ? 'equal, and equal is not smaller' : 'not smaller'}.</p>`
-          + `<div class="calc">${N[top]} &lt; ${x} is false</div>`
+          + `<div class="calc">${N[top]} &lt; ${x} is ${F}</div>`
           + (saidStop ? `<p>The loop stops, and index ${i} is pushed to wait for its own next greater number.</p>`
             : `<p>So ${x} answers nobody${fresh ? '' : ' else'}: the loop stops. There is no need to look deeper, because every value below the top is at least as large as the top. Since <code>i &lt; n</code>, index ${i} is pushed to wait for its own next greater number.</p>`);
         saidStop = true;

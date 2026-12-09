@@ -3,7 +3,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ piles }) {
+  function build({ piles }, L) {
     const p = piles.slice(), n = p.length;
     const r = recorder(['Suffix sums', 'Fill the table', 'Answer']);
     const suffix = Array(n + 1).fill(null);
@@ -87,7 +87,7 @@
           const after = i + x === n - 1 ? `only pile ${n - 1}` : `piles ${i + x}..${n - 1}`;
           const takeText = x === 1 ? `pile ${i} (${taken[0]})` : `piles ${i}..${i + x - 1} (${taken.join(', ')})`;
           let zeroNote = '';
-          if (x === 1 && !saidZero) { saidZero = true; zeroNote = `<p>The cell starts at 0, because Java fills a new <code>int</code> table with zeros, and it keeps the best try seen so far.</p>`; }
+          if (x === 1 && !saidZero) { saidZero = true; zeroNote = `<p>The cell starts at 0, because ${L('Java fills a new <code>int</code> table with zeros', 'the code built the table full of zeros')}, and it keeps the best try seen so far.</p>`; }
           const routine = x > 1 && !better && repeat('no-gain');
           r.step({
             phase: 1, lines: x === 1 ? [8, 9, 10, 14, 15, 16, 17] : [14, 15, 16, 17], routine,

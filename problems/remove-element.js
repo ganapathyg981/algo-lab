@@ -1,8 +1,8 @@
 /* Remove Element: a read pointer scans, a write pointer packs the keepers at the front. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums, val }) {
+  function build({ nums, val }, L) {
     const a = nums.slice(), n = a.length;
     const r = recorder(['Scan']);
     let k = 0, i = null;
@@ -24,7 +24,7 @@
     r.step({
       lines: [1, 2], views: views(),
       html: `<p><b>Goal:</b> remove every <b>${val}</b> from this list without making a new list, and report how many numbers are left. The numbers that stay must end up at the front.</p>`
-        + `<p><b>The plan:</b> deleting from the middle of an array is slow, because everything after the gap must slide left each time. Instead, read the list once and copy each number that is not ${val} to the next free place at the front.</p>`,
+        + `<p><b>The plan:</b> deleting from the middle of ${L('an array', 'a list')} is slow, because everything after the gap must slide left each time. Instead, read the list once and copy each number that is not ${val} to the next free place at the front.</p>`,
     });
     r.step({
       lines: [1, 2], views: views(),
@@ -39,7 +39,7 @@
           routine, recap: `skipped the ${v} at index ${i}`, lines: [3, 4], views: views({ [i]: 'bad' }), answer: ans(),
           html: `<p><span class="no">nums[${i}] = ${v} is equal to val.</span> It must go, so do nothing with it: it is not copied, and <code>k</code> stays at ${k}.`
             + (seen.skip === 1 ? ` Nothing is erased. The ${v} simply gets no place in the kept block, and a later keeper may be written over it.` : '') + `</p>`
-            + `<div class="calc">nums[${i}] != val ? ${v} != ${val} is <b>false</b></div>`,
+            + `<div class="calc">nums[${i}] != val ? ${v} != ${val} is <b>${L('false', 'False')}</b></div>`,
         });
         continue;
       }
@@ -75,6 +75,12 @@
     return r.finish();
   }
 
+  const idea = (a, second) => `Remove every copy of <code>val</code> from ${a} without using a second ${second}, and return how many numbers remain. Deleting each copy by sliding the rest left costs up to n moves per deletion. Instead keep two positions: <code>i</code> reads every number once, and <code>k</code> marks where the next kept number is written.`;
+  const insight = inc => `<span class="k">invariant: nums[0 .. k-1] holds every keeper read so far, in order</span>
+nums[i] != val   <span class="k">→ nums[k] = nums[i], ${inc}</span>
+nums[i] == val   <span class="k">→ skip it, k stays</span>
+<span class="k">k never passes i, so a write never destroys an unread number</span>`;
+
   AlgoLab.register({
     id: 'remove-element',
     category: 'Arrays & Hashing',
@@ -82,11 +88,8 @@
     subtitle: 'Read with one pointer, write with another',
     goal: 'Take every copy of one value out of a list, in place, and count what is left.',
     complexity: 'O(n) time · O(1) space',
-    idea: 'Remove every copy of <code>val</code> from an array without using a second array, and return how many numbers remain. Deleting each copy by sliding the rest left costs up to n moves per deletion. Instead keep two positions: <code>i</code> reads every number once, and <code>k</code> marks where the next kept number is written.',
-    insight: `<span class="k">invariant: nums[0 .. k-1] holds every keeper read so far, in order</span>
-nums[i] != val   <span class="k">→ nums[k] = nums[i], k++</span>
-nums[i] == val   <span class="k">→ skip it, k stays</span>
-<span class="k">k never passes i, so a write never destroys an unread number</span>`,
+    idea: both(idea('an array', 'array'), idea('a list', 'list')),
+    insight: both(insight('k++'), insight('k += 1')),
     code: {
       lang: 'Java',
       lines: [

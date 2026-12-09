@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ m, n }) {
+  function build({ m, n }, L) {
     if (m < 1 || m > 5) throw new Error('m must be between 1 and 5.');
     if (n < 1 || n > 7) throw new Error('n must be between 1 and 7.');
     const r = recorder(['Fill the table', 'Answer']);
@@ -44,7 +44,7 @@
           r.step({
             phase: 0, lines: [3, 4, 5, 6], views: views(0, 0, { [key]: 'cur' }, ['r', 'c']),
             html: `<p>Cell ${at(0, 0)} is the start. The robot is already standing here, and there is exactly one way to do that: do not move.</p><div class="calc">dp[0][0] = <b>1</b></div>`
-              + `<p>A value that is known without any calculation is called a <b>base case</b>. In the code, <code>||</code> means "or": the test is true when <code>r</code> is 0 or <code>c</code> is 0.</p>`,
+              + `<p>A value that is known without any calculation is called a <b>base case</b>. ${L('In the code, <code>||</code> means "or": the test is true when <code>r</code> is 0 or <code>c</code> is 0.', 'In the code, the test <code>r == 0 or c == 0</code> is true when <code>r</code> is 0 or <code>c</code> is 0.')}</p>`,
           });
         } else if (row === 0) {
           dp[0][col] = 1;

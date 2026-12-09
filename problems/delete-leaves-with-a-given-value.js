@@ -1,6 +1,6 @@
 /* Delete leaves with a given value: children first (post-order), so a parent that becomes a leaf is caught too. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const CODE = [
     '// TreeNode has int val, TreeNode left, TreeNode right',
@@ -16,7 +16,7 @@
     '    return root;',
     '}',
   ];
-  const L = s => CODE.findIndex(l => l.includes(s)) + 1;
+  const LN = s => CODE.findIndex(l => l.includes(s)) + 1;
 
   /* Level-order array with nulls (children of a null are not listed) -> view nodes. */
   function toNodes(arr) {
@@ -37,20 +37,21 @@
     return nodes;
   }
 
-  function levels(nodes, rootId, gone) {
+  function levels(nodes, rootId, gone, nil) {
     if (rootId == null || gone.has(rootId)) return '[]';
     const out = [], q = [rootId];
     const kid = id => (id != null && !gone.has(id) ? id : null);
     while (q.length) {
       const id = q.shift();
-      if (id == null) { out.push('null'); continue; }
+      if (id == null) { out.push(nil); continue; }
       out.push(nodes[id].val); q.push(kid(nodes[id].left), kid(nodes[id].right));
     }
-    while (out[out.length - 1] === 'null') out.pop();
+    while (out[out.length - 1] === nil) out.pop();
     return '[' + out.join(', ') + ']';
   }
 
-  function build({ tree, target }) {
+  function build({ tree, target }, L) {
+    const NIL = L('null', 'None'), MW = L('method', 'function');
     let nodes = toNodes(tree);
     const r = recorder(['Delete leaves']);
     const marks = {}, notes = {}, edgeMarks = {}, gone = new Set();
@@ -63,11 +64,11 @@
 
     const total = nodes.length;
     r.step({
-      lines: [L('static TreeNode removeLeafNodes')], views: views(),
+      lines: [LN('static TreeNode removeLeafNodes')], views: views(),
       html: `<p>Goal: delete every leaf (a node with no children) whose value is <b>${target}</b> from this ${total}-node tree. If that turns a parent into a leaf that also holds ${target}, delete it too, and keep going.</p><p>Plan: one pass looking only at today's leaves would miss those parents, and repeating the pass until nothing changes is slow. Instead, finish both children of a node before deciding about the node itself, so by the time a node is checked it is already known whether it has become a leaf.</p>`,
     });
     r.step({
-      lines: [L('static TreeNode removeLeafNodes')], views: views(),
+      lines: [LN('static TreeNode removeLeafNodes')], views: views(),
       html: `<p>Reading the picture: the <b>tree</b> is the input, with the top node <b>${nodes[0].val}</b> called the root. A node that gets deleted flashes red and then stays in the picture faded, so the shape does not jump; a faded node is no longer part of the tree. The chips show <code>target</code> and <code>node</code>, the node the code is at (named <code>root</code> in the code, because every call sees its own node as the root of a smaller tree).</p>`,
     });
 
@@ -86,10 +87,10 @@
         let rec = '';
         if (!saidRecursion) {
           saidRecursion = true;
-          rec = `<p>The method does this by calling itself on each child. This is recursion: the method calls itself and, when that call is finished, comes back to this same line. A node whose call is waiting like this is drawn purple. Handling the children before the node itself is called post-order.</p>`;
+          rec = `<p>The ${MW} does this by calling itself on each child. This is recursion: the ${MW} calls itself and, when that call is finished, comes back to this same line. A node whose call is waiting like this is drawn purple. Handling the children before the node itself is called post-order.</p>`;
         }
         r.step({
-          lines: [L('root.left = removeLeafNodes')], views: views(),
+          lines: [LN('root.left = removeLeafNodes')], views: views(),
           html: `<p>${came}Node <b>${n.val}</b> has ${n.left != null && n.right != null ? 'children' : 'a child'}, so it cannot be judged yet: the ${n.left != null && n.right != null ? 'children are' : 'child is'} cleaned up first.</p>${rec}`,
         });
         if (n.left != null) visit(n.left);
@@ -103,7 +104,7 @@
       const kept = ['left', 'right'].filter(s => alive(n[s]));
       const back = hadKids ? `Back at node <b>${n.val}</b>. ` : `${came}Node <b>${n.val}</b> has no children, so it is a leaf. `;
       const childTalk = !hadKids ? ''
-        : isLeaf ? `${lost.length === 2 ? 'Both of its children were' : 'Its only child was'} deleted, so <code>root.left</code> and <code>root.right</code> are both null now: ${n.val} has become a leaf. `
+        : isLeaf ? `${lost.length === 2 ? 'Both of its children were' : 'Its only child was'} deleted, so <code>root.left</code> and <code>root.right</code> are both ${NIL} now: ${n.val} has become a leaf. `
         : `It still has ${kept.map(s => `its ${s} child ${nodes[n[s]].val}`).join(' and ')}${lost.length ? ` (the ${lost[0]} child was deleted)` : ''}, so it is not a leaf. `;
 
       if (del) {
@@ -112,10 +113,10 @@
         notes[id] = 'deleted';
         let extra = '';
         if (hadKids && !saidCascade) { saidCascade = true; extra = `<p>This is why the children go first. At the start ${n.val} was not a leaf, and a check made before its children were handled would have kept it.</p>`; }
-        else if (!hadKids && !saidLeafDel) { saidLeafDel = true; extra = `<p>Returning null is how a node gets deleted: ${n.parent != null ? `the parent ${nodes[n.parent].val} stores what comes back in its <code>${n.side}</code> link, so that link now points at nothing` : 'the caller receives no tree at all'}.</p>`; }
+        else if (!hadKids && !saidLeafDel) { saidLeafDel = true; extra = `<p>Returning ${NIL} is how a node gets deleted: ${n.parent != null ? `the parent ${nodes[n.parent].val} stores what comes back in its <code>${n.side}</code> link, so that link now points at nothing` : 'the caller receives no tree at all'}.</p>`; }
         r.step({
-          lines: [L('root.left == null && root.right == null'), L('root.val == target'), L('return null;   //')], views: views(),
-          html: `<p>${back}${childTalk}</p><div class="calc">leaf ✓ and ${n.val} == target ${target} ✓ → <span class="no">return null</span></div><p><span class="no">Node ${n.val} is deleted.</span></p>${extra}`,
+          lines: [LN('root.left == null && root.right == null'), LN('root.val == target'), LN('return null;   //')], views: views(),
+          html: `<p>${back}${childTalk}</p><div class="calc">leaf ✓ and ${n.val} == target ${target} ✓ → <span class="no">return ${NIL}</span></div><p><span class="no">Node ${n.val} is deleted.</span></p>${extra}`,
         });
         gone.add(id);
         marks[id] = 'dim';
@@ -129,14 +130,14 @@
       if (isLeaf && !saidLeafKeep) { saidLeafKeep = true; extra = `<p>Returning the node itself means "keep me": the parent's link stays as it was.</p>`; }
       if (!isLeaf && !saidKeepInner) { saidKeepInner = true; extra = `<p>Only leaves are ever deleted. A node that still has a child stays${n.val === target ? `, even though its value is ${target}` : ''}.</p>`; }
       r.step({
-        lines: [L('root.left == null && root.right == null'), L('root.val == target'), L('return root;')], views: views(),
+        lines: [LN('root.left == null && root.right == null'), LN('root.val == target'), LN('return root;')], views: views(),
         html: `<p>${back}${childTalk}</p><div class="calc">${isLeaf ? `leaf ✓ but ${n.val} ≠ target ${target}` : `not a leaf${n.val === target ? ` (value ${n.val} == target does not matter)` : ''}`} → <span class="eq">return root</span></div><p><span class="eq">Node ${n.val} stays.</span></p>${extra}`,
       });
     }
 
     visit(0);
 
-    const text = levels(nodes, 0, gone);
+    const text = levels(nodes, 0, gone, NIL);
     const removed = gone.size;
     /* final picture: only what is left */
     if (gone.has(0)) rootId = null;
@@ -144,7 +145,7 @@
     Object.keys(notes).forEach(k => delete notes[k]);
     cur = null; hot = [];
     r.step({
-      lines: [L('static TreeNode removeLeafNodes')], views: [
+      lines: [LN('static TreeNode removeLeafNodes')], views: [
         { type: 'tree', label: 'tree after deleting', root: rootId, nodes, marks, notes, edgeMarks, emptyText: '(empty tree: every node was deleted)' },
         { type: 'vars', items: { target, node: '–' }, hot },
       ], done: true, answer: { label: 'Tree left, level by level', text },
@@ -152,6 +153,11 @@
     });
     return r.finish();
   }
+
+  const insight = nil => `root.left  = remove(root.left)    <span class="k">children first</span>
+root.right = remove(root.right)
+no children left <span class="k">and</span> val == target  <span class="k">→ return ${nil} (deleted)</span>
+otherwise                           <span class="k">→ return root (kept)</span>`;
 
   AlgoLab.register({
     id: 'delete-leaves-with-a-given-value',
@@ -161,10 +167,7 @@
     goal: 'Remove every bottom node holding a given value, again and again, until no such bottom node is left.',
     complexity: 'O(n) time · O(h) space',
     idea: 'Delete all leaves with value <code>target</code>; a parent that becomes a leaf with that value must go too. Repeating a "delete current leaves" pass until nothing changes can take many passes. Visiting children before their parent (post-order) settles everything in one pass, because a node is judged only after its subtrees are final.',
-    insight: `root.left  = remove(root.left)    <span class="k">children first</span>
-root.right = remove(root.right)
-no children left <span class="k">and</span> val == target  <span class="k">→ return null (deleted)</span>
-otherwise                           <span class="k">→ return root (kept)</span>`,
+    insight: both(insight('null'), insight('None')),
     code: { lang: 'Java', lines: CODE },
     inputs: [{ id: 'target', label: 'target', type: 'int', lo: -99, hi: 99, value: 2 }],
     presets: [

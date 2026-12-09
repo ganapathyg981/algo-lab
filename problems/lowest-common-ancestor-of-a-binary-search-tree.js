@@ -1,6 +1,6 @@
 /* Lowest common ancestor in a BST: walk down from the root until p and q stop being on the same side. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const CODE = [
     '// a BST: smaller values on the left, larger values on the right',
@@ -19,7 +19,7 @@
     '    return null;',
     '}',
   ];
-  const L = s => CODE.findIndex(l => l.includes(s)) + 1;
+  const ln = s => CODE.findIndex(l => l.includes(s)) + 1;
 
   /* Level-order array with nulls (children of a null are not listed) -> view nodes. */
   function toNodes(arr) {
@@ -40,7 +40,7 @@
     return nodes;
   }
 
-  function build({ tree, p, q }) {
+  function build({ tree, p, q }, L) {
     const nodes = toNodes(tree);
     const pid = nodes.findIndex(n => n.val === p), qid = nodes.findIndex(n => n.val === q);
     if (pid < 0 || qid < 0) throw new Error('p and q must both be values in the tree.');
@@ -58,11 +58,11 @@
     const dimAll = id => { if (id == null) return; base[id] = 'dim'; dimAll(nodes[id].left); dimAll(nodes[id].right); };
 
     r.step({
-      lines: [L('static TreeNode lowestCommonAncestor'), L('TreeNode cur = root')], views: views(),
+      lines: [ln('static TreeNode lowestCommonAncestor'), ln('TreeNode cur = root')], views: views(),
       html: `<p>Goal: find the lowest common ancestor of <b>p = ${p}</b> and <b>q = ${q}</b> in this ${nodes.length}-node tree: the deepest node that has both of them below it, where a node also counts as being below itself.</p><p>Plan: in an ordinary tree you would have to search whole subtrees to learn where p and q are. This tree is a binary search tree (BST): at every node, all smaller values are on its left and all larger values are on its right. So two comparisons at a node tell which way both targets lie. Walk down from the top while both lie on the same side, and stop at the first node where they do not.</p>`,
     });
     r.step({
-      lines: [L('static TreeNode lowestCommonAncestor'), L('TreeNode cur = root')], views: views(),
+      lines: [ln('static TreeNode lowestCommonAncestor'), ln('TreeNode cur = root')], views: views(),
       html: `<p>Reading the picture: the <b>tree</b> is the input, and the letters <code>p</code> and <code>q</code> under two nodes mark the targets, shown in amber because every step compares their values. <code>cur</code> (blue) is the node the walk is standing on, and it starts at the top node ${nodes[0].val}, the root. Grey nodes have been passed and faded parts have been ruled out. The chips show <code>p</code>, <code>q</code> and <code>cur</code> as values.</p>`,
     });
 
@@ -74,7 +74,7 @@
       const op = side === 'left' ? '&lt;' : '&gt;', word = side === 'left' ? 'smaller' : 'larger';
       moved = [];
       r.step({
-        lines: side === 'left' ? [L('while'), L('p.val < cur.val')] : [L('while'), L('p.val < cur.val'), L('p.val > cur.val')], views: views(),
+        lines: side === 'left' ? [ln('while'), ln('p.val < cur.val')] : [ln('while'), ln('p.val < cur.val'), ln('p.val > cur.val')], views: views(),
         html: `<p>Compare both targets with <code>cur</code> = ${n.val}.</p><div class="calc">p = ${p} ${op} ${n.val} and q = ${q} ${op} ${n.val}</div><p>Both are ${word} than ${n.val}. In a BST every ${word} value lives in the ${side} subtree, so p and q are both down there, and so is the lowest node that sits above them both.</p>`,
       });
       const next = n[side];
@@ -87,7 +87,7 @@
       const why = saidWhy ? '' : ` Node ${from} is a common ancestor, but not the lowest one, so it is passed (grey).`;
       saidWhy = true;
       r.step({
-        lines: [L(side === 'left' ? 'cur = cur.left' : 'cur = cur.right')], views: views(),
+        lines: [ln(side === 'left' ? 'cur = cur.left' : 'cur = cur.right')], views: views(),
         html: `<p>Move <code>cur</code> to the ${side} child of ${from}: node <b>${nodes[c].val}</b>.${why} ${n[side === 'left' ? 'right' : 'left'] != null ? `The ${side === 'left' ? 'right' : 'left'} side of ${from} holds neither target, so it is ruled out (faded).` : ''}</p>`,
       });
     }
@@ -98,13 +98,13 @@
     const lo = Math.min(p, q), hi = Math.max(p, q);
     const self = c === pid ? 'p' : 'q', other = c === pid ? 'q' : 'p', otherVal = c === pid ? q : p;
     r.step({
-      lines: [L('while'), L('p.val < cur.val'), L('p.val > cur.val'), L('} else {')], views: views(),
+      lines: [ln('while'), ln('p.val < cur.val'), ln('p.val > cur.val'), ln('} else {')], views: views(),
       html: isSelf
-        ? `<p>Compare both targets with <code>cur</code> = ${n.val}.</p><div class="calc">${self} = ${n.val} is <code>cur</code> itself, so it is neither smaller nor larger than ${n.val}</div><p>Neither <code>if</code> is true, so the walk stops here. <code>cur</code> is ${self}, and ${other} = ${otherVal} lies below it. Going down either side would leave ${self} behind.</p>`
-        : `<p>Compare both targets with <code>cur</code> = ${n.val}.</p><div class="calc">${lo} &lt; <b>${n.val}</b> &lt; ${hi}</div><p>One target is smaller than ${n.val} and the other is larger, so neither <code>if</code> is true: p and q go separate ways here, one into the left subtree and one into the right. Going down either side would leave one of them behind.</p>`,
+        ? `<p>Compare both targets with <code>cur</code> = ${n.val}.</p><div class="calc">${self} = ${n.val} is <code>cur</code> itself, so it is neither smaller nor larger than ${n.val}</div><p>${L('Neither <code>if</code> is true', 'Neither the <code>if</code> nor the <code>elif</code> is true')}, so the walk stops here. <code>cur</code> is ${self}, and ${other} = ${otherVal} lies below it. Going down either side would leave ${self} behind.</p>`
+        : `<p>Compare both targets with <code>cur</code> = ${n.val}.</p><div class="calc">${lo} &lt; <b>${n.val}</b> &lt; ${hi}</div><p>One target is smaller than ${n.val} and the other is larger, so ${L('neither <code>if</code> is true', 'neither the <code>if</code> nor the <code>elif</code> is true')}: p and q go separate ways here, one into the left subtree and one into the right. Going down either side would leave one of them behind.</p>`,
     });
     r.step({
-      lines: [L('return cur')], views: views(true), done: true, answer: { label: 'Lowest common ancestor', text: n.val },
+      lines: [ln('return cur')], views: views(true), done: true, answer: { label: 'Lowest common ancestor', text: n.val },
       html: `<p><span class="eq">The lowest common ancestor of ${p} and ${q} is ${n.val}.</span> ${c === 0 ? `The walk never had to move: the root itself is where it stops` : `Every node passed on the way down had both targets on one side, so each was a common ancestor with a lower one beneath it. Node ${n.val} is the first where that stops`}, ${isSelf ? `because it is ${self} itself with ${other} below it` : 'because the targets split to different sides'}, so no deeper node has both below it. The walk looks at one node per level and never searches a subtree.</p>`,
     });
     return r.finish();

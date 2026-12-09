@@ -1,8 +1,8 @@
 def car_fleet(target: int, position: list[int], speed: list[int]) -> int:  #@1
     n = len(position)  #@2
-    cars = [[0, 0] for _ in range(n)]  #@3
+    cars = []  #@3
     for i in range(n):  #@4
-        cars[i] = [position[i], speed[i]]  #@5
+        cars.append([position[i], speed[i]])  #@5
     cars.sort(key=lambda car: car[0], reverse=True)  #@7
     stack = []  #@8
     for car in cars:  #@9

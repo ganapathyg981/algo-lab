@@ -1,8 +1,4 @@
-parent: list[int] = []  #@1
-
-
 def can_traverse_all_pairs(nums: list[int]) -> bool:  #@3
-    global parent
     n = len(nums)  #@4
     if n == 1:  #@5
         return True  #@5
@@ -12,6 +8,15 @@ def can_traverse_all_pairs(nums: list[int]) -> bool:  #@3
     parent = [0] * (n + max_val + 1)  # slot n + p stands for prime p  #@8
     for i in range(len(parent)):  #@9
         parent[i] = i  #@9
+
+    def find(x: int) -> int:  #@27
+        while parent[x] != x:  #@28
+            x = parent[x]  #@28
+        return x  #@29
+
+    def union(a: int, b: int) -> None:  #@32
+        parent[find(a)] = find(b)  #@33
+
     for i in range(n):  #@10
         x = nums[i]  #@11
         if x == 1:  # 1 shares no prime with anything  #@12
@@ -30,16 +35,6 @@ def can_traverse_all_pairs(nums: list[int]) -> bool:  #@3
         if find(i) != root:  #@23
             return False  #@23
     return True  #@24
-
-
-def find(x: int) -> int:  #@27
-    while parent[x] != x:  #@28
-        x = parent[x]  #@28
-    return x  #@29
-
-
-def union(a: int, b: int) -> None:  #@32
-    parent[find(a)] = find(b)  #@33
 
 # ---- tests (not shown in the app) ----
 assert can_traverse_all_pairs([6, 15, 35]) is True

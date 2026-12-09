@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ piles, h }) {
+  function build({ piles, h }, L) {
     const n = piles.length;
     if (h < n) throw new Error('h must be at least the number of piles: Koko eats from only one pile per hour.');
     const max = Math.max(...piles);
@@ -42,7 +42,7 @@
     r.step({
       phase: 0, lines: [2, 3, 4], views: views(null, null, {}, ['lo', 'hi', 'ans']),
       html: `<p>First decide which speeds are worth looking at. The slowest possible speed is 1 banana an hour: <code>lo = 1</code>.</p>`
-        + `<p>The loop <code>for (int p : piles)</code> means "take each pile in turn and call it <code>p</code>"; <code>Math.max(a, b)</code> gives the larger of two numbers, so the loop leaves the biggest pile in <code>hi</code>: <b>${max}</b>. At speed ${max} every pile is gone in one hour, ${n} hour${n > 1 ? 's' : ''} in total, which is within ${h}. Going faster never helps, because she still eats only one pile per hour.</p>`
+        + `<p>The loop <code>${L('for (int p : piles)', 'for p in piles')}</code> means "take each pile in turn and call it <code>p</code>"; <code>${L('Math.max(a, b)', 'max(a, b)')}</code> gives the larger of two numbers, so the loop leaves the biggest pile in <code>hi</code>: <b>${max}</b>. At speed ${max} every pile is gone in one hour, ${n} hour${n > 1 ? 's' : ''} in total, which is within ${h}. Going faster never helps, because she still eats only one pile per hour.</p>`
         + `<p>So speed ${max} is a sure yes. Remember it as the answer so far: <code>ans = ${max}</code> (purple).</p>`,
     });
 
@@ -53,8 +53,8 @@
       hrs = piles.map(() => '');
       r.step({
         phase: 1, lines: [5, 6], views: views(k, null, { [k - 1]: 'read' }, ['k']),
-        html: `<p>${lo === hi ? `Only speed ${lo} is still in play. Test it.` : `Speeds ${lo} to ${hi} are still in play. Test the middle one.`}</p><div class="calc">k = ${lo} + (${hi} - ${lo}) / 2 = <b>${k}</b>${rounds ? ' (integer division rounds down)' : ''}</div>`
-          + (rounds ? `<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>` : ''),
+        html: `<p>${lo === hi ? `Only speed ${lo} is still in play. Test it.` : `Speeds ${lo} to ${hi} are still in play. Test the middle one.`}</p><div class="calc">k = ${L(`${lo} + (${hi} - ${lo}) / 2`, `(${lo} + ${hi}) // 2`)} = <b>${k}</b>${rounds ? ' (integer division rounds down)' : ''}</div>`
+          + (rounds ? L(`<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>`, `<p>${lo + hi} / 2 is ${(lo + hi) / 2}, but <code>//</code> is Python's integer division: it drops the fraction, so the result is ${Math.floor((lo + hi) / 2)}.</p>`) : ''),
       });
 
       hrs = piles.map(p => ceil(p, k));
@@ -64,9 +64,9 @@
       r.step({
         phase: 1, lines: [7, 8], views: views(k, hours, { [k - 1]: 'read' }, ['hours'], 'cur'),
         html: `<p>How long does Koko need at ${k} banana${k > 1 ? 's' : ''} an hour? Work out the hours for each pile and add them up.</p>`
-          + piles.map(p => `<div class="calc">pile of ${p}: (${p} + ${k} - 1) / ${k} = ${p + k - 1} / ${k} = <b>${ceil(p, k)}</b> hour${ceil(p, k) > 1 ? 's' : ''}</div>`).join('')
+          + piles.map(p => `<div class="calc">pile of ${p}: (${p} + ${k} - 1) ${L('/', '//')} ${k} = ${p + k - 1} ${L('/', '//')} ${k} = <b>${ceil(p, k)}</b> hour${ceil(p, k) > 1 ? 's' : ''}</div>`).join('')
           + `<div class="calc">hours = ${hrs.join(' + ')}${n > 1 ? ` = <b>${hours}</b>` : ''}</div>`
-          + (firstCeil ? `<p>A pile of <code>p</code> bananas takes <code>p / k</code> hours <b>rounded up</b>: a leftover part of a pile still uses up a whole hour. Java's integer division rounds down, so the code first adds <code>k - 1</code>; that pushes any leftover over the next whole number. <code>long</code> is a whole-number type with a bigger range than <code>int</code>, used because with huge piles the total could outgrow an <code>int</code>.</p>` : ''),
+          + (firstCeil ? `<p>A pile of <code>p</code> bananas takes <code>p / k</code> hours <b>rounded up</b>: a leftover part of a pile still uses up a whole hour. ${L(`Java's integer division rounds down, so the code first adds <code>k - 1</code>; that pushes any leftover over the next whole number. <code>long</code> is a whole-number type with a bigger range than <code>int</code>, used because with huge piles the total could outgrow an <code>int</code>.`, `Python's integer division <code>//</code> rounds down, so the code first adds <code>k - 1</code>; that pushes any leftover over the next whole number. Python's integers have no upper limit, so <code>hours</code> cannot overflow even with huge piles.`)}</p>` : ''),
       });
 
       if (hours <= h) {

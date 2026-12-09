@@ -1,8 +1,9 @@
 /* Reorder List: find the middle, reverse the second half, weave the two halves together. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ values }) {
+  function build({ values }, L) {
+    const NUL = L('null', 'None'), NX = L('next', 'nxt');
     const a = values.slice(), n = a.length;
     const r = recorder(['Find the middle', 'Reverse the second half', 'Weave the halves']);
     let stage = 0, slow = 0, fast = n > 1 ? 1 : n;       /* indexes into a; n stands for null */
@@ -11,7 +12,7 @@
     let sArrows = [], aArrows = [], bArrows = [];
     let fi = 0, si = 0, n1 = null, n2 = null;            /* weave state: indexes into A and B */
     let res = [], complete = false, final = false;       /* res: [{ v, half: 'a' | 'b', k }] */
-    const nm = (arr, i) => (i == null ? '–' : i < 0 || i >= arr.length ? 'null' : String(arr[i]));
+    const nm = (arr, i) => (i == null ? '–' : i < 0 || i >= arr.length ? NUL : String(arr[i]));
     const wTone = (k, at) => (final ? 'match' : k < at ? 'done' : k === at ? 'cur' : undefined);
     const clean = m => { Object.keys(m).forEach(k => { if (!m[k]) delete m[k]; }); return m; };
 
@@ -27,7 +28,7 @@
         if (sec < S.length) m[sec] = 'cur';
         row1 = { type: 'array', kind: 'linked', label: 'first half (cut off from the rest)', items: A, marks: {}, pointers: { slow: A.length - 1 } };
         row2 = S.length
-          ? { type: 'array', kind: 'linked', label: 'second half, being reversed (← = link already turned around)', items: S, arrows: sArrows, leadNull: true, leadArrow: lead, marks: m, pointers: { prev, second: sec, next: nxt } }
+          ? { type: 'array', kind: 'linked', label: 'second half, being reversed (← = link already turned around)', items: S, arrows: sArrows, leadNull: true, leadArrow: lead, marks: m, pointers: { prev, second: sec, [NX]: nxt } }
           : { type: 'array', label: 'second half', items: [], emptyText: '(empty: there is no second half)' };
         chips = { slow: nm(A, A.length - 1), fast: nm(a, fast), second: nm(S, sec), prev: nm(S, prev), first: '–' };
       } else {
@@ -59,7 +60,7 @@
     });
     r.step({
       lines: [2], views: views(),
-      html: `<p><b>Reading the picture:</b> each box is a node, each arrow its <code>.next</code>, and <b>null</b> means "no node". The top row is the list. The second row will hold the second half once it is cut off, and the third row will show the finished order as it forms.</p>`
+      html: `<p><b>Reading the picture:</b> each box is a node, each arrow its <code>.next</code>, and <b>${NUL}</b> means "no node". The top row is the list. The second row will hold the second half once it is cut off, and the third row will show the finished order as it forms.</p>`
         + `<p>Pointers are names that refer to one node. <code>slow</code> starts on the first node, <b>${a[0]}</b> (the <code>head</code>), and <code>fast</code> starts one node ahead, on <b>${nm(a, fast)}</b>. The chips repeat every pointer; "–" means not used yet.</p>`,
     });
 
@@ -79,7 +80,7 @@
     const half = {}; for (let k = p; k < n; k++) half[k] = 'path';
     r.step({
       lines: [3, 7], views: views({ m1: { [m]: 'cur', ...half }, p1: { second: p }, second: nm(a, p), hot: ['second'] }),
-      html: `<p>${fast >= n ? '<code>fast</code> is <b>null</b>' : `<code>fast</code> is on the last node, ${a[fast]}, so <code>fast.next</code> is <b>null</b>`}: the walk stops. <code>slow</code> is on <b>${a[m]}</b>, the last node of the first half.</p>`
+      html: `<p>${fast >= n ? `<code>fast</code> is <b>${NUL}</b>` : `<code>fast</code> is on the last node, ${a[fast]}, so <code>fast.next</code> is <b>${NUL}</b>`}: the walk stops. <code>slow</code> is on <b>${a[m]}</b>, the last node of the first half.</p>`
         + `<div class="calc">second = slow.next = <b>${nm(a, p)}</b></div>`
         + (q ? `<p>The second half is ${a.slice(p).join(' → ')}, shown in purple.</p>` : `<p>There is no node after ${a[m]}, so the second half is empty.</p>`),
     });
@@ -88,8 +89,8 @@
     r.step({
       phase: 1, lines: [8, 9], views: views({ hot: ['prev'] }),
       html: q
-        ? `<p><code>slow.next = null</code> cuts the list after ${a[m]}. There are now two separate lists: ${A.join(' → ')} → null, and ${S.join(' → ')} → null in the second row.</p><p><code>prev = null</code> prepares the reversal: <code>prev</code> will always be the node the next flipped link should point back to. It sits on the null drawn left of the second half.</p>`
-        : `<p><code>slow.next = null</code> changes nothing here, ${a[m]} already pointed at null. With an empty second half there is nothing to reverse.</p>`,
+        ? `<p><code>slow.next = ${NUL}</code> cuts the list after ${a[m]}. There are now two separate lists: ${A.join(' → ')} → ${NUL}, and ${S.join(' → ')} → ${NUL} in the second row.</p><p><code>prev = ${NUL}</code> prepares the reversal: <code>prev</code> will always be the node the next flipped link should point back to. It sits on the ${NUL} drawn left of the second half.</p>`
+        : `<p><code>slow.next = ${NUL}</code> changes nothing here, ${a[m]} already pointed at ${NUL}. With an empty second half there is nothing to reverse.</p>`,
     });
 
     while (sec < q) {
@@ -99,16 +100,16 @@
       if (sec === 0) lead = 'left'; else sArrows[sec - 1] = 'left';
       r.step({
         lines: [10, 11, 12], views: views({ hot: [] }),
-        html: `<p><code>second</code> is on <b>${S[sec]}</b>. Save the node after it in <code>next</code>, then turn its link around to point at <code>prev</code>.</p>`
-          + `<div class="calc">next = <b>${nm(S, nxt)}</b> &nbsp; ${S[sec]}.next = <b>${nm(S, prev)}</b></div>`
-          + (first ? `<p>The save comes first because the flip overwrites <code>${S[sec]}.next</code>. Without the copy in <code>next</code> the rest of this half could not be reached any more. The empty gap to the right of ${S[sec]} is the link that was just removed.</p>` : ''),
+        html: `<p><code>second</code> is on <b>${S[sec]}</b>. Save the node after it in <code>${NX}</code>, then turn its link around to point at <code>prev</code>.</p>`
+          + `<div class="calc">${NX} = <b>${nm(S, nxt)}</b> &nbsp; ${S[sec]}.next = <b>${nm(S, prev)}</b></div>`
+          + (first ? `<p>The save comes first because the flip overwrites <code>${S[sec]}.next</code>. Without the copy in <code>${NX}</code> the rest of this half could not be reached any more. The empty gap to the right of ${S[sec]} is the link that was just removed.</p>` : ''),
       });
       prev = sec; sec = nxt; nxt = null;
       r.step({
         routine: prev >= 2, recap: `prev moved onto ${S[prev]}, second onto ${nm(S, sec)}`,
         lines: [13, 14], views: views({ hot: ['prev', 'second'] }),
         html: `<p>Slide both pointers one node to the right: <code>prev</code> onto <b>${S[prev]}</b>, <code>second</code> onto <b>${nm(S, sec)}</b>.</p>`
-          + `<p>Everything left of <code>second</code> is reversed: ${S.slice(0, prev + 1).reverse().join(' → ')} → null.</p>`,
+          + `<p>Everything left of <code>second</code> is reversed: ${S.slice(0, prev + 1).reverse().join(' → ')} → ${NUL}.</p>`,
       });
     }
 
@@ -117,9 +118,9 @@
     r.step({
       phase: 2, lines: [10, 16, 17], views: views({ hot: ['first', 'second'] }),
       html: q
-        ? `<p><code>second</code> reached null, so the reversal is finished and <code>prev</code> is on <b>${B[0]}</b>, the old last node. The second row is redrawn left to right following its arrows: the same nodes and links, ${B.join(' → ')} → null.</p>`
+        ? `<p><code>second</code> reached ${NUL}, so the reversal is finished and <code>prev</code> is on <b>${B[0]}</b>, the old last node. The second row is redrawn left to right following its arrows: the same nodes and links, ${B.join(' → ')} → ${NUL}.</p>`
           + `<p>Now weave. <code>first</code> starts on the head, <b>${A[0]}</b>, and <code>second</code> on <b>${B[0]}</b>. The third row shows the finished chain from the head, which so far is only ${A[0]}.</p>`
-        : `<p><code>second</code> is null straight away, so the reversal loop does nothing. <code>first = head</code> and <code>second = prev = null</code>: there is nothing to weave in.</p>`,
+        : `<p><code>second</code> is ${NUL} straight away, so the reversal loop does nothing. ${L('<code>first = head</code> and <code>second = prev = null</code>', '<code>first = head</code>, and <code>second = prev</code>, which is None')}: there is nothing to weave in.</p>`,
     });
 
     for (let k = 0; k < q; k++) {
@@ -127,7 +128,7 @@
       r.step({
         routine: k >= 2, recap: `saved next1 = ${nm(A, n1)} and next2 = ${nm(B, n2)}`,
         lines: [18, 19], views: views({}),
-        html: `<p><code>second</code> is on ${B[si]}, not null, so there is a node to weave in. First remember where each half continues, because the next two lines overwrite both links.</p>`
+        html: `<p><code>second</code> is on ${B[si]}, not ${NUL}, so there is a node to weave in. First remember where each half continues, because the next two lines overwrite both links.</p>`
           + `<div class="calc">next1 = ${A[fi]}.next = <b>${nm(A, n1)}</b> &nbsp; next2 = ${B[si]}.next = <b>${nm(B, n2)}</b></div>`,
       });
       aArrows[fi] = 'none';
@@ -139,7 +140,7 @@
         lines: [20, 21], views: views({}),
         html: `<p>Put ${B[si]} between ${A[fi]} and the node that used to follow ${A[fi]}.</p>`
           + `<div class="calc">${A[fi]}.next = <b>${B[si]}</b> &nbsp; ${B[si]}.next = next1 = <b>${nm(A, n1)}</b></div>`
-          + `<p>The third row now reads ${res.map(x => x.v).join(' → ')}${complete ? ' → null' : ''}.`
+          + `<p>The third row now reads ${res.map(x => x.v).join(' → ')}${complete ? ` → ${NUL}` : ''}.`
           + (k === 0 ? ` In the two rows above, the gap after a node is empty when its link no longer leads to its old neighbour.` : '') + `</p>`,
       });
       fi = n1; si = n2; n1 = n2 = null;
@@ -154,9 +155,9 @@
     const out = res.map(x => x.v);
     r.step({
       lines: [18], views: views({}), done: true, answer: { label: 'Reordered list', text: out.join(' → ') },
-      html: (q ? `<p><span class="eq"><code>second</code> is null, so every node of the second half has been woven in. The list now reads ${out.join(' → ')} → null.</span></p>`
-        : `<p><span class="eq"><code>second</code> is null, so the weave loop does nothing. A list of one node is already in the right order: ${out.join(' → ')} → null.</span></p>`)
-        + `<p>It is correct because the first half supplies first, second, third… in order, and the reversed second half supplies last, second-last… in order, and the weave alternates between them. The method returns nothing: the caller's <code>head</code> still points at ${a[0]}, and the links behind it were changed in place.</p>`,
+      html: (q ? `<p><span class="eq"><code>second</code> is ${NUL}, so every node of the second half has been woven in. The list now reads ${out.join(' → ')} → ${NUL}.</span></p>`
+        : `<p><span class="eq"><code>second</code> is ${NUL}, so the weave loop does nothing. A list of one node is already in the right order: ${out.join(' → ')} → ${NUL}.</span></p>`)
+        + `<p>It is correct because the first half supplies first, second, third… in order, and the reversed second half supplies last, second-last… in order, and the weave alternates between them. The ${L('method', 'function')} returns nothing: the caller's <code>head</code> still points at ${a[0]}, and the links behind it were changed in place.</p>`,
     });
     return r.finish();
   }
@@ -169,10 +170,13 @@
     goal: 'Rearrange a linked list to first, last, second, second-last, and so on, by changing links only.',
     complexity: 'O(n) time · O(1) space',
     idea: 'Reorder L0 → L1 → … → Ln into L0 → Ln → L1 → Ln-1 → … without creating nodes. A singly linked list cannot be walked backward, so fetching the last node over and over costs a full walk each time. Three simple passes avoid that: a slow and a fast pointer find the middle, the second half is reversed so its nodes come out last-first, and the two halves are then joined one node from each in turn.',
-    insight: `<span class="k">1. middle: </span> slow moves 1, fast moves 2
+    insight: both(`<span class="k">1. middle: </span> slow moves 1, fast moves 2
 <span class="k">2. reverse:</span> next = second.next; second.next = prev
 <span class="k">3. weave:  </span> first.next = second; second.next = next1
-<span class="k">reversing puts the last node at the front of its half</span>`,
+<span class="k">reversing puts the last node at the front of its half</span>`, `<span class="k">1. middle: </span> slow moves 1, fast moves 2
+<span class="k">2. reverse:</span> nxt = second.next, then second.next = prev
+<span class="k">3. weave:  </span> first.next = second, then second.next = next1
+<span class="k">reversing puts the last node at the front of its half</span>`),
     code: {
       lang: 'Java',
       lines: [

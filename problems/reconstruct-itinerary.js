@@ -1,8 +1,8 @@
 /* Reconstruct Itinerary: Hierholzer's algorithm. Fly the smallest ticket first; write an airport down when stuck. */
 (function () {
-  const { recorder, esc } = AlgoLab;
+  const { recorder, esc, both } = AlgoLab;
 
-  function build({ nodes, tickets }) {
+  function build({ nodes, tickets }, L) {
     if (!Array.isArray(tickets) || !tickets.length) throw new Error('At least one ticket is needed.');
     if (tickets.length > 8) throw new Error('At most 8 tickets.');
     const ids = nodes.map(x => x.id);
@@ -57,8 +57,8 @@
     built = true;
     r.step({
       lines: [5, 6, 7, 8], views: views(),
-      html: `<p>First sort the tickets by where they leave from. <code>adj</code> is a <b>hash map</b>, a lookup table: give it an airport and it hands back that airport's list. <code>computeIfAbsent</code> fetches the list, creating an empty one the first time an airport is seen, and <code>offer</code> adds the destination to it.</p>`
-        + `<p>Each list is a <code>PriorityQueue</code>, also called a <b>min-heap</b>: a waiting list that always hands back its smallest item first. For text, smallest means first in alphabetical order, so the table shows each list in that order. "–" means no ticket leaves from there.</p>`,
+      html: `<p>First sort the tickets by where they leave from. <code>adj</code> is ${L('a <b>hash map</b>', 'a <b>dictionary</b> (a <code>dict</code>, Python\'s hash map)')}, a lookup table: give it an airport and it hands back that airport's list. ${L('<code>computeIfAbsent</code> fetches the list, creating an empty one the first time an airport is seen, and <code>offer</code> adds the destination to it.', '<code>if t[0] not in adj</code> creates an empty list the first time an airport is seen, and <code>heapq.heappush</code> adds the destination to it.')}</p>`
+        + `<p>${L('Each list is a <code>PriorityQueue</code>, also called a <b>min-heap</b>', 'Each list is kept as a <b>min-heap</b> by the <code>heapq</code> module')}: a waiting list that always hands back its smallest item first. For text, smallest means first in alphabetical order, so the table shows each list in that order. "–" means no ticket leaves from there.</p>`,
     });
 
     let firstTake = true, firstStuck = true, firstBack = true, firstDeadEnd = true;
@@ -77,8 +77,8 @@
         r.step({
           phase: 1, lines: [14, 15, 16, 13], views: views({ edge: a + '-' + b, airport: b }),
           html: lead
-            + `<p>${options.length > 1 ? `<b>${esc(b)}</b> is the smallest, so take it` : `Take the ticket to <b>${esc(b)}</b>`}${firstTake ? `: <code>poll</code> removes it from ${esc(a)}'s list, so it can never be used twice, and <code>dfs(${esc(b)})</code> starts.` : ` and start <code>dfs(${esc(b)})</code>.`}</p>`
-            + (firstTake ? `<p><code>dfs</code> calling <code>dfs</code> is <b>recursion</b>: the method calls itself, and when that inner call ends, the outer one carries on from this line. The call stack remembers every call that is still waiting.</p>` : ''),
+            + `<p>${options.length > 1 ? `<b>${esc(b)}</b> is the smallest, so take it` : `Take the ticket to <b>${esc(b)}</b>`}${firstTake ? `: <code>${L('poll', 'heapq.heappop')}</code> removes it from ${esc(a)}'s list, so it can never be used twice, and <code>dfs(${esc(b)})</code> starts.` : ` and start <code>dfs(${esc(b)})</code>.`}</p>`
+            + (firstTake ? `<p><code>dfs</code> calling <code>dfs</code> is <b>recursion</b>: the ${L('method', 'function')} calls itself, and when that inner call ends, the outer one carries on from this line. The call stack remembers every call that is still waiting.</p>` : ''),
         });
         firstTake = false;
         dfs(b, a);
@@ -89,7 +89,7 @@
       const remaining = E - usedCount;
       let why;
       if (firstStuck) {
-        why = `<p><span class="rd">${esc(a)} has no unused ticket, so the search is stuck here.</span>${remaining ? ` ${remaining} ticket${remaining === 1 ? ' is' : 's are'} still unused elsewhere, and that is fine.` : ' Every ticket is used.'} Nothing can come after ${esc(a)} from here, so ${esc(a)} is the <b>last stop</b> of the trip. Put it in <code>route</code>; <code>addFirst</code> adds at the front, so later airports will line up before it.</p>`
+        why = `<p><span class="rd">${esc(a)} has no unused ticket, so the search is stuck here.</span>${remaining ? ` ${remaining} ticket${remaining === 1 ? ' is' : 's are'} still unused elsewhere, and that is fine.` : ' Every ticket is used.'} Nothing can come after ${esc(a)} from here, so ${esc(a)} is the <b>last stop</b> of the trip. Put it in <code>route</code>${L('; <code>addFirst</code>', ', a <code>deque</code> (a list that can grow at both ends); <code>appendleft</code>')} adds at the front, so later airports will line up before it.</p>`
           + `<p>This is the whole trick, known as Hierholzer's algorithm: an airport is written down only once all its tickets are used, so everything that must follow it is already in the route.</p>`;
       } else if (deadEnd && remaining && firstDeadEnd) {
         why = `<p><span class="rd">${esc(a)} has no unused ticket: stuck again, with ${remaining} ticket${remaining === 1 ? '' : 's'} still unused elsewhere.</span> Whatever is flown later, the trip has to pass through here before the stops already written, so ${esc(a)} goes in front of them.</p>`;
@@ -125,6 +125,11 @@
 
   function fact(k) { let f = 1; for (let i = 2; i <= k; i++) f *= i; return f; }
 
+  const insight = add => `<span class="k">dfs(airport):</span>
+while airport has an unused ticket: take the smallest, dfs(its destination)
+${add}<span class="k">← only when stuck</span>
+<span class="k">the first airport written is the last stop of the trip</span>`;
+
   AlgoLab.register({
     id: 'reconstruct-itinerary',
     category: 'Advanced Graphs',
@@ -133,10 +138,7 @@
     goal: 'Given a pile of plane tickets and a starting airport, find the order that uses every ticket exactly once, the alphabetically first one if there are several.',
     complexity: 'O(E log E) time · O(E) space',
     idea: 'Each ticket is a one-way flight, and all of them must be used once, starting at JFK. Trying every order of the tickets is factorial. Always flying the smallest ticket can run into a dead end early, so the trick (Hierholzer\'s algorithm) is to keep flying anyway and write an airport down only when it has no ticket left: the dead end becomes the end of the trip, and the route is built from the back.',
-    insight: `<span class="k">dfs(airport):</span>
-while airport has an unused ticket: take the smallest, dfs(its destination)
-route.addFirst(airport)            <span class="k">← only when stuck</span>
-<span class="k">the first airport written is the last stop of the trip</span>`,
+    insight: both(insight('route.addFirst(airport)            '), insight('route.appendleft(airport)          ')),
     code: {
       lang: 'Java',
       lines: [

@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ bills }) {
+  function build({ bills }, L) {
     const a = bills.slice();
     if (a.some(b => b !== 5 && b !== 10 && b !== 20)) throw new Error('Every bill must be 5, 10 or 20.');
     const n = a.length;
@@ -39,7 +39,7 @@
         r.step({
           lines: [3, 4, 5], views: views(i, { marks: { [i]: 'match' }, hot: ['five'] }),
           html: `<p>Customer ${i} pays with a $5 bill, the exact price. No change is due, so the bill goes into the till.</p><div class="calc">five = ${five - 1} + 1 = <b>${five}</b></div>`
-            + (saidFive ? '' : `<p><code>five++</code> is Java shorthand for "add 1 to five".</p>`),
+            + (saidFive ? '' : `<p><code>${L('five++', 'five += 1')}</code> is ${L('Java', 'Python')} shorthand for "add 1 to five".</p>`),
         });
         saidFive = true;
       } else if (b === 10) {
@@ -47,8 +47,8 @@
           ok = false;
           r.step({
             lines: [6, 7], views: views(i, { marks: { [i]: 'bad' } }), done: true,
-            answer: { label: 'Everyone gets change', text: 'false' },
-            html: `<p>Customer ${i} pays with $10 and needs $10 − $5 = $5 back. <span class="no">The till holds no $5 bill</span>, so the change cannot be given. Return <code>false</code>.</p>`
+            answer: { label: 'Everyone gets change', text: L('false', 'False') },
+            html: `<p>Customer ${i} pays with $10 and needs $10 − $5 = $5 back. <span class="no">The till holds no $5 bill</span>, so the change cannot be given. Return <code>${L('false', 'False')}</code>.</p>`
               + `<p>The greedy rule (always take the choice that looks best right now, and never go back) did not cause this. It only ever spends a $5 where nothing else works, so no other way of giving change earlier would have left more $5 bills.</p>`,
           });
         } else {
@@ -56,7 +56,7 @@
           r.step({
             lines: [6, 7, 8], views: views(i, { marks: { [i]: 'match' }, hot: ['five', 'ten'] }),
             html: `<p>Customer ${i} pays with $10 and needs $10 − $5 = $5 back. The only way to make $5 is one $5 bill. We have one, so hand it over and keep the $10.</p><div class="calc">five = ${five + 1} − 1 = <b>${five}</b>,  ten = ${ten - 1} + 1 = <b>${ten}</b></div>`
-              + (saidTen ? '' : `<p><code>five--</code> means "take 1 away from five".</p>`),
+              + (saidTen ? '' : `<p><code>${L('five--', 'five -= 1')}</code> means "take 1 away from five".</p>`),
           });
           saidTen = true;
         }
@@ -78,8 +78,8 @@
           ok = false;
           r.step({
             lines: [9, 10, 11, 12], views: views(i, { marks: { [i]: 'bad' } }), done: true,
-            answer: { label: 'Everyone gets change', text: 'false' },
-            html: `<p>Customer ${i} pays with $20 and needs $15 back. That takes $10 + $5 or $5 + $5 + $5. The till holds ${ten} $10 and ${five} $5, so <span class="no">neither way is possible</span>. Return <code>false</code>.</p>`
+            answer: { label: 'Everyone gets change', text: L('false', 'False') },
+            html: `<p>Customer ${i} pays with $20 and needs $15 back. That takes $10 + $5 or $5 + $5 + $5. The till holds ${ten} $10 and ${five} $5, so <span class="no">neither way is possible</span>. Return <code>${L('false', 'False')}</code>.</p>`
               + `<p>The greedy rule (always take the choice that looks best right now, and never go back) did not cause this. Giving a $10 first always leaves at least as many $5 bills as any other choice, and $5 bills are the only thing that can run short. So no other way of giving change would have worked either.</p>`,
           });
         }
@@ -90,8 +90,8 @@
     if (ok) {
       r.step({
         lines: [15], views: views(n), done: true,
-        answer: { label: 'Everyone gets change', text: 'true' },
-        html: `<p><span class="eq">All ${n} customer${n === 1 ? ' was' : 's were'} served with correct change.</span> Return <code>true</code>. The till ends with ${five} $5 and ${ten} $10.</p>`
+        answer: { label: 'Everyone gets change', text: L('true', 'True') },
+        html: `<p><span class="eq">All ${n} customer${n === 1 ? ' was' : 's were'} served with correct change.</span> Return <code>${L('true', 'True')}</code>. The till ends with ${five} $5 and ${ten} $10.</p>`
           + `<p>This is a greedy method: at each customer it takes the choice that looks best right now and never goes back. That is safe here because a $5 bill can do everything a $10 bill can do and more, so spending the $10 first can never leave us worse off for any later customer.</p>`,
       });
     }

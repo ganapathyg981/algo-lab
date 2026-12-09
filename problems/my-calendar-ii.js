@@ -2,7 +2,7 @@
    booking, and every stretch that is already booked twice. A request that touches a twice-booked stretch is refused.
    Each call is a row of a grid whose columns are hours, which reads as a timeline. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const T = 12, MAX = 6;   /* 12 columns is what fits the picture pane without scrolling */
   const COLS = Array.from({ length: T }, (_, c) => String(c));
   const show = iv => `[${iv[0]}, ${iv[1]})`;
@@ -36,7 +36,9 @@
     return { type: 'grid', label, cells, marks, rowLabels, colLabels: COLS };
   }
 
-  function build({ calls }) {
+  function build({ calls }, L) {
+    const B = v => L(String(v), v ? 'True' : 'False');      /* a boolean as this language writes it */
+    const bks = L('bookings', 'self.bookings'), ovs = L('overlaps', 'self.overlaps'), AND = L('&amp;&amp;', 'and');
     const a = parse(calls), n = a.length;
     const r = recorder(['book() calls']);
     const state = a.map(() => null);      /* null = not called yet, 'match' = accepted, 'dim' = was refused */
@@ -52,23 +54,23 @@
         timeline('every book() call, in order: one row each', a.map((iv, j) => ({
           name: '#' + (j + 1), iv, tone: j === k ? (o.tone || 'cur') : j === o.b ? 'read' : state[j] || undefined,
         }))),
-        timeline('overlaps: stretches that are already booked twice', overlaps.map((iv, j) => ({
+        timeline(ovs + ': stretches that are already booked twice', overlaps.map((iv, j) => ({
           name: '', iv, tone: j === o.ov ? (o.ovTone || 'read') : j === o.newOv ? 'cur' : 'path',
         })), '(none)'),
         { type: 'vars', items: [['start', k != null ? a[k][0] : '–'], ['end', k != null ? a[k][1] : '–'], ['comparing with', o.b != null ? `b = ${show(a[o.b])}` : o.ov != null ? `o = ${show(overlaps[o.ov])}` : '–']], hot: o.hot || [] },
-        { type: 'array', label: 'what each call returned', items: ret.map(String), marks: rm, emptyText: '(no call yet)' },
+        { type: 'array', label: 'what each call returned', items: ret.map(B), marks: rm, emptyText: '(no call yet)' },
       ];
     };
-    const ans = () => ({ label: 'Returned so far', text: ret.length ? ret.join(', ') : '–' });
+    const ans = () => ({ label: 'Returned so far', text: ret.length ? ret.map(B).join(', ') : '–' });
 
     r.step({
       lines: [1, 2, 3], views: views(null),
-      html: `<p><b>Goal:</b> build a calendar with one method, <code>book(start, end)</code>. An event runs from <code>start</code> up to, but not including, <code>end</code>. Two events may share time (a double booking), but <b>three</b> may never share the same moment. A request that would cause a triple booking is refused with <code>false</code>. This run makes ${n} call${n === 1 ? '' : 's'}: ${a.map(show).join(', ')}.</p>`
+      html: `<p><b>Goal:</b> build a calendar with one method, <code>book(start, end)</code>. An event runs from <code>start</code> up to, but not including, <code>end</code>. Two events may share time (a double booking), but <b>three</b> may never share the same moment. A request that would cause a triple booking is refused with <code>${B(false)}</code>. This run makes ${n} call${n === 1 ? '' : 's'}: ${a.map(show).join(', ')}.</p>`
         + `<p><b>The plan:</b> counting, for every moment, how many events cover it is slow. Instead keep a second list of the stretches that are already booked twice. A new request causes a triple booking exactly when it touches one of those stretches, so that list is all that has to be checked.</p>`,
     });
     r.step({
       lines: [1, 2, 3], views: views(null),
-      html: `<p><b>Reading the picture:</b> each row of the top grid is one <code>book</code> call, numbered in the order it is made. Column 3 is the hour from 3 to 4, so [1, 3) fills columns 1 and 2. Rows turn green once accepted (the list <code>bookings</code>) and fade if refused. The second grid is the list <code>overlaps</code>: one purple row for every stretch booked twice. The chips show the request and what it is being compared with; the bottom row collects what each call returned.</p>`,
+      html: `<p><b>Reading the picture:</b> each row of the top grid is one <code>book</code> call, numbered in the order it is made. Column 3 is the hour from 3 to 4, so [1, 3) fills columns 1 and 2. Rows turn green once accepted (the list <code>${bks}</code>) and fade if refused. The second grid is the list <code>${ovs}</code>${L('', ' (<code>self</code> is the calendar object itself, so both lists belong to it)')}: one purple row for every stretch booked twice. The chips show the request and what it is being compared with; the bottom row collects what each call returned.</p>`,
     });
 
     let missO = 0, missB = 0, saidTest = false, saidPiece = false, saidWhyFirst = false, saidEmpty = false;
@@ -77,12 +79,12 @@
       let intro = `<p>Call ${k + 1}: <code>book(${s}, ${e})</code>.</p>`;
       const test = (x, nameLo, nameHi) => {
         const p1 = s < x[1], p2 = x[0] < e;
-        return { hit: p1 && p2, p1, p2, calc: `<div class="calc">start &lt; ${nameHi} &amp;&amp; ${nameLo} &lt; end → ${s} &lt; ${x[1]} &amp;&amp; ${x[0]} &lt; ${e} → ${p1} &amp;&amp; ${p2} → <b>${p1 && p2}</b></div>` };
+        return { hit: p1 && p2, p1, p2, calc: `<div class="calc">start &lt; ${nameHi} ${AND} ${nameLo} &lt; end → ${s} &lt; ${x[1]} ${AND} ${x[0]} &lt; ${e} → ${B(p1)} ${AND} ${B(p2)} → <b>${B(p1 && p2)}</b></div>` };
       };
       const testNote = () => {
         if (saidTest) return '';
         saidTest = true;
-        return `<p>The test asks two questions: does the request start before the other one ends, and does the other one start before the request ends? Only if <b>both</b> are true (<code>&amp;&amp;</code> means "and") do the two share time. The end is not included, so events that only touch do not overlap.</p>`;
+        return `<p>The test asks two questions: does the request start before the other one ends, and does the other one start before the request ends? Only if <b>both</b> are true${L(' (<code>&amp;&amp;</code> means "and")', '')} do the two share time. The end is not included, so events that only touch do not overlap.</p>`;
       };
       const apart = (x, t) => !t.p1 ? `The request starts at ${s}, and ${show(x)} is over by ${x[1]}, so they share no time.` : `The request ends at ${e}, and ${show(x)} does not start until ${x[0]}, so they share no time.`;
 
@@ -96,7 +98,7 @@
           r.step({
             lines: q === 0 ? [5, 6, 7, 8] : [6, 7, 8], views: views(k, { tone: 'bad', ov: q, ovTone: 'bad', hot: ['start', 'end', 'comparing with'] }),
             answer: ans(),
-            html: `${lead}${t.calc}${testNote()}<p><span class="no">From ${Math.max(s, o[0])} to ${Math.min(e, o[1])} two events are already booked, and this would be the third.</span> The call returns <code>false</code> at once; neither list is changed.</p>`,
+            html: `${lead}${t.calc}${testNote()}<p><span class="no">From ${Math.max(s, o[0])} to ${Math.min(e, o[1])} two events are already booked, and this would be the third.</span> The call returns <code>${B(false)}</code> at once; neither list is changed.</p>`,
           });
           state[k] = 'dim';
           break;
@@ -112,7 +114,7 @@
       if (refused) continue;
       const loop1Shown = overlaps.length > 0;
       if (!loop1Shown) {
-        intro += `<p>The list <code>overlaps</code> is empty, so the first loop has nothing to check: ${saidEmpty ? 'a triple booking is impossible' : 'with no stretch booked twice, a triple booking is impossible'}.</p>`;
+        intro += `<p>The list <code>${ovs}</code> is empty, so the first loop has nothing to check: ${saidEmpty ? 'a triple booking is impossible' : 'with no stretch booked twice, a triple booking is impossible'}.</p>`;
         saidEmpty = true;
       }
 
@@ -122,8 +124,8 @@
         r.step({
           lines: [5, 6, 11, 18, 19], views: views(k, { tone: 'match', hot: ['start', 'end'] }),
           answer: ans(),
-          html: `${intro}<p>The list <code>bookings</code> is empty too, so the second loop also has nothing to do. <span class="eq">The event ${show(a[k])} is added to <code>bookings</code> and the call returns <code>true</code>.</span></p>`
-            + `<p><code>new int[]{start, end}</code> makes a tiny array holding the two numbers; that is how one event is stored.</p>`,
+          html: `${intro}<p>The list <code>${bks}</code> is empty too, so the second loop also has nothing to do. <span class="eq">The event ${show(a[k])} is added to <code>${bks}</code> and the call returns <code>${B(true)}</code>.</span></p>`
+            + `<p>${L('<code>new int[]{start, end}</code> makes a tiny array', '<code>[start, end]</code> makes a tiny list')} holding the two numbers; that is how one event is stored.</p>`,
         });
         continue;
       }
@@ -141,8 +143,8 @@
             lines: firstOfCall ? [5, 6, 11, 12, 13, 14, 15] : [11, 12, 13, 14, 15], views: views(k, { b: j, newOv: overlaps.length - 1, hot: ['start', 'end', 'comparing with'] }),
             answer: ans(),
             html: `${lead}${t.calc}${testNote()}<p>They share time. The shared part starts at the later of the two starts and stops at the earlier of the two ends:</p>`
-              + `<div class="calc">from = max(${s}, ${b[0]}) = <b>${piece[0]}</b>    to = min(${e}, ${b[1]}) = <b>${piece[1]}</b></div>`
-              + `<p>${show(piece)} is now booked twice, so it joins <code>overlaps</code>.${saidPiece ? '' : ' Any later request that touches it will be refused.'}</p>`,
+              + `<div class="calc">${L('from', 'overlap_from')} = max(${s}, ${b[0]}) = <b>${piece[0]}</b>    ${L('to', 'overlap_to')} = min(${e}, ${b[1]}) = <b>${piece[1]}</b></div>`
+              + `<p>${show(piece)} is now booked twice, so it joins <code>${ovs}</code>.${saidPiece ? '' : ' Any later request that touches it will be refused.'}</p>`,
           });
           saidPiece = true;
         } else {
@@ -151,7 +153,7 @@
             routine: missB > 2 && q > 0, recap: `${show(a[k])} shares no time with booking ${show(b)}`,
             lines: firstOfCall ? [5, 6, 11, 12] : [11, 12], views: views(k, { b: j, hot: ['start', 'end', 'comparing with'] }),
             answer: ans(),
-            html: `${lead}${t.calc}${testNote()}<p>${apart(b, t)} Nothing is added to <code>overlaps</code>.</p>`,
+            html: `${lead}${t.calc}${testNote()}<p>${apart(b, t)} Nothing is added to <code>${ovs}</code>.</p>`,
           });
         }
       }
@@ -159,19 +161,24 @@
       r.step({
         lines: [18, 19], views: views(k, { tone: 'match' }),
         answer: ans(),
-        html: `<p>Every accepted booking has been compared with ${show(a[k])}. ${made.length ? `It created ${made.length === 1 ? 'one new twice-booked stretch' : `${made.length} new twice-booked stretches`}: ${made.map(show).join(', ')}.` : 'It overlaps none of them, so no new double booking exists.'} <span class="eq">The event is added to <code>bookings</code> and the call returns <code>true</code>.</span></p>`,
+        html: `<p>Every accepted booking has been compared with ${show(a[k])}. ${made.length ? `It created ${made.length === 1 ? 'one new twice-booked stretch' : `${made.length} new twice-booked stretches`}: ${made.map(show).join(', ')}.` : 'It overlaps none of them, so no new double booking exists.'} <span class="eq">The event is added to <code>${bks}</code> and the call returns <code>${B(true)}</code>.</span></p>`,
       });
     }
 
     const ok = ret.filter(Boolean).length;
     r.step({
       lines: [1, 2, 3], views: views(null), done: true,
-      answer: { label: 'Returned', text: ret.join(', ') },
-      html: `<p><span class="eq">All ${n} call${n === 1 ? ' is' : 's are'} done. They returned ${ret.join(', ')}: ${ok} accepted (green)${n - ok ? `, ${n - ok} refused (faded)` : ''}.</span></p>`
-        + `<p>This is correct because <code>overlaps</code> always holds exactly the time covered by two accepted events, so a request reaches a third booking only by touching one of its stretches, and those requests are the ones refused.</p>`,
+      answer: { label: 'Returned', text: ret.map(B).join(', ') },
+      html: `<p><span class="eq">All ${n} call${n === 1 ? ' is' : 's are'} done. They returned ${ret.map(B).join(', ')}: ${ok} accepted (green)${n - ok ? `, ${n - ok} refused (faded)` : ''}.</span></p>`
+        + `<p>This is correct because <code>${ovs}</code> always holds exactly the time covered by two accepted events, so a request reaches a third booking only by touching one of its stretches, and those requests are the ones refused.</p>`,
     });
     return r.finish();
   }
+
+  const insight = (ovs, bks, no, yes) => `<span class="k">${ovs} = every stretch covered by two accepted events</span>
+request touches an overlap   <span class="k">→ triple booking: return ${no}</span>
+request touches a booking b  <span class="k">→ ${ovs} gets the shared part</span>
+<span class="k">then store the request in ${bks}, return ${yes}</span>`;
 
   AlgoLab.register({
     id: 'my-calendar-ii',
@@ -181,10 +188,7 @@
     goal: 'Build a calendar that allows two events to overlap but never three.',
     complexity: 'O(n) time per call · O(n) space',
     idea: 'Design a calendar whose <code>book(start, end)</code> adds an event unless it would make three events share a moment. Counting the events over every moment is slow. Keep two lists: all accepted <b>bookings</b>, and the <b>overlaps</b>, the stretches already booked twice. A request that touches an overlap would be a third booking, so it is refused; otherwise its shared parts with earlier bookings become new overlaps.',
-    insight: `<span class="k">overlaps = every stretch covered by two accepted events</span>
-request touches an overlap   <span class="k">→ triple booking: return false</span>
-request touches a booking b  <span class="k">→ overlaps gets the shared part</span>
-<span class="k">then store the request in bookings, return true</span>`,
+    insight: both(insight('overlaps', 'bookings', 'false', 'true'), insight('self.overlaps', 'self.bookings', 'False', 'True')),
     code: {
       lang: 'Java',
       lines: [
@@ -223,13 +227,13 @@ request touches a booking b  <span class="k">→ overlaps gets the shared part</
     legend: [
       { tone: 'cur', label: 'working on: the request being booked, or an overlap just recorded' },
       { tone: 'read', label: 'comparing: the booking or overlap being tested' },
-      { tone: 'match', label: 'accepted: in bookings, returned true' },
+      { tone: 'match', label: both('accepted: in bookings, returned true', 'accepted: in self.bookings, returned True') },
       { tone: 'bad', label: 'rejected: would be a triple booking' },
       { tone: 'path', label: 'remembered: stretches already booked twice' },
       { tone: 'dim', label: 'ruled out: a refused request, not stored' },
       { label: '• = not called yet' },
     ],
-    answerHint: 'One true or false per book() call.',
+    answerHint: both('One true or false per book() call.', 'One True or False per book() call.'),
     openAt: 5,
     build,
   });

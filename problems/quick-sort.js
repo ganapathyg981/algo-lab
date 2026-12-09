@@ -1,8 +1,8 @@
 /* Quick Sort with Lomuto partition (pivot = last element of the range). */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums }) {
+  function build({ nums }, L) {
     const a = nums.slice(), n = a.length;
     const r = recorder(['Sort']);
     const fixed = {};            /* index -> 'match' once the element is in its final position */
@@ -49,7 +49,7 @@
       if (via === 4 && !saidRecursion) {
         saidRecursion = true;
         const w = pending[pending.length - 1];
-        again = `<p><code>quickSort</code> now runs again on just the left part${lo <= hi ? ` <code>[${lo}..${hi}]</code>` : ''}. When that finishes it comes back here and does the right part${w && w[0] <= w[1] ? ` <code>[${w[0]}..${w[1]}]</code>` : ''}.</p>`;
+        again = `<p><code>${L('quickSort', 'quick_sort')}</code> now runs again on just the left part${lo <= hi ? ` <code>[${lo}..${hi}]</code>` : ''}. When that finishes it comes back here and does the right part${w && w[0] <= w[1] ? ` <code>[${w[0]}..${w[1]}]</code>` : ''}.</p>`;
       }
       if (lo > hi) {
         const p = via === 4 ? lo : hi;               /* the parent's pivot sits right next to the empty part */
@@ -156,6 +156,8 @@
     return r.finish();
   }
 
+  const idea = what => `Sort ${what} in place. Pick a pivot and rearrange the range so smaller values are on its left and the rest on its right. The pivot is then exactly where it belongs, and the two sides can be sorted independently.`;
+
   AlgoLab.register({
     id: 'quick-sort',
     category: 'Arrays & Hashing',
@@ -163,7 +165,7 @@
     subtitle: 'Partition around a pivot, then sort each side',
     goal: 'Put a list of numbers in order from smallest to largest.',
     complexity: 'O(n log n) average · O(n²) worst · O(log n) stack on average',
-    idea: 'Sort an array in place. Pick a pivot and rearrange the range so smaller values are on its left and the rest on its right. The pivot is then exactly where it belongs, and the two sides can be sorted independently.',
+    idea: both(idea('an array'), idea('a list')),
     insight: `<span class="k">Lomuto partition of [lo, hi], pivot = a[hi]</span>
 a[lo .. i-1]  &lt; pivot    <span class="k">smaller side</span>
 a[i .. j-1]  &gt;= pivot   <span class="k">not smaller</span>

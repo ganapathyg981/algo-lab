@@ -1,6 +1,6 @@
 /* Generate Parentheses: backtracking on two counters, open and close. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const CODE = [
     'static List<String> res = new ArrayList<>();',
@@ -34,7 +34,10 @@
     undoOpen: L('open + 1') + 1, ifClose: L('if (close < open)'), addClose: L("sb.append(')')"), recClose: L('close + 1'), undoClose: L('close + 1') + 1,
   };
 
-  function build({ n }) {
+  function build({ n }, L) {
+    const SBK = L('sb', '"".join(sb)');              /* chip: Python holds a list, shown joined */
+    const qc = ch => L(`'${ch}'`, `"${ch}"`);
+    const sbEq = () => `<code>sb</code> ${L('=', 'spells')} ${str()}`;
     if (n < 1 || n > 3) throw new Error('n must be 1, 2 or 3.');
     const r = recorder(['Backtrack']);
     const nodes = [{ id: 0, label: '•', children: [] }];
@@ -54,9 +57,9 @@
       const found = {};
       res.forEach((s, k) => { found['#' + (k + 1)] = s; });
       return [
-        { type: 'array', label: `sb, the string being built (${2 * n} places)`, items, marks: extra },
+        { type: 'array', label: L(`sb, the string being built (${2 * n} places)`, `sb, the list of characters being built (${2 * n} places)`), items, marks: extra },
         { type: 'tree', label: 'decision tree: one circle per call, the character it added inside', root: 0, nodes, marks, notes, edgeMarks },
-        { type: 'vars', items: { sb: str(), open: count('('), close: count(')'), n }, hot },
+        { type: 'vars', items: { [SBK]: str(), open: count('('), close: count(')'), n }, hot },
         { type: 'vars', items: res.length ? found : { res: '(empty)' } },
       ];
     };
@@ -74,12 +77,12 @@
     });
     r.step({
       lines: [LN.first], views: views(), answer: ans(),
-      html: `<p>Reading the picture: the row <b>sb</b> is the string being built, one cell per character. In the <b>tree</b>, each circle is one call of <code>backtrack</code> and holds the character it added; reading down from the top spells <code>sb</code>. The chips show <code>open</code> and <code>close</code>, how many <code>(</code> and <code>)</code> are in <code>sb</code> right now.</p><p>Blue is the call running now, purple circles are calls waiting for a call below them, grey ones are finished, green is a finished string (numbered like the list at the bottom), and red is a <code>)</code> the rules refuse.</p>`,
+      html: `<p>Reading the picture: the row <b>sb</b> is the string being built, one cell per character. ${L('', 'A Python string cannot be changed in place, so <code>sb</code> is a list of one-character pieces, and <code>"".join(sb)</code> glues them into one string. The page writes the list joined, like "(()", to keep it short. ')}In the <b>tree</b>, each circle is one call of <code>backtrack</code> and holds the character it added; reading down from the top spells <code>sb</code>. The chips show <code>open</code> and <code>close</code>, how many <code>(</code> and <code>)</code> are in <code>sb</code> right now${L('', ', next to <code>"".join(sb)</code>, the string built so far')}.</p><p>Blue is the call running now, purple circles are calls waiting for a call below them, grey ones are finished, green is a finished string (numbered like the list at the bottom), and red is a <code>)</code> the rules refuse.</p>`,
     });
     r.step({
       lines: [LN.head, LN.full, LN.ifOpen, LN.ifClose], views: views(), answer: ans(),
-      html: `<p>The first call: <code>sb</code> is empty, <code>open = 0</code>, <code>close = 0</code>. The string is not full (0 of ${2 * n}), so the call asks two questions, one after the other.</p><div class="calc">open &lt; n ?       → a '(' may be added: there are still some left to place
-close &lt; open ?   → a ')' may be added: an earlier '(' is waiting to be closed</div>`,
+      html: `<p>The first call: <code>sb</code> is empty, <code>open = 0</code>, <code>close = 0</code>. The string is not full (0 of ${2 * n}), so the call asks two questions, one after the other.</p><div class="calc">open &lt; n ?       → a ${qc('(')} may be added: there are still some left to place
+close &lt; open ?   → a ${qc(')')} may be added: an earlier ${qc('(')} is waiting to be closed</div>`,
     });
 
     let chooseShown = 0, undoShown = 0, leafShown = false, badShown = 0;
@@ -93,19 +96,19 @@ close &lt; open ?   → a ')' may be added: an earlier '(' is waiting to be clos
       const leaf = sb.length === 2 * n;
       if (leaf) { res.push(sb.join('')); status[k] = 'match'; edgeStatus[id + '>' + k] = 'match'; notes[k] = '#' + res.length; }
       stack.push(k);
-      extra = { [sb.length - 1]: leaf ? 'match' : 'cur' }; hot = ['sb', ch === '(' ? 'open' : 'close'];
+      extra = { [sb.length - 1]: leaf ? 'match' : 'cur' }; hot = [SBK, ch === '(' ? 'open' : 'close'];
       let html;
       if (ch === '(') {
-        html = `<p>${here} open &lt; n (${o} &lt; ${n}), so one more <code>(</code> is allowed. <b>Choose</b> it: <code>sb</code> = ${str()}.</p>`;
-        if (chooseShown === 0) html += `<p><b>Explore</b>: call <code>backtrack</code> again with <code>open = ${o + 1}</code> to pick the next character. This is recursion: the method calls itself and comes back to this line when that call has finished.</p>`;
+        html = `<p>${here} open &lt; n (${o} &lt; ${n}), so one more <code>(</code> is allowed. <b>Choose</b> it: ${sbEq()}.</p>`;
+        if (chooseShown === 0) html += `<p><b>Explore</b>: call <code>backtrack</code> again with <code>open = ${o + 1}</code> to pick the next character. This is recursion: the ${L('method', 'function')} calls itself and comes back to this line when that call has finished.</p>`;
       } else {
-        html = `<p>${here} ${pending}close &lt; open (${c} &lt; ${o}), so a <code>(</code> is waiting to be closed and a <code>)</code> is allowed. Choose it: <code>sb</code> = ${str()}.</p>`;
+        html = `<p>${here} ${pending}close &lt; open (${c} &lt; ${o}), so a <code>(</code> is waiting to be closed and a <code>)</code> is allowed. Choose it: ${sbEq()}.</p>`;
       }
       pending = '';
       if (leaf) {
         html += leafShown
           ? `<p><span class="eq">${2 * n} characters, so the string is full.</span> The next call saves ${str()} as #${res.length} and returns.</p>`
-          : `<p><span class="eq">${2 * n} characters, so the string is full.</span> The next call sees <code>sb.length() == 2 * n</code>, saves ${str()} in <code>res</code> and returns at once. That stopping test is the base case.</p>`;
+          : `<p><span class="eq">${2 * n} characters, so the string is full.</span> The next call sees <code>${L('sb.length() == 2 * n', 'len(sb) == 2 * n')}</code>, ${L('saves', 'joins the pieces and saves')} ${str()} in <code>res</code> and returns at once. That stopping test is the base case.</p>`;
         leafShown = true;
       }
       r.step({
@@ -117,16 +120,16 @@ close &lt; open ?   → a ')' may be added: an earlier '(' is waiting to be clos
       if (!leaf) visit(k);
       stack.pop(); if (!leaf) status[k] = 'done';
       sb.pop();
-      extra = {}; hot = ['sb', ch === '(' ? 'open' : 'close'];
+      extra = {}; hot = [SBK, ch === '(' ? 'open' : 'close'];
       const next = ch === '('
         ? `Next question for this call: may a <code>)</code> go here?`
         : (stack.length > 1 ? `Both questions have now been dealt with for ${str()}, so this call returns too.` : `Both questions have been dealt with for the first call.`);
       r.step({
-        routine: undoShown >= 3, recap: `deleted '${ch}': sb back to ${str()}`,
+        routine: undoShown >= 3, recap: L(`deleted '${ch}': sb back to ${str()}`, `removed "${ch}": sb spells ${str()} again`),
         lines: [ch === '(' ? LN.undoOpen : LN.undoClose], views: views(), answer: ans(),
         html: undoShown === 0
-          ? `<p>The call for ${was} has returned. <b>Undo</b>: delete the last character, so <code>sb</code> is ${str()} again, exactly as it was before the choice. Without the undo the next choice would be added on top of the old one.</p><p>${next}</p>`
-          : `<p>The call for ${was} has returned. Undo: delete the last <code>${ch}</code>, so <code>sb</code> = ${str()} again. ${next}</p>`,
+          ? `<p>The call for ${was} has returned. <b>Undo</b>: ${L(`delete the last character, so <code>sb</code> is ${str()} again`, `<code>sb.pop()</code> removes the last piece, so <code>sb</code> spells ${str()} again`)}, exactly as it was before the choice. Without the undo the next choice would be added on top of the old one.</p><p>${next}</p>`
+          : `<p>The call for ${was} has returned. Undo: ${L('delete', 'remove')} the last <code>${ch}</code>, so ${sbEq()} again. ${next}</p>`,
       });
       undoShown++;
     }
@@ -141,7 +144,7 @@ close &lt; open ?   → a ')' may be added: an earlier '(' is waiting to be clos
         status[b] = 'bad'; edgeStatus[id + '>' + b] = 'bad'; notes[b] = '✗';
         extra = {}; hot = ['open', 'close'];
         r.step({
-          routine: badShown >= 2, recap: `no ')' allowed after ${str()}: close = open = ${c}`,
+          routine: badShown >= 2, recap: `no ${qc(')')} allowed after ${str()}: close = open = ${c}`,
           lines: [LN.ifClose], views: views(), answer: ans(),
           html: `<p>In the call for ${str()} (open = ${o}, close = ${c}): close &lt; open is false, because ${c} is not less than ${o}. Every <code>(</code> so far is already closed, so a <code>)</code> here would have nothing to close. <span class="no">Not allowed.</span></p>${badShown === 0 ? `<p>The red circle is the string ${`"${sb.join('')})"`} that is never built. Stopping here saves exploring everything that would have followed it.</p>` : ''}<p>${stack.length > 1 ? 'Both questions are dealt with, so this call returns.' : 'Both questions are dealt with for the first call.'}</p>`,
         });
@@ -161,6 +164,11 @@ close &lt; open ?   → a ')' may be added: an earlier '(' is waiting to be clos
     return r.finish();
   }
 
+  const insight = (len, q, undo) => `<span class="k">${len} == 2n → save it, return</span>
+open &lt; n      <span class="k">→ may add ${q}(${q}</span>
+close &lt; open  <span class="k">→ may add ${q})${q}</span>
+<span class="k">add → recurse → ${undo}</span>`;
+
   AlgoLab.register({
     id: 'generate-parentheses',
     category: 'Backtracking',
@@ -169,10 +177,7 @@ close &lt; open ?   → a ')' may be added: an earlier '(' is waiting to be clos
     goal: 'List every correctly matched string of n pairs of round brackets.',
     complexity: 'O(4ⁿ / √n) time · O(n) extra space',
     idea: 'List all well-formed strings of n bracket pairs. Writing all 2²ⁿ bracket strings and testing each one throws most of them away. Build the string one character at a time by choose, explore, undo, and keep two counts so that only characters that can still lead to a well-formed string are ever added.',
-    insight: `<span class="k">sb.length() == 2n → save it, return</span>
-open &lt; n      <span class="k">→ may add '('</span>
-close &lt; open  <span class="k">→ may add ')'</span>
-<span class="k">add → recurse → delete the last character</span>`,
+    insight: both(insight('sb.length()', "'", 'delete the last character'), insight('len(sb)', '"', 'pop the last piece')),
     code: { lang: 'Java', lines: CODE },
     inputs: [
       { id: 'n', label: 'n (1 to 3)', type: 'int', lo: 1, hi: 3, value: 3 },

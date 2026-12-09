@@ -4,7 +4,7 @@
 
   const DIRS = [['up', -1, 0], ['down', 1, 0], ['left', 0, -1], ['right', 0, 1]];
 
-  function build({ matrix }) {
+  function build({ matrix }, L) {
     if (!Array.isArray(matrix) || !matrix.length || !Array.isArray(matrix[0]) || !matrix[0].length) throw new Error('The matrix needs at least one cell.');
     const m = matrix.length, n = matrix[0].length;
     if (m > 3 || n > 4) throw new Error('The matrix can have at most 3 rows and 4 columns.');
@@ -88,7 +88,7 @@
         }
         /* Unknown neighbour: pause this call and run dfs on the neighbour. */
         stack.push({ r: nr, c: nc, longest: 1 });
-        const note = saidRecursion ? '' : `<p>This is <b>recursion</b>: the method calls itself for another cell and comes back here, to line 23, when that call has finished. The paused cell turns purple and waits.</p>`;
+        const note = saidRecursion ? '' : `<p>This is <b>recursion</b>: ${L('the method calls itself for another cell and comes back here, to line 23,', 'the function calls itself for another cell and comes back here, to the line <code>nxt = dfs(nr, nc)</code>,')} when that call has finished. The paused cell turns purple and waits.</p>`;
         saidRecursion = true;
         r.step({
           routine: repeat('call', 3), recap: `dfs${at(row, col)} paused and called dfs${at(nr, nc)}`,
@@ -134,12 +134,12 @@
           r.step({
             routine: repeat('outer-hit', 2) && best === before, recap: `main loop read memo[${row}][${col}] = ${k}: best stays ${best}`,
             phase: 0, lines: [7, 8, 9, 16], views: views({ [row + ',' + col]: 'read' }, ['best']), answer: ans(),
-            html: `<p>The main loop reaches ${cell(row, col)}. <code>memo[${row}][${col}]</code> already holds ${k}, so <code>dfs</code> returns it on its first line.</p><div class="calc">best = max(${before}, ${k}) = <b>${best}</b></div>${note}`,
+            html: `<p>The main loop reaches ${cell(row, col)}. <code>memo[${row}][${col}]</code> already holds ${k}, so <code>dfs</code> returns it ${L('on its first line', 'right at its start')}.</p><div class="calc">best = max(${before}, ${k}) = <b>${best}</b></div>${note}`,
           });
           continue;
         }
         stack.push({ r: row, c: col, longest: 1 });
-        const note = saidDirs ? '' : `<p><code>DIRS</code> lists the four moves up, down, left and right as a change of row and a change of column. <code>for (int[] d : DIRS)</code> means "do this once for each of the four moves", and a move that leaves the matrix is skipped.</p>`;
+        const note = saidDirs ? '' : `<p><code>DIRS</code> lists the four moves up, down, left and right as ${L('a change of row and a change of column', 'pairs: a change of row and a change of column')}. <code>${L('for (int[] d : DIRS)', 'for d in DIRS')}</code> means "do this once for each of the four moves", and a move that leaves the matrix is skipped.</p>`;
         saidDirs = true;
         r.step({
           phase: 0, lines: [7, 8, 9, 15, 16, 17], views: views({}, ['r', 'c', 'longest']), answer: ans(),

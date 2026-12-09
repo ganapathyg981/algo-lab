@@ -1,8 +1,9 @@
 /* Maximum Frequency Stack: a count per value, plus one stack per count. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ ops }) {
+  function build({ ops }, L) {
+    const MF = L('maxFreq', 'max_freq');
     if (!Array.isArray(ops) || !ops.length) throw new Error('This problem needs a list of operations from a preset.');
     /* Dry run: find the distinct values, the highest count reached, and reject a pop on an empty stack. */
     const vals = [];
@@ -34,7 +35,7 @@
     const views = (k, o = {}) => {
       const out = [
         { type: 'array', label: 'operations', items: ops.map(opText), marks: { ...opState, ...(k == null ? {} : { [k]: 'cur' }) }, pointers: { now: k }, showIndex: false },
-        { type: 'vars', items: [['val', o.val ?? '–'], ['f', o.f ?? '–'], ['maxFreq', maxFreq]], hot: o.hot || [] },
+        { type: 'vars', items: [['val', o.val ?? '–'], ['f', o.f ?? '–'], [MF, maxFreq]], hot: o.hot || [] },
         { type: 'grid', label: 'freq: how many copies of each value are in the stack', cells: [vals.map(v => freq[v])], colLabels: vals.map(String), rowLabels: ['copies'],
           marks: o.freqOf == null ? {} : { ['0,' + vals.indexOf(o.freqOf)]: o.freqTone || 'cur' } },
       ];
@@ -56,7 +57,7 @@
     });
     r.step({
       lines: [1, 2, 3, 4], views: views(null),
-      html: `<p><b>Reading the picture:</b> the top row lists the operations, with <code>now</code> on the one running. The table <code>freq</code> is a <b>hash map</b>, a lookup table from a key to a value: here from each number to how many copies of it are in the stack. Each <code>group</code> row is one stack (a pile where the last item in is the first out, its <code>top</code> on the right): group 1 receives a value on its first push, group 2 on its second, and so on. <code>group</code> is also a hash map, from a count to that stack. <code>maxFreq</code> is the highest count any value has now, and the last row collects what <code>pop</code> returns.</p>`,
+      html: `<p><b>Reading the picture:</b> the top row lists the operations, with <code>now</code> on the one running. The table <code>freq</code> is ${L('a <b>hash map</b>', 'a <b>dictionary</b> (a <code>dict</code>, Python\'s hash map)')}, a lookup table from a key to a value: here from each number to how many copies of it are in the stack. Each <code>group</code> row is one stack (a pile where the last item in is the first out, its <code>top</code> on the right): group 1 receives a value on its first push, group 2 on its second, and so on. <code>group</code> is also ${L('a hash map, from a count to that stack', 'a dictionary, from a count to that stack; each stack is a plain list whose end is the top')}. <code>${MF}</code> is the highest count any value has now, and the last row collects what <code>pop</code> returns.</p>`,
     });
 
     let saidPush = false, saidStay = false, saidPop = false, saidDrop = false, saidNoDrop = false;
@@ -67,15 +68,16 @@
         maxFreq = Math.max(maxFreq, f);
         const first = !saidPush;
         r.step({
-          lines: [6, 7, 8, 9], views: views(k, { val, f, freqOf: val, hot: ['val', 'f', ...(maxFreq > oldMax ? ['maxFreq'] : [])] }),
-          html: `<p><code>push(${val})</code>. Look up how many copies of ${val} are already in the stack and add one.</p><div class="calc">f = ${old} + 1 = <b>${f}</b>     maxFreq = max(${oldMax}, ${f}) = <b>${maxFreq}</b></div>`
-            + (first ? `<p><code>getOrDefault(val, 0)</code> reads the count from the map, or gives 0 when ${val} has never been seen. <code>put</code> stores the new count.</p>` : '')
-            + (maxFreq > oldMax && !first ? `<p>No value had ${f} copies before, so <code>maxFreq</code> rises to ${f}.</p>` : ''),
+          lines: [6, 7, 8, 9], views: views(k, { val, f, freqOf: val, hot: ['val', 'f', ...(maxFreq > oldMax ? [MF] : [])] }),
+          html: `<p><code>push(${val})</code>. Look up how many copies of ${val} are already in the stack and add one.</p><div class="calc">f = ${old} + 1 = <b>${f}</b>     ${MF} = max(${oldMax}, ${f}) = <b>${maxFreq}</b></div>`
+            + (first ? `<p>${L('<code>getOrDefault(val, 0)</code> reads the count from the map', '<code>self.freq.get(val, 0)</code> reads the count from the dictionary')}, or gives 0 when ${val} has never been seen. ${L('<code>put</code> stores', '<code>self.freq[val] = f</code> stores')} the new count.</p>` : '')
+            + (maxFreq > oldMax && !first ? `<p>No value had ${f} copies before, so <code>${MF}</code> rises to ${f}.</p>` : ''),
         });
         group[f].push(val);
         let extra = '';
         if (first) {
-          extra = `<p><code>putIfAbsent</code> stores a new empty stack for count ${f} only if the map has none yet. Then <code>group.get(f)</code> fetches that stack and <code>push</code> puts ${val} on it.</p>`;
+          extra = L(`<p><code>putIfAbsent</code> stores a new empty stack for count ${f} only if the map has none yet. Then <code>group.get(f)</code> fetches that stack and <code>push</code> puts ${val} on it.</p>`,
+            `<p><code>if f not in self.group</code> stores a new empty list for count ${f} only if the dictionary has none yet. Then <code>self.group[f]</code> fetches that list and <code>append</code> puts ${val} on its end, the top of that stack.</p>`);
         } else if (f > 1 && !saidStay) {
           saidStay = true;
           extra = `<p>${val} is <b>not</b> removed from group ${f - 1}. Each group keeps one entry per copy: the entry in group ${f - 1} stands for an earlier copy of ${val}, this one for the newest.</p>`;
@@ -91,8 +93,8 @@
         const first = !saidPop;
         saidPop = true;
         r.step({
-          lines: [14, 15], views: views(k, { val: v, groupOf: maxFreq, groupTone: 'match', hot: ['maxFreq', 'val'] }),
-          html: `<p><code>pop()</code>. <code>maxFreq</code> is ${maxFreq}, so group ${maxFreq} holds every value that has ${maxFreq} cop${maxFreq === 1 ? 'y' : 'ies'}, the most of any. Its top is the one pushed most recently: <span class="eq">${v}</span>. That is the value to remove.</p>`
+          lines: [14, 15], views: views(k, { val: v, groupOf: maxFreq, groupTone: 'match', hot: [MF, 'val'] }),
+          html: `<p><code>pop()</code>. <code>${MF}</code> is ${maxFreq}, so group ${maxFreq} holds every value that has ${maxFreq} cop${maxFreq === 1 ? 'y' : 'ies'}, the most of any. Its top is the one pushed most recently: <span class="eq">${v}</span>. That is the value to remove.</p>`
             + (first ? `<p>No searching is needed: the highest group gives "most frequent", and its top gives "most recent among those".</p>` : ''),
         });
         g.pop();
@@ -104,14 +106,14 @@
         popped.push(v);
         let tail;
         if (dropped) {
-          tail = `Group ${oldMax} is now empty, so no value has ${oldMax} cop${oldMax === 1 ? 'y' : 'ies'} any more: <code>maxFreq</code> drops to ${maxFreq}.`;
+          tail = `Group ${oldMax} is now empty, so no value has ${oldMax} cop${oldMax === 1 ? 'y' : 'ies'} any more: <code>${MF}</code> drops to ${maxFreq}.`;
           if (!saidDrop) { saidDrop = true; if (maxFreq > 0) tail += ` It can only drop by one, because every value in group ${oldMax} also has an entry in group ${maxFreq}.`; }
         } else {
-          tail = `Group ${oldMax} still holds ${g.join(', ')}, so <code>maxFreq</code> stays ${maxFreq}.`;
+          tail = `Group ${oldMax} still holds ${g.join(', ')}, so <code>${MF}</code> stays ${maxFreq}.`;
           if (!saidNoDrop) saidNoDrop = true;
         }
         r.step({
-          lines: [15, 16, 17, 18], views: views(k, { val: v, freqOf: v, hot: dropped ? ['maxFreq'] : [] }),
+          lines: [15, 16, 17, 18], views: views(k, { val: v, freqOf: v, hot: dropped ? [MF] : [] }),
           html: `<p>Take ${v} off group ${oldMax} and lower its count.</p><div class="calc">freq[${v}] = ${before} - 1 = <b>${before - 1}</b></div><p>${tail} Return ${v}.</p>`,
         });
         opState[k] = 'done';
@@ -124,7 +126,7 @@
       html: (popped.length
         ? `<p>All ${ops.length} operations are done. <span class="eq">The pops returned ${popped.join(', ')}.</span>`
         : `<p>All ${ops.length} operations are done and nothing was popped.`)
-        + ` ${left ? `${left} value${left === 1 ? ' is' : 's are'} still in the stack.` : 'The stack is empty again.'}</p><p>Each answer is right because group <code>maxFreq</code> always holds exactly the values tied for the most copies, in the order they were pushed.</p>`,
+        + ` ${left ? `${left} value${left === 1 ? ' is' : 's are'} still in the stack.` : 'The stack is empty again.'}</p><p>Each answer is right because group <code>${MF}</code> always holds exactly the values tied for the most copies, in the order they were pushed.</p>`,
     });
     return r.finish();
   }
@@ -137,10 +139,13 @@
     subtitle: 'One stack per count; pop from the highest',
     goal: 'Build a stack whose pop removes the value that appears most often, and the newest one when there is a tie.',
     complexity: 'O(1) per push and pop · O(n) space',
-    idea: 'Design a stack where <code>pop</code> removes the most frequent value, breaking ties by the most recent push. Scanning the whole stack on every pop takes n steps. Keeping a count per value and one stack per count makes both operations a handful of map lookups.',
-    insight: `push(val)  <span class="k">→ f = ++freq[val]; put val on group[f]</span>
+    idea: both(...['map', 'dictionary'].map(m => 'Design a stack where <code>pop</code> removes the most frequent value, breaking ties by the most recent push. Scanning the whole stack on every pop takes n steps. Keeping a count per value and one stack per count makes both operations a handful of ' + m + ' lookups.')),
+    insight: both(`push(val)  <span class="k">→ f = ++freq[val]; put val on group[f]</span>
 pop()      <span class="k">→ take the top of group[maxFreq]; freq[val]--</span>
            <span class="k">→ if group[maxFreq] is now empty, maxFreq--</span>`,
+    `push(val)  <span class="k">→ f = freq[val] + 1, stored back; put val on group[f]</span>
+pop()      <span class="k">→ take the top of group[max_freq]; freq[val] goes down by 1</span>
+           <span class="k">→ if group[max_freq] is now empty, max_freq -= 1</span>`),
     code: {
       lang: 'Java',
       lines: [

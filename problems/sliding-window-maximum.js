@@ -1,10 +1,10 @@
 /* Sliding Window Maximum with a monotonic deque of indices. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums, k }) {
+  function build({ nums, k }, L) {
     const n = nums.length;
-    if (k > n) throw new Error(`k must be at most the array length (${n}).`);
+    if (k > n) throw new Error(`k must be at most the ${L('array', 'list')} length (${n}).`);
     const r = recorder(['Slide']);
     const dq = [];                               /* indices; their values decrease from front to back */
     const res = Array(n - k + 1).fill(null);
@@ -31,7 +31,7 @@
 
     r.step({
       lines: [3, 4], views: views(null),
-      html: `<p>Goal: slide a window <b>${k}</b> number${k === 1 ? '' : 's'} wide across <code>nums</code> = [${nums.join(', ')}] and write down the largest number at each of its ${n - k + 1} position${n - k + 1 === 1 ? '' : 's'}.</p><p>Plan: keep the numbers that could still be the largest in a <b>deque</b>, a line of items that can be added or removed at both ends, front and back. The biggest stays at the front, so the front is always the maximum of the current window.</p>`,
+      html: `<p>Goal: slide a window <b>${k}</b> number${k === 1 ? '' : 's'} wide across <code>nums</code> = [${nums.join(', ')}] and write down the largest number at each of its ${n - k + 1} position${n - k + 1 === 1 ? '' : 's'}.</p><p>Plan: keep the numbers that could still be the largest in a <b>deque</b>, a line of items that can be added or removed at both ends, front and back${L('', ' (Python has one ready-made: <code>deque</code> from the <code>collections</code> module)')}. The biggest stays at the front, so the front is always the maximum of the current window.</p>`,
     });
     r.step({
       lines: [3, 4], views: views(null),
@@ -103,6 +103,11 @@
     return r.finish();
   }
 
+  const insight = push => `<span class="k">for each new index i:</span>
+front index &lt;= i - k   <span class="k">→ left the window, drop it</span>
+back value &lt;= x        <span class="k">→ can never win again, pop it</span>
+${push}           <span class="k">→ nums[front] is the window maximum</span>`;
+
   AlgoLab.register({
     id: 'sliding-window-maximum',
     category: 'Sliding Window',
@@ -111,10 +116,7 @@
     goal: 'Slide a window of k numbers across a list and report the largest number at each position.',
     complexity: 'O(n) time · O(k) space',
     idea: 'For every window of k consecutive values, report the largest. Scanning each window again costs O(n·k). A deque of indices, kept in decreasing order of value, hands over the maximum of each window in O(1).',
-    insight: `<span class="k">for each new index i:</span>
-front index &lt;= i - k   <span class="k">→ left the window, drop it</span>
-back value &lt;= x        <span class="k">→ can never win again, pop it</span>
-push i                 <span class="k">→ nums[front] is the window maximum</span>`,
+    insight: both(insight('push i      '), insight('dq.append(i)')),
     code: {
       lang: 'Java',
       lines: [

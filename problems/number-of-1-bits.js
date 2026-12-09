@@ -1,13 +1,13 @@
 /* Number of 1 Bits: n & (n - 1) switches off the lowest 1; count how many times that can be done. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const W = 8, COLS = ['7', '6', '5', '4', '3', '2', '1', '0'], WORTH = [128, 64, 32, 16, 8, 4, 2, 1];
   const bs = n => n.toString(2).padStart(W, '0');
   const bits = n => bs(n).split('');
   const sumOf = n => WORTH.filter((w, c) => bits(n)[c] === '1').join(' + ') || '0';
   const BLANK = Array(W).fill('');
 
-  function build({ n: start }) {
+  function build({ n: start }, L) {
     const r = recorder(['Clear the lowest 1']);
     let n = start, res = 0;
     const counted = {};                              /* marks on the "n at start" row: 1 bits already counted */
@@ -23,7 +23,7 @@
     r.step({
       lines: [1, 2], views: views(null, null, {}),
       html: `<p><b>Goal:</b> count how many 1s there are when the number <b>${start}</b> is written in bits.</p>`
-        + `<p><b>The plan:</b> the obvious way looks at all 32 bits of an <code>int</code> one by one, even the zeros. The trick: one small calculation, <code>n & (n - 1)</code>, switches off the lowest 1 of <code>n</code>. Repeat it until <code>n</code> is 0 and count the repeats: one round per 1, no time spent on zeros.</p>`,
+        + `<p><b>The plan:</b> the obvious way looks at ${L('all 32 bits of an <code>int</code>', 'every bit of the number')} one by one, even the zeros. The trick: one small calculation, <code>n & (n - 1)</code>, switches off the lowest 1 of <code>n</code>. Repeat it until <code>n</code> is 0 and count the repeats: one round per 1, no time spent on zeros.</p>`,
     });
     const ex = start === 0 ? 5 : start;
     const m1 = {};
@@ -33,7 +33,7 @@
       html: `<p><b>Reading the picture:</b> a computer stores a number as a row of <b>bits</b>, switches that are each 0 or 1. Every column has a place value, shown in the <code>worth</code> row: column 0 is worth 1, column 1 is worth 2, column 2 is worth 4, doubling each time. A number is the sum of the columns that hold a 1.</p>`
         + `<div class="calc">${ex} = ${bs(ex)} = ${sumOf(ex)}</div>`
         + (start === 0 ? `<p>Here n is 0, so every bit is 0.</p>` : '')
-        + `<p>The picture shows 8 columns; a Java <code>int</code> has 32, and the extra ones are all 0 here. Row <code>n at start</code> never changes and collects the 1s counted so far. Rows <code>n</code>, <code>n - 1</code> and <code>n & (n - 1)</code> show one round of the loop. <code>res</code> is the count.</p>`,
+        + `<p>${L('The picture shows 8 columns; a Java <code>int</code> has 32, and the extra ones are all 0 here.', 'The picture shows 8 columns. A Python <code>int</code> grows to as many bits as it needs; every column further left is 0 here.')} Row <code>n at start</code> never changes and collects the 1s counted so far. Rows <code>n</code>, <code>n - 1</code> and <code>n & (n - 1)</code> show one round of the loop. <code>res</code> is the count.</p>`,
     });
 
     let round = 0;
@@ -62,7 +62,7 @@
           ? `<p>Now combine the two rows with <code>&</code> (AND). It works on each column by itself: the result bit is 1 only when <b>both</b> bits are 1.</p><div class="calc">0 & 0 = 0&nbsp;&nbsp;&nbsp;0 & 1 = 0&nbsp;&nbsp;&nbsp;1 & 0 = 0&nbsp;&nbsp;&nbsp;1 & 1 = 1</div>`
           : `<p>AND the two rows, column by column.</p>`)
           + `<div class="calc">${bs(before)} & ${bs(minus)} = <b>${bs(out)}</b> (${out})</div>`
-          + `<p>Left of column ${col} the two rows are equal, so those bits survive. From column ${col} to the right the rows are opposites, so <code>&</code> gives 0 there. Exactly one 1 was switched off: count it, <code>res = ${res}</code>, and this result becomes the new <code>n</code>.</p>`,
+          + `<p>Left of column ${col} the two rows are equal, so those bits survive. From column ${col} to the right the rows are opposites, so <code>&</code> gives 0 there. Exactly one 1 was switched off: count it, ${L(`<code>res = ${res}</code>`, `<code>res += 1</code> makes it ${res}`)}, and this result becomes the new <code>n</code>.</p>`,
       });
       n = out;
     }
@@ -77,6 +77,8 @@
     return r.finish();
   }
 
+  const idea = all => `Count the 1s in the binary form of a number. Checking ${all} one at a time wastes work on the zeros. <code>n &amp; (n - 1)</code> switches off the lowest 1 in a single step, so the loop runs once per 1.`;
+
   AlgoLab.register({
     id: 'number-of-1-bits',
     category: 'Bit Manipulation',
@@ -84,7 +86,7 @@
     subtitle: 'n & (n − 1) clears the lowest 1',
     goal: 'Count how many 1s a number has when it is written in bits.',
     complexity: 'O(number of 1 bits) time · O(1) space',
-    idea: 'Count the 1s in the binary form of a number. Checking all 32 bits one at a time wastes work on the zeros. <code>n &amp; (n - 1)</code> switches off the lowest 1 in a single step, so the loop runs once per 1.',
+    idea: both(idea('all 32 bits'), idea('every bit')),
     insight: `n       = ...1 0 0     <span class="k">lowest 1, then zeros</span>
 n - 1   = ...0 1 1     <span class="k">that 1 flips, zeros flip</span>
 n &amp; n-1 = ...0 0 0     <span class="k">lowest 1 is gone, the rest is kept</span>`,

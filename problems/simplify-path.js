@@ -2,11 +2,13 @@
 (function () {
   const { recorder, esc } = AlgoLab;
 
-  function build({ path }) {
+  function build({ path }, L) {
     if (path[0] !== '/') throw new Error('The path must start with "/".');
     if (!/^[A-Za-z0-9._/]+$/.test(path)) throw new Error('Use letters, digits, ".", "_" and "/" only.');
     const parts = path.split('/');
     while (parts.length && parts[parts.length - 1] === '') parts.pop();   /* Java's split drops trailing empty pieces */
+    /* Python's split keeps them: they are drawn in Python mode, and skipped like every other empty piece */
+    const drawn = L(parts, path.split('/')), extra = drawn.length - parts.length;
 
     const r = recorder(['Read the parts', 'Build the answer']);
     const stack = [];                 /* indices into parts */
@@ -16,7 +18,7 @@
     const repeat = kind => (shown[kind] = (shown[kind] || 0) + 1) > 2;
 
     const views = (i, o = {}) => [
-      { type: 'array', label: 'parts: the path cut at every "/"', items: parts.map(p => (p === '' ? '""' : p)), marks: { ...state, ...(o.marks || {}) },
+      { type: 'array', label: 'parts: the path cut at every "/"', items: drawn.map(p => (p === '' ? '""' : p)), marks: { ...state, ...(o.marks || {}) },
         pointers: { part: i }, emptyText: '(no parts)' },
       { type: 'vars', items: [['path', path], ['part', i == null || i >= parts.length ? '–' : `"${parts[i]}"`], ['stack size', stack.length], ['result', o.result ?? '–']], hot: o.hot || [] },
       { type: 'array', kind: 'stack', label: 'stack: the folders on the way from the root to here', items: stack.map(k => parts[k]), marks: o.stackMarks || {}, emptyText: '(empty: at the root)' },
@@ -29,7 +31,7 @@
     });
     r.step({
       phase: 0, lines: [2, 3], views: views(null),
-      html: `<p><b>Reading the picture:</b> the row <code>parts</code> is what <code>path.split("/")</code> returns: the text between the slashes. Two slashes in a row, or the slash at the very start, leave an empty piece, drawn as <code>""</code>. The pointer <code>part</code> marks the piece being read. The <b>stack</b> holds the folders entered so far, deepest on top, and the chips show the path, the current part, the stack size and the final <code>result</code>.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>parts</code> is what <code>path.split("/")</code> returns: the text between the slashes. ${L('Two slashes in a row, or the slash at the very start, leave an empty piece', 'Two slashes in a row, or a slash at the very start or the very end, leave an empty piece')}, drawn as <code>""</code>. The pointer <code>part</code> marks the piece being read. The <b>stack</b>${L('', ' (in the Python code a plain list, with the top at its end)')} holds the folders entered so far, deepest on top, and the chips show the path, the current part, the stack size and the final <code>result</code>.</p>`,
     });
 
     let saidEmpty = false, saidDot = false, saidPush = false, saidPop = false;
@@ -63,7 +65,7 @@
         } else {
           r.step({
             phase: 0, lines: [3, 5, 6], views: views(i, { marks: { [i]: 'cur' }, hot: ['part', 'stack size'] }),
-            html: `<p>The part is ${q('..')}, "go back up one folder", but <span class="rd">the stack is empty</span>: this is already the root, and there is nothing above it. The check <code>!stack.isEmpty()</code> fails, so nothing is popped.</p>`,
+            html: `<p>The part is ${q('..')}, "go back up one folder", but <span class="rd">the stack is empty</span>: this is already the root, and there is nothing above it. ${L('The check <code>!stack.isEmpty()</code> fails', 'The check <code>if stack</code> fails (an empty list counts as false)')}, so nothing is popped.</p>`,
           });
         }
         return;
@@ -80,6 +82,9 @@
       });
     });
 
+    for (let k = parts.length; k < drawn.length; k++) state[k] = 'dim';
+    const tailNote = extra ? ` The last piece, the empty text after the final <code>/</code>, was skipped like the other empty pieces.` : '';
+    const tern = L('<code>x ? a : b</code> means "if x is true use a, otherwise b"', '<code>a if x else b</code> means "use a if x is true, otherwise b"');
     const names = stack.map(k => parts[k]);
     const result = names.length ? '/' + names.join('/') : '/';
     const kept = {}, sm = {};
@@ -87,14 +92,14 @@
     if (names.length) {
       r.step({
         phase: 1, lines: [11, 12], views: views(null, { marks: kept, stackMarks: sm, result: '/' + names.join('/'), hot: ['result'] }),
-        html: `<p>Every part is read. The stack holds the folders that survived, deepest on top. <code>StringBuilder</code> is a piece of text that can grow. The loop reads the stack from the top down and puts <code>"/" + name</code> at the <b>front</b> of the text each time (<code>insert(0, …)</code>), so the deepest folder ends up last.</p><div class="calc">${names.slice().reverse().map((_, k) => '/' + names.slice(names.length - 1 - k).join('/')).map(esc).join('  →  ')}</div>`,
+        html: `<p>Every part is read.${tailNote} The stack holds the folders that survived, deepest on top. ${L('<code>StringBuilder</code> is a piece of text that can grow. The loop reads the stack from the top down and puts <code>"/" + name</code> at the <b>front</b> of the text each time (<code>insert(0, …)</code>), so the deepest folder ends up last.', '<code>sb</code> starts as an empty string. <code>reversed(stack)</code> reads the stack from the top down, and each turn puts <code>"/" + d</code> at the <b>front</b> of the text (<code>sb = "/" + d + sb</code>), so the deepest folder ends up last.')}</p><div class="calc">${names.slice().reverse().map((_, k) => '/' + names.slice(names.length - 1 - k).join('/')).map(esc).join('  →  ')}</div>`,
       });
     }
     r.step({
       phase: 1, lines: [13], views: views(null, { marks: kept, stackMarks: sm, result, hot: ['result'] }), done: true, answer: { label: 'Simplified', text: result },
       html: names.length
-        ? `<p>The text is not empty, so return it: <span class="eq">${esc(result)}</span>. <code>x ? a : b</code> means "if x is true use a, otherwise b".</p><p>It is correct because the stack always held exactly the folders between the root and the current place, so at the end it spells the shortest path there.</p>`
-        : `<p>Every part is read and the stack is empty, so the path ends at the root. The text built from the stack has length 0, and <code>x ? a : b</code> means "if x is true use a, otherwise b", so the code returns <span class="eq">/</span>.</p><p>It is correct because the stack always held exactly the folders between the root and the current place, and here there are none.</p>`,
+        ? `<p>The text is not empty, so return it: <span class="eq">${esc(result)}</span>. ${tern}.</p><p>It is correct because the stack always held exactly the folders between the root and the current place, so at the end it spells the shortest path there.</p>`
+        : `<p>Every part is read and the stack is empty, so the path ends at the root.${tailNote} The text built from the stack has length 0, and ${tern}, so the code returns <span class="eq">/</span>.</p><p>It is correct because the stack always held exactly the folders between the root and the current place, and here there are none.</p>`,
     });
     return r.finish();
   }

@@ -1,13 +1,14 @@
 /* Power of Two: a power of two has exactly one 1 bit, and n & (n - 1) switches off the lowest 1, so the result must be 0. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const W = 8, COLS = ['7', '6', '5', '4', '3', '2', '1', '0'], WORTH = [128, 64, 32, 16, 8, 4, 2, 1];
   const bs = n => n.toString(2).padStart(W, '0');
   const bits = n => bs(n).split('');
   const sumOf = n => WORTH.filter((w, c) => bits(n)[c] === '1').join(' + ') || '0';
   const BLANK = Array(W).fill('');
 
-  function build({ n }) {
+  function build({ n }, L) {
+    const FALSE = L('false', 'False'), TRUE = L('true', 'True'), fn = L('method', 'function');
     const r = recorder(['Test n']);
     const neg = n < 0;
     const views = (minus, out, marks, vars, hot) => [
@@ -22,7 +23,7 @@
     r.step({
       lines: [1], views: views(null, null, {}, {}),
       html: `<p><b>Goal:</b> decide whether <b>${n}</b> is a power of two: one of 1, 2, 4, 8, 16, ... (start at 1 and keep doubling).</p>`
-        + `<p><b>The plan:</b> the obvious way keeps halving n and checks that it never turns odd before reaching 1, up to 31 rounds. Written in bits, a power of two is a single 1 followed by zeros. So the question becomes "does n have exactly one 1?", and one small calculation, <code>n & (n - 1)</code>, answers it without a loop.</p>`,
+        + `<p><b>The plan:</b> the obvious way keeps halving n and checks that it never turns odd before reaching 1, ${L('up to 31 rounds', 'one round per bit of n')}. Written in bits, a power of two is a single 1 followed by zeros. So the question becomes "does n have exactly one 1?", and one small calculation, <code>n & (n - 1)</code>, answers it without a loop.</p>`,
     });
     const ex = n > 0 ? n : 5;
     const m1 = {};
@@ -38,8 +39,8 @@
 
     if (n <= 0) {
       r.step({
-        lines: [2, 3], views: views(null, null, {}, {}, ['n']), done: true, answer: { label: 'Power of two', text: 'false' },
-        html: `<p><code>n &lt;= 0</code> is true for n = ${n}, so the method returns <code>false</code> at once. <span class="no">${n} is not a power of two.</span></p>`
+        lines: [2, 3], views: views(null, null, {}, {}, ['n']), done: true, answer: { label: 'Power of two', text: FALSE },
+        html: `<p><code>n &lt;= 0</code> is true for n = ${n}, so the ${fn} returns <code>${FALSE}</code> at once. <span class="no">${n} is not a power of two.</span></p>`
           + `<p>Why it is correct: the powers of two are 1, 2, 4, 8, ..., all positive. ${n === 0 ? 'Zero has no 1 bit at all, and the bit test below would wrongly accept it (0 & anything is 0), which is why this check comes first.' : 'A negative number can never be one of them.'}</p>`,
       });
       return r.finish();
@@ -77,14 +78,16 @@
     for (let c = 0; c < W; c++) mC['3,' + c] = bits(out)[c] === '1' ? 'bad' : ok ? 'match' : undefined;
     Object.keys(mC).forEach(k => { if (!mC[k]) delete mC[k]; });
     r.step({
-      lines: [5], views: views(minus, out, mC, { 'n − 1': minus, 'n & (n − 1)': out }), done: true, answer: { label: 'Power of two', text: String(ok) },
+      lines: [5], views: views(minus, out, mC, { 'n − 1': minus, 'n & (n − 1)': out }), done: true, answer: { label: 'Power of two', text: ok ? TRUE : FALSE },
       html: (ok
-        ? `<p><code>(n & (n - 1)) == 0</code> is true, so the method returns <code>true</code>. <span class="eq">${n} = ${bs(n)} is a power of two: it is the worth of column ${col}${col ? `, which is 1 doubled ${col} time${col === 1 ? '' : 's'}` : ', the very first power (1 before any doubling)'}.</span></p>`
-        : `<p><code>(n & (n - 1)) == 0</code> is false: the result is ${out}, not 0, so the method returns <code>false</code>. <span class="no">${n} = ${bs(n)} has ${onesOf(n)} one-bits (${sumOf(n)}), so it is not a power of two.</span></p>`)
+        ? `<p><code>(n & (n - 1)) == 0</code> is true, so the ${fn} returns <code>${TRUE}</code>. <span class="eq">${n} = ${bs(n)} is a power of two: it is the worth of column ${col}${col ? `, which is 1 doubled ${col} time${col === 1 ? '' : 's'}` : ', the very first power (1 before any doubling)'}.</span></p>`
+        : `<p><code>(n & (n - 1)) == 0</code> is false: the result is ${out}, not 0, so the ${fn} returns <code>${FALSE}</code>. <span class="no">${n} = ${bs(n)} has ${onesOf(n)} one-bits (${sumOf(n)}), so it is not a power of two.</span></p>`)
         + `<p>Why it is correct: <code>n & (n - 1)</code> removes exactly one 1 from n, the lowest. The result is 0 only when that was the only 1, and a positive number with a single 1 is exactly a power of two.</p>`,
     });
     return r.finish();
   }
+
+  const idea = rounds => `Decide whether n is a power of two. Halving n again and again takes ${rounds}. In bits a power of two is a single 1 followed by zeros, and <code>n &amp; (n - 1)</code> switches off the lowest 1, so the result is 0 exactly when n had only one.`;
 
   AlgoLab.register({
     id: 'power-of-two',
@@ -93,7 +96,7 @@
     subtitle: 'n & (n − 1) == 0 means a single 1 bit',
     goal: 'Decide whether a number is one of 1, 2, 4, 8, 16, ...',
     complexity: 'O(1) time · O(1) space',
-    idea: 'Decide whether n is a power of two. Halving n again and again takes up to 31 rounds. In bits a power of two is a single 1 followed by zeros, and <code>n &amp; (n - 1)</code> switches off the lowest 1, so the result is 0 exactly when n had only one.',
+    idea: both(idea('up to 31 rounds'), idea('one round per bit of n')),
     insight: `n       = 0 1 0 0 0     <span class="k">a power of two: one 1</span>
 n - 1   = 0 0 1 1 1     <span class="k">that 1 flips, the zeros after it flip</span>
 n &amp; n-1 = 0 0 0 0 0     <span class="k">nothing in common</span>`,

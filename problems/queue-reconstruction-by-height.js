@@ -1,7 +1,7 @@
 /* Queue Reconstruction by Height: sort tallest first, then insert each person at index k.
    Everyone already in the queue is at least as tall, so index k puts exactly k of them in front. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const MAX = 7;
   const show = p => `[${p[0]}, ${p[1]}]`;
   const tag = p => `[${p[0]},${p[1]}]`;
@@ -18,7 +18,7 @@
     return out;
   }
 
-  function build({ people }) {
+  function build({ people }, L) {
     let a = parse(people);
     const n = a.length;
     const r = recorder(['Sort tallest first', 'Insert at index k']);
@@ -60,7 +60,8 @@
     sorted = true;
     r.step({
       lines: [2, 3], views: views(null),
-      html: `<p>Sort the people. The part after <code>(a, b) -&gt;</code> is a rule handed to <code>sort</code> for ordering two people <code>a</code> and <code>b</code>. It reads: if the heights differ (<code>a[0] != b[0]</code>), the taller one goes first (<code>b[0] - a[0]</code>); otherwise the one with the smaller k goes first (<code>a[1] - b[1]</code>). The form <code>test ? x : y</code> means "if the test is true use x, otherwise y".</p>`
+      html: L(`<p>Sort the people. The part after <code>(a, b) -&gt;</code> is a rule handed to <code>sort</code> for ordering two people <code>a</code> and <code>b</code>. It reads: if the heights differ (<code>a[0] != b[0]</code>), the taller one goes first (<code>b[0] - a[0]</code>); otherwise the one with the smaller k goes first (<code>a[1] - b[1]</code>). The form <code>test ? x : y</code> means "if the test is true use x, otherwise y".</p>`,
+        `<p>Sort the people. <code>key=lambda p: (-p[0], p[1])</code> is a rule handed to <code>sort</code>: it gives each person <code>p</code> a pair of numbers (a tuple), and the people are ordered by those pairs, smallest first. The first number is minus the height (<code>-p[0]</code>), so the taller one goes first. When the heights are equal the second number, k (<code>p[1]</code>), decides: the smaller k goes first.</p>`)
         + `<p>${a.map(tag).join(' ') === before ? 'They were already in that order.' : `Now: ${a.map(show).join(', ')}.`}</p>`,
     });
 
@@ -74,14 +75,14 @@
       queue.splice(k, 0, p);
       let body;
       if (i === 0) {
-        body = `<p><code>queue</code> is a list (an <code>ArrayList</code> grows as items are added). The tallest person, ${show(p)}, goes first. <code>queue.add(index, p)</code> inserts <code>p</code> at that index; here the index is k = ${k}, the front of the empty queue.</p>`
+        body = `<p><code>queue</code> is a list (${L('an <code>ArrayList</code> grows', 'a Python list grows')} as items are added). The tallest person, ${show(p)}, goes first. <code>${L('queue.add(index, p)', 'queue.insert(index, p)')}</code> inserts <code>p</code> at that index; here the index is k = ${k}, the front of the empty queue.</p>`
           + `<p>Nobody is in front, and k = 0 asks for exactly that.</p>`;
       } else {
         const front = k === 0 ? 'nobody in front' : `exactly ${k} of them in front (amber)`;
         body = (i <= 2
           ? `<p>Place ${show(p)}. Everyone already in the queue is at least as tall as ${p[0]}, because taller people were placed earlier. So standing at index ${k} puts ${front}, which is what k = ${k} asks for.</p>`
           : `<p>Place ${show(p)}. All ${size} people in the queue are at least as tall as ${p[0]}, so index ${k} puts ${front}: k = ${k}.</p>`)
-          + `<div class="calc">queue.add(${k}, ${show(p)})   <span class="k">queue size ${size} → ${size + 1}</span></div>`
+          + `<div class="calc">${L('queue.add', 'queue.insert')}(${k}, ${show(p)})   <span class="k">queue size ${size} → ${size + 1}</span></div>`
           + (shifted.length
             ? `<p>${shifted.join(', ')} ${shifted.length === 1 ? 'moves' : 'move'} one place back to make room.${saidShift ? '' : ` Does that spoil their own count? No: ${shifted.length === 1 ? 'that person is' : 'they are all'} taller than ${p[0]}, and k only counts people in front who are <i>as tall or taller</i>. A shorter newcomer in front changes nothing for them.`}</p>`
             : `<p>Index ${k} is the end of the queue, so nobody has to move.</p>`)
@@ -118,10 +119,10 @@
     goal: 'Rebuild a queue when each person only remembers their height and how many people at least as tall stood in front.',
     complexity: 'O(n²) time · O(n) space',
     idea: 'Each person is <code>[height, k]</code>: <code>k</code> people in front are as tall or taller. Trying every order is n! work. Sort tallest first (smaller <code>k</code> first among equals) and insert each person at index <code>k</code>. Shorter people added later are invisible to the taller ones, so nothing placed earlier is ever broken.',
-    insight: `<span class="k">sort: taller first; same height → smaller k first</span>
-for each person p     <span class="k">→ queue.add(p.k, p)</span>
+    insight: both(...['queue.add(p.k, p)', 'queue.insert(p[1], p)'].map(ins => `<span class="k">sort: taller first; same height → smaller k first</span>
+for each person p     <span class="k">→ ${ins}</span>
 <span class="k">everyone already in the queue is at least as tall as p,</span>
-<span class="k">so index k means exactly k of them stand in front</span>`,
+<span class="k">so index k means exactly k of them stand in front</span>`)),
     code: {
       lang: 'Java',
       lines: [

@@ -2,7 +2,8 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ text, k }) {
+  function build({ text, k }, L) {
+    const WL = L('window length', 'window size');
     const s = String(text).toUpperCase();
     if (!/^[A-Z]+$/.test(s)) throw new Error('Use letters A to Z only.');
     const n = s.length;
@@ -30,7 +31,7 @@
           pointers: { left: o.final ? null : left, right: o.final ? null : right }, window: live ? [left, right] : undefined },
         { type: 'grid', label: 'count: how many of each letter are inside the window', colLabels: letters.map(c => `'${c}'`), rowLabels: ['count'],
           cells: [letters.map(c => count[c])], marks: o.gridMarks || {} },
-        { type: 'vars', items: { k, 'window length': len ?? '–', 'most common': live ? `'${top()}' × ${mx}` : '–', 'to replace': live ? len - mx : '–', best }, hot: o.hot || [] },
+        { type: 'vars', items: { k, [WL]: len ?? '–', 'most common': live ? `'${top()}' × ${mx}` : '–', 'to replace': live ? len - mx : '–', best }, hot: o.hot || [] },
       ];
     };
     const col = c => '0,' + letters.indexOf(c);
@@ -42,14 +43,15 @@
     });
     r.step({
       lines: [1, 2, 3], views: views(null),
-      html: `<p><b>Reading the picture:</b> the row <code>s</code> is the string, one letter per cell, with positions (indices) counted from 0. <code>left</code> and <code>right</code> are pointers, markers on the two ends of the window, which is drawn as a shaded band. The table <code>count</code> says how many of each letter are inside the window right now. The chips show the <code>window length</code>, its <code>most common</code> letter, how many letters would need replacing (<code>to replace</code>), the limit <code>k</code>, and <code>best</code>, the longest good window so far.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>s</code> is the string, one letter per cell, with positions (indices) counted from 0. <code>left</code> and <code>right</code> are pointers, markers on the two ends of the window, which is drawn as a shaded band. The table <code>count</code> says how many of each letter are inside the window right now. The chips show the <code>${WL}</code>${L('', ' (its length)')}, its <code>most common</code> letter, how many letters would need replacing (<code>to replace</code>), the limit <code>k</code>, and <code>best</code>, the longest good window so far.</p>`,
     });
 
     for (let right = 0; right < n; right++) {
       const c = s[right];
       count[c]++;
       let len = right - left + 1, t = top(), need = len - count[t];
-      const idiom = saidIdiom ? '' : `<p>In the code, <code>s.charAt(right) - 'A'</code> turns a letter into a slot number: 'A' gives 0, 'B' gives 1, and so on, so every letter has its own slot in <code>count</code>. <code>maxOf(count)</code> returns the largest number in the table.</p>`;
+      const idiom = saidIdiom ? '' : L(`<p>In the code, <code>s.charAt(right) - 'A'</code> turns a letter into a slot number: 'A' gives 0, 'B' gives 1, and so on, so every letter has its own slot in <code>count</code>. <code>maxOf(count)</code> returns the largest number in the table.</p>`,
+        `<p>In the code, <code>ord(x)</code> is the number Python stores for a letter, so <code>ord(s[right]) - ord("A")</code> turns a letter into a slot number: 'A' gives 0, 'B' gives 1, and so on, so every letter has its own slot in <code>count</code>. <code>max_of(count)</code> returns the largest number in the table.</p>`);
       saidIdiom = true;
       const gm = { [col(c)]: 'cur' };
       if (t !== c) gm[col(t)] = 'read';

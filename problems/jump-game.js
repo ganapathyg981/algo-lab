@@ -1,8 +1,8 @@
 /* Jump Game: one pass tracking the farthest reachable index. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums }) {
+  function build({ nums }, L) {
     const a = nums.slice();
     const n = a.length, lastIdx = n - 1;
     const r = recorder(['Scan']);
@@ -44,8 +44,8 @@
         result = false;
         r.step({
           lines: [3, 4], views: views(i, { marks: { [i]: 'bad' } }), done: true,
-          answer: { label: 'Reaches the end', text: 'false' },
-          html: `<p><span class="no">Index ${i} is past farthest = ${farthest}.</span> No index from 0 to ${farthest} can jump beyond ${farthest}, so index ${i} and everything after it can never be reached. Return <code>false</code>.</p>`,
+          answer: { label: 'Reaches the end', text: L('false', 'False') },
+          html: `<p><span class="no">Index ${i} is past farthest = ${farthest}.</span> No index from 0 to ${farthest} can jump beyond ${farthest}, so index ${i} and everything after it can never be reached. Return <code>${L('false', 'False')}</code>.</p>`,
         });
         break;
       }
@@ -74,7 +74,7 @@
       let keepNote = '';
       if (!saidKeepScanning && farthest >= lastIdx && i < lastIdx) {
         saidKeepScanning = true;
-        keepNote = `<p><code>farthest</code> now covers the last index, so the answer is already sure to be <code>true</code>. This simple version only decides when the loop ends, so it still scans the remaining positions. Nothing they do can change the answer.</p>`;
+        keepNote = `<p><code>farthest</code> now covers the last index, so the answer is already sure to be <code>${L('true', 'True')}</code>. This simple version only decides when the loop ends, so it still scans the remaining positions. Nothing they do can change the answer.</p>`;
       }
       r.step({
         routine, recap: `its jump reached nothing new, farthest stays ${farthest}`, lines: [5], views: views(i, { marks: { [i]: 'cur' }, jump: [i, cand], hot: grew ? ['farthest'] : [] }),
@@ -84,13 +84,17 @@
 
     if (result) {
       r.step({
-        lines: [3, 7], views: views(n, { marks: { [lastIdx]: 'match' } }), done: true,
-        answer: { label: 'Reaches the end', text: 'true' },
-        html: `<p><code>i</code> is now ${n}, which is not less than the list length ${n}, so the loop has ended.</p><p><span class="eq">The scan never met an unreachable index.</span> farthest = ${farthest} covers the last index ${lastIdx}. This is a greedy method: it keeps only the best reach found so far and never goes back to try other routes. That is enough because reachable indices always form one block from 0 to <code>farthest</code>, so that single number tells the whole story. Return <code>true</code>.</p>`,
+        lines: [3, 7], views: views(L(n, lastIdx), { marks: { [lastIdx]: 'match' } }), done: true,
+        answer: { label: 'Reaches the end', text: L('true', 'True') },
+        html: `<p>${L(`<code>i</code> is now ${n}, which is not less than the list length ${n}, so the loop has ended.`, `<code>range(len(nums))</code> gives the indices 0 to ${lastIdx} and has no more to give, so the loop has ended.`)}</p><p><span class="eq">The scan never met an unreachable index.</span> farthest = ${farthest} covers the last index ${lastIdx}. This is a greedy method: it keeps only the best reach found so far and never goes back to try other routes. That is enough because reachable indices always form one block from 0 to <code>farthest</code>, so that single number tells the whole story. Return <code>${L('true', 'True')}</code>.</p>`,
       });
     }
     return r.finish();
   }
+
+  const insight = no => `<span class="k">invariant: every index in [0, farthest] is reachable</span>
+i &gt; farthest   <span class="k">→ nothing can land on i: ${no}</span>
+i &lt;= farthest  <span class="k">→ farthest = max(farthest, i + nums[i])</span>`;
 
   AlgoLab.register({
     id: 'jump-game',
@@ -100,9 +104,7 @@
     goal: 'Decide whether you can hop from the first position of a list to the last, when each number is the longest hop allowed from its position.',
     complexity: 'O(n) time · O(1) space',
     idea: 'Each number is the longest jump allowed from that index. Can you get from index 0 to the last index? Trying every jump sequence is exponential. You do not need the route at all: if you can reach index k you can reach every index before it, so the only fact worth keeping is the farthest index reachable so far.',
-    insight: `<span class="k">invariant: every index in [0, farthest] is reachable</span>
-i &gt; farthest   <span class="k">→ nothing can land on i: false</span>
-i &lt;= farthest  <span class="k">→ farthest = max(farthest, i + nums[i])</span>`,
+    insight: both(insight('false'), insight('False')),
     code: {
       lang: 'Java',
       lines: [
@@ -128,7 +130,7 @@ i &lt;= farthest  <span class="k">→ farthest = max(farthest, i + nums[i])</spa
     legend: [
       { tone: 'cur', label: 'working on now: index i being scanned' },
       { tone: 'match', label: 'accepted: the last index, reached' },
-      { tone: 'bad', label: 'rejected: an index no jump can land on, the reason for false' },
+      { tone: 'bad', label: both('rejected: an index no jump can land on, the reason for false', 'rejected: an index no jump can land on, the reason for False') },
       { tone: 'done', label: 'finished: scanned and reachable' },
       { tone: 'dim', label: 'not in play: beyond the farthest reach so far' },
       { label: 'shaded band = where index i can jump to · far = farthest reach' },

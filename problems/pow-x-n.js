@@ -1,8 +1,8 @@
 /* Pow(x, n): fast power. Square x and halve the exponent; multiply into result when the exponent is odd. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ x, n }) {
+  function build({ x, n }, L) {
     if (x === 0 && n < 0) throw new Error('0 cannot be raised to a negative power (it would divide by zero).');
     const r = recorder(['Set up', 'Square and halve']);
     const x0 = x, absN = Math.abs(n);
@@ -45,7 +45,7 @@
         phase: 0, lines: [2, 3, 4, 5, 7], views: views(null, ['x', 'exp', 'result']),
         html: `<p>The exponent ${n} is negative. A negative power means "one divided by the positive power": ${par(x0)}^${n} = 1 / ${par(x0)}^${absN} = (1/${par(x0)})^${absN}. So flip <code>x</code> to 1/${par(x0)} and make the exponent positive. After that the work is the same as for a positive exponent.</p>`
           + `<div class="calc">x = 1 / ${par(x0)} = <b>${fmt(cur)}</b>,  exp = <b>${exp}</b>,  result = 1</div>`
-          + `<p><code>exp</code> is a <code>long</code>, a whole-number type with more room than <code>int</code>, because the most negative <code>int</code> has no positive twin that fits in an <code>int</code>. <code>result</code> starts at 1 because multiplying by 1 changes nothing.</p>`,
+          + `<p>${L('<code>exp</code> is a <code>long</code>, a whole-number type with more room than <code>int</code>, because the most negative <code>int</code> has no positive twin that fits in an <code>int</code>.', '<code>exp</code> is a working copy of <code>n</code>. Python\'s whole numbers have no size limit, so flipping the sign is always safe.')} <code>result</code> starts at 1 because multiplying by 1 changes nothing.</p>`,
       });
     } else {
       result = 1; known[0] = cur;
@@ -53,7 +53,7 @@
         phase: 0, lines: [2, 3, 7], views: views(null, ['exp', 'result']),
         html: `<p>The exponent ${n} is not negative, so the <code>if</code> block is skipped. <code>exp</code> is a working copy of <code>n</code>, and <code>result</code> starts at 1 because multiplying by 1 changes nothing.</p>`
           + `<div class="calc">exp = <b>${exp}</b>,  result = <b>1</b></div>`
-          + `<p><code>exp</code> is a <code>long</code>, a whole-number type with more room than <code>int</code>. It only matters for negative exponents, where the sign has to be flipped.</p>`,
+          + L(`<p><code>exp</code> is a <code>long</code>, a whole-number type with more room than <code>int</code>. It only matters for negative exponents, where the sign has to be flipped.</p>`, ''),
       });
     }
 
@@ -86,7 +86,7 @@
       r.step({
         phase: 1, lines: [10, 11], views: views(exp > 0 ? k + 1 : null, ['x', 'exp']),
         html: `<p>Get ready for the next binary digit. Squaring <code>x</code> doubles the power it holds, and halving <code>exp</code> throws away the binary digit just used${oldE % 2 === 1 && oldE > 1 ? ' (whole-number division drops the leftover half)' : ''}.</p>`
-          + `<div class="calc">x = ${fmt(oldX)} × ${fmt(oldX)} = <b>${fmt(cur)}</b>${exp > 0 ? `  (that is ${par(base)}^${2 ** (k + 1)})` : ''},  exp = ${oldE} / 2 = <b>${exp}</b></div>`
+          + `<div class="calc">x = ${fmt(oldX)} × ${fmt(oldX)} = <b>${fmt(cur)}</b>${exp > 0 ? `  (that is ${par(base)}^${2 ** (k + 1)})` : ''},  exp = ${oldE} ${L('/', '//')} 2 = <b>${exp}</b></div>`
           + (exp === 0 ? `<p><code>exp</code> has reached 0, so this last square of <code>x</code> will never be used.</p>` : ''),
       });
       if (k + 1 < B) delete tone[k + 1];
@@ -108,6 +108,11 @@
     return r.finish();
   }
 
+  const insight = div => `x^10 = x^8 × x^2      <span class="k">10 is 1010 in binary</span>
+exp odd  <span class="k">→ result *= x</span>
+always   <span class="k">→ x *= x, exp ${div} 2</span>
+n &lt; 0    <span class="k">→ x = 1 / x, exp = -n</span>`;
+
   AlgoLab.register({
     id: 'pow-x-n',
     category: 'Math & Geometry',
@@ -116,10 +121,7 @@
     goal: 'Raise a number x to a whole-number power n, without multiplying n times.',
     complexity: 'O(log n) time · O(1) space',
     idea: 'Compute x to the power n. Multiplying x by itself n times is too slow when n is huge. Squaring doubles the power in one step, so x, x², x⁴, x⁸... are cheap to reach. The binary digits of n say which of these to multiply together. A negative n is handled by flipping x to 1/x first.',
-    insight: `x^10 = x^8 × x^2      <span class="k">10 is 1010 in binary</span>
-exp odd  <span class="k">→ result *= x</span>
-always   <span class="k">→ x *= x, exp /= 2</span>
-n &lt; 0    <span class="k">→ x = 1 / x, exp = -n</span>`,
+    insight: both(insight('/='), insight('//=')),
     code: {
       lang: 'Java',
       lines: [

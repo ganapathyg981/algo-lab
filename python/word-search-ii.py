@@ -1,8 +1,6 @@
-res: list[str] = []  #@1
-
-
 def find_words(board: list[list[str]], words: list[str]) -> list[str]:  #@3
-    # a TrieNode has: next (letter -> child TrieNode), word (str or None)
+    res = []  #@1
+    # a TrieNode has: next (a dict: letter -> child TrieNode), word (str or None)
     root = TrieNode()  #@5
     for w in words:  #@6
         node = root  #@7
@@ -11,28 +9,28 @@ def find_words(board: list[list[str]], words: list[str]) -> list[str]:  #@3
                 node.next[c] = TrieNode()  #@10
             node = node.next[c]  #@11
         node.word = w  #@13
+
+    def dfs(r: int, c: int, node: "TrieNode") -> None:  #@21
+        if r < 0 or c < 0 or r == len(board) or c == len(board[0]):  #@22,23
+            return  #@23
+        ch = board[r][c]  #@24
+        if ch == "#" or ch not in node.next:  #@25
+            return  #@25
+        node = node.next[ch]  #@26
+        if node.word is not None:  #@27
+            res.append(node.word)  #@28
+            node.word = None   # report each word once  #@29
+        board[r][c] = "#"      # mark: in use on this path  #@31
+        dfs(r + 1, c, node)  #@32
+        dfs(r - 1, c, node)  #@33
+        dfs(r, c + 1, node)  #@34
+        dfs(r, c - 1, node)  #@35
+        board[r][c] = ch       # un-mark: backtrack  #@36
+
     for r in range(len(board)):  #@15
         for c in range(len(board[0])):  #@16
-            dfs(board, r, c, root)  #@17
+            dfs(r, c, root)  #@17
     return res  #@18
-
-
-def dfs(board: list[list[str]], r: int, c: int, node: "TrieNode") -> None:  #@21
-    if r < 0 or c < 0 or r == len(board) or c == len(board[0]):  #@22,23
-        return  #@23
-    ch = board[r][c]  #@24
-    if ch == "#" or ch not in node.next:  #@25
-        return  #@25
-    node = node.next[ch]  #@26
-    if node.word is not None:  #@27
-        res.append(node.word)  #@28
-        node.word = None   # report each word once  #@29
-    board[r][c] = "#"      # mark: in use on this path  #@31
-    dfs(board, r + 1, c, node)  #@32
-    dfs(board, r - 1, c, node)  #@33
-    dfs(board, r, c + 1, node)  #@34
-    dfs(board, r, c - 1, node)  #@35
-    board[r][c] = ch       # un-mark: backtrack  #@36
 
 # ---- tests (not shown in the app) ----
 class TrieNode:
@@ -42,7 +40,6 @@ class TrieNode:
 
 
 def _run(rows, words):
-    res.clear()   # res is shared, like the Java field: start each test empty
     board = [list(row) for row in rows]
     found = list(find_words(board, words))
     assert board == [list(row) for row in rows]   # every mark was undone

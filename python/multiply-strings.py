@@ -10,11 +10,11 @@ def multiply(num1: str, num2: str) -> str:  #@1
             total = a * b + res[i + j + 1]  #@9
             res[i + j + 1] = total % 10  #@10
             res[i + j] += total // 10  #@11
-    sb = []  #@14
+    pieces = []  #@14
     for d in res:  #@15
-        if sb or d != 0:  #@16
-            sb.append(str(d))  #@16
-    return "".join(sb)  #@18
+        if pieces or d != 0:  #@16
+            pieces.append(str(d))  #@16
+    return "".join(pieces)  #@18
 
 # ---- tests (not shown in the app) ----
 import random

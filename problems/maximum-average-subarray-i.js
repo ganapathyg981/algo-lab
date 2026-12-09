@@ -1,8 +1,9 @@
 /* Maximum Average Subarray I: a fixed-size window whose sum is updated with one number in, one number out. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums, k }) {
+  function build({ nums, k }, L) {
+    const SUM = L('sum', 'total');
     const a = nums.slice(), n = a.length;
     if (k > n) throw new Error('k must be at most the number of values in nums.');
     const r = recorder(['First window', 'Slide the window']);
@@ -24,7 +25,7 @@
         { type: 'array', label: 'nums', items: a, marks: m,
           pointers: { 'right-k': o.out ?? null, right: o.right ?? null },
           window: lo != null && !o.final ? [lo, hi] : undefined },
-        { type: 'vars', items: { k, right: o.right ?? '–', sum: sum ?? '–', best: best ?? '–' }, hot: o.hot || [] },
+        { type: 'vars', items: { k, right: o.right ?? '–', [SUM]: sum ?? '–', best: best ?? '–' }, hot: o.hot || [] },
       ];
     };
 
@@ -35,7 +36,7 @@
     });
     r.step({
       lines: [1], views: views(null, null),
-      html: `<p><b>Reading the picture:</b> the row <code>nums</code> is the list, with positions (indices) counted from 0. The shaded band will be the window, the ${k} number${k === 1 ? '' : 's'} being added up. <code>right</code> is a pointer, a marker on the number that just entered the window, and <code>right-k</code> marks the number that just left it. The chips show <code>k</code>, <code>right</code>, the window's <code>sum</code>, and <code>best</code>, the largest sum seen so far.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>nums</code> is the list, with positions (indices) counted from 0. The shaded band will be the window, the ${k} number${k === 1 ? '' : 's'} being added up. <code>right</code> is a pointer, a marker on the number that just entered the window, and <code>right-k</code> marks the number that just left it. The chips show <code>k</code>, <code>right</code>, the window's ${L('<code>sum</code>', 'sum <code>total</code>')}, and <code>best</code>, the largest sum seen so far.</p>`,
     });
 
     sum = 0;
@@ -44,9 +45,9 @@
     const fm = {};
     for (let i = 0; i < k; i++) fm[i] = 'cur';
     r.step({
-      lines: [2, 3, 4], views: views(0, k - 1, { marks: fm, hot: ['sum', 'best'] }), answer: soFar(),
+      lines: [2, 3, 4], views: views(0, k - 1, { marks: fm, hot: [SUM, 'best'] }), answer: soFar(),
       html: `<p>Add up the first ${k} number${k === 1 ? '' : 's'}, one at a time. That is the first window, ${at(0)}.</p>`
-        + `<div class="calc">sum = ${a.slice(0, k).map(p).join(' + ')} = <b>${sum}</b></div>`
+        + `<div class="calc">${SUM} = ${a.slice(0, k).map(p).join(' + ')} = <b>${sum}</b></div>`
         + `<p>It is the only window seen so far, so it is also the best: <code>best = ${best}</code>.</p>`,
     });
 
@@ -59,15 +60,15 @@
       r.step({
         phase: 1, routine: !better && repeat('slide'),
         recap: `window slid to ${at(lo)}: ${a[right]} in, ${out} out, sum ${sum}, best stays ${best}`,
-        lines: [5, 6, 7], views: views(lo, right, { right, out: right - k, marks: { [right]: 'cur' }, hot: better ? ['sum', 'best'] : ['sum'] }),
+        lines: [5, 6, 7], views: views(lo, right, { right, out: right - k, marks: { [right]: 'cur' }, hot: better ? [SUM, 'best'] : [SUM] }),
         answer: soFar(),
         html: `<p>Slide the window one place right, to ${at(lo)}: <code>nums[${right}] = ${a[right]}</code> comes in and <code>nums[${right - k}] = ${out}</code> drops out.`
           + (first ? ` ${k > 1 ? `Everything in between stays in the window, so the` : 'The'} old sum is reused: add the newcomer and subtract the one that left.` : '') + `</p>`
-          + `<div class="calc">sum = ${old} + ${p(a[right])} - ${p(out)} = <b>${sum}</b></div>`
+          + `<div class="calc">${SUM} = ${old} + ${p(a[right])} - ${p(out)} = <b>${sum}</b></div>`
           + (better
             ? `<div class="calc">best = max(${oldBest}, ${sum}) = <b>${best}</b>  <span class="eq">new best</span></div>`
             : `<div class="calc">best = max(${oldBest}, ${sum}) = <b>${best}</b>  <span class="rd">best stays</span></div>`)
-          + (first ? `<p><code>Math.max(x, y)</code> gives the larger of two numbers, so <code>best</code> only ever goes up.</p>` : ''),
+          + (first ? `<p><code>${L('Math.max(x, y)', 'max(x, y)')}</code> gives the larger of two numbers, so <code>best</code> only ever goes up.</p>` : ''),
       });
       first = false;
     }
@@ -78,10 +79,14 @@
       answer: { label: 'Maximum average', text: `${res} (sum ${best}, ${at(bestStart)})` },
       html: `<p>${n > k ? '<code>right</code> has passed the last number, so every window was measured once.' : `The list has only ${k} number${k === 1 ? '' : 's'}, so the first window is the only one.`} The largest sum is <b>${best}</b>, from the green window.</p>`
         + `<div class="calc">best / k = ${best} / ${k} = <b>${res}</b></div>`
-        + `<p><span class="eq">Return ${res}.</span> In the code, <code>(double)</code> turns <code>best</code> into a number with a fraction first, so the division does not drop what comes after the decimal point. This is correct because every window has ${k} number${k === 1 ? '' : 's'}: dividing each sum by the same ${k} keeps their order, so the largest sum gives the largest average.</p>`,
+        + `<p><span class="eq">Return ${res}.</span> ${L('In the code, <code>(double)</code> turns <code>best</code> into a number with a fraction first, so the division does not drop what comes after the decimal point.', 'In the code, <code>/</code> always gives a number with a fraction (a <code>float</code>), so the division does not drop what comes after the decimal point.')} This is correct because every window has ${k} number${k === 1 ? '' : 's'}: dividing each sum by the same ${k} keeps their order, so the largest sum gives the largest average.</p>`,
     });
     return r.finish();
   }
+
+  const insight = sum => `<span class="k">the window always holds exactly k numbers: nums[right-k+1 .. right]</span>
+slide right by one   <span class="k">→ ${sum} += nums[right] - nums[right - k]</span>
+same length k        <span class="k">→ largest sum = largest average</span>`;
 
   AlgoLab.register({
     id: 'maximum-average-subarray-i',
@@ -91,9 +96,7 @@
     goal: 'Find the stretch of exactly k neighbouring numbers with the largest average.',
     complexity: 'O(n) time · O(1) space',
     idea: 'Find the largest average of any <code>k</code> neighbouring numbers. Adding every stretch from scratch costs n · k additions. Neighbouring stretches overlap in all but two numbers, so keep one running sum: add the number that enters, subtract the one that leaves, and divide only once at the end.',
-    insight: `<span class="k">the window always holds exactly k numbers: nums[right-k+1 .. right]</span>
-slide right by one   <span class="k">→ sum += nums[right] - nums[right - k]</span>
-same length k        <span class="k">→ largest sum = largest average</span>`,
+    insight: both(insight('sum'), insight('total')),
     code: {
       lang: 'Java',
       lines: [

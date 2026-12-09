@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ asteroids }) {
+  function build({ asteroids }, L) {
     const A = asteroids;
     A.forEach((v, k) => { if (v === 0) throw new Error(`Asteroid ${k + 1} is 0. Every asteroid needs a size and a direction, so use a non-zero number.`); });
     const n = A.length;
@@ -36,7 +36,7 @@
     });
     r.step({
       lines: [1, 2], views: views(null),
-      html: `<p>Reading the picture: the top row is the line of <b>asteroids</b> with an arrow for each direction, and the pointer <b>i</b> will mark the one arriving. The <b>stack</b> holds the asteroids still flying, with the rightmost on top. The <code>Deque</code> in the code is the Java class used as that stack. The chips show <b>a</b> (the arriving asteroid), the <b>top of stack</b> and <b>diff</b>, the number that decides a collision. <b>res</b> is the final answer, filled in at the end.</p>`,
+      html: `<p>Reading the picture: the top row is the line of <b>asteroids</b> with an arrow for each direction, and the pointer <b>i</b> will mark the one arriving. The <b>stack</b> holds the asteroids still flying, with the rightmost on top. ${L('The <code>Deque</code> in the code is the Java class used as that stack.', 'In the code the stack is a plain list: <code>stack.append(a)</code> puts an item on top, <code>stack.pop()</code> takes the top one off, and <code>stack[-1]</code> reads the top one.')} The chips show <b>a</b> (the arriving asteroid), the <b>top of stack</b> and <b>diff</b>, the number that decides a collision. <b>res</b> is the final answer, filled in at the end.</p>`,
     });
 
     let saidDiff = false, saidNoHit = {}, saidSurvive = false;
@@ -66,7 +66,7 @@
           a = 0; gone[i] = 'dim';
           r.step({
             lines: [6, 8, 9], views: views(i, a, diff, { [i]: 'bad', [tIdx]: 'match' }, { [stack.length - 1]: 'match' }),
-            html: `<p><span class="no">${b(a0)} is smaller and explodes.</span> ${b(top)} survives and stays on the stack.</p><p>The code records the explosion by setting <code>a = 0</code>. No real asteroid has size 0, so 0 means "gone": the loop stops, and line 15 will not push it.</p>`,
+            html: `<p><span class="no">${b(a0)} is smaller and explodes.</span> ${b(top)} survives and stays on the stack.</p><p>The code records the explosion by setting <code>a = 0</code>. No real asteroid has size 0, so 0 means "gone": the loop stops, and ${L('line 15', 'the <code>if a != 0</code> check')} will not push it.</p>`,
           });
         } else {
           stack.pop(); a = 0; gone[tIdx] = 'dim'; gone[i] = 'dim';
@@ -82,7 +82,7 @@
         if (fought) {
           kind = 'won';
           why = `${b(a)} survived its collision${hits > 1 ? 's' : ''}. ${top == null ? 'Nothing is left on the stack to stop it' : `The top of the stack, ${b(top)}, also flies left, so they never meet`}. Push ${b(a)}.`
-            + (saidSurvive ? '' : ` Line 15 pushes only when <code>a != 0</code>, that is, when it did not explode.`);
+            + (saidSurvive ? '' : ` ${L('Line 15 pushes', 'The code pushes')} only when <code>a != 0</code>, that is, when it did not explode.`);
           saidSurvive = true;
         } else if (a > 0) {
           kind = 'right';
@@ -112,8 +112,8 @@
     r.step({
       phase: 1, lines: [17, 18, 19, 21], views: views(n, 0, null, am, {}, rm), done: true, answer: { label: 'Left flying', text: `[${res.join(', ')}]` },
       html: (res.length
-        ? `<p>Every asteroid has arrived. The stack holds the ${res.length} survivor${res.length === 1 ? '' : 's'}. Popping gives the top first, which is the rightmost survivor, so the loop on line 18 fills <code>res</code> from its last position back to its first: <span class="eq">[${res.join(', ')}]</span>.</p>`
-        : `<p>Every asteroid has arrived and <span class="rd">the stack is empty</span>: every asteroid exploded. <code>res</code> is an empty array, <span class="eq">[]</span>.</p>`)
+        ? `<p>Every asteroid has arrived. The stack holds the ${res.length} survivor${res.length === 1 ? '' : 's'}. Popping gives the top first, which is the rightmost survivor, so the ${L('loop on line 18', 'last loop')} fills <code>res</code> from its last position back to its first: <span class="eq">[${res.join(', ')}]</span>.</p>`
+        : `<p>Every asteroid has arrived and <span class="rd">the stack is empty</span>: every asteroid exploded. <code>res</code> is an empty ${L('array', 'list')}, <span class="eq">[]</span>.</p>`)
         + `<p>It is correct because the stack never holds a right-mover below a left-mover that could still reach it: every such pair was settled the moment the left-mover arrived. So nothing left on it can ever collide.</p>`,
     });
     return r.finish();

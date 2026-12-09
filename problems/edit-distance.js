@@ -2,7 +2,7 @@
 (function () {
   const { tracer, esc, quote: q } = AlgoLab;
 
-  function build({ a, b }) {
+  function build({ a, b }, L) {
     const m = a.length, n = b.length;
     const t = tracer({
       rows: [{ label: '∅', sub: 0 }, ...[...a].map((ch, k) => ({ label: ch, sub: k + 1 }))],
@@ -58,7 +58,7 @@
       for (let j = 1; j <= n; j++) {
         const x = a[i - 1], y = b[j - 1], A = a.slice(0, i), B = b.slice(0, j);
         const last = i === m && j === n;
-        const ask = `<p>Cell <code>dp[${i}][${j}]</code>: fewest operations to turn ${pre(A)} into ${pre(B)}. Look at the last letter of each.${first ? ` Row <code>i</code> stands for letter number <code>i</code> of word1, but Java counts positions from 0, so the code reads that letter with <code>charAt(i - 1)</code>. The same goes for <code>j</code> and word2.` : ''}</p>`;
+        const ask = `<p>Cell <code>dp[${i}][${j}]</code>: fewest operations to turn ${pre(A)} into ${pre(B)}. Look at the last letter of each.${first ? ` Row <code>i</code> stands for letter number <code>i</code> of word1, but ${L('Java', 'Python')} counts positions from 0, so the code reads that letter with <code>${L('charAt(i - 1)', 'word1[i - 1]')}</code>. The same goes for <code>j</code> and word2.` : ''}</p>`;
         first = false;
         if (x === y) {
           const v = t.get(i - 1, j - 1);

@@ -1,10 +1,11 @@
 /* Shortest Path in Binary Matrix: breadth-first search over a grid, moving in 8 directions. Grids come from presets (at most 4 x 4). */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const DIRS = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
 
-  function build({ grid }) {
+  function build({ grid }, L) {
+    const LEN = L('len', 'length');
     if (!Array.isArray(grid) || !grid.length) throw new Error('The grid needs at least one cell.');
     const n = grid.length;
     if (n > 4) throw new Error('The grid can be at most 4 × 4.');
@@ -26,10 +27,10 @@
       const qMarks = Object.fromEntries(queue.map((_, k) => [k, 'path']));
       return [
         { type: 'grid', label: 'grid (0 = open, 1 = wall; a coloured 1 is an open cell already visited)', cells: g.map(line => line.map(String)), marks, rowLabels: labels, colLabels: labels },
-        { type: 'grid', label: 'len: cells on the shortest path from (0, 0) to each reached cell', cells: len.map(line => line.map(String)), marks, rowLabels: labels, colLabels: labels },
-        { type: 'array', kind: 'queue', label: 'queue (cells waiting for their turn, with their len)', items: queue.map(q => `${at(q.r, q.c)} len ${q.len}`),
+        { type: 'grid', label: `${LEN}: cells on the shortest path from (0, 0) to each reached cell`, cells: len.map(line => line.map(String)), marks, rowLabels: labels, colLabels: labels },
+        { type: 'array', kind: 'queue', label: `queue (cells waiting for their turn, with their ${LEN})`, items: queue.map(q => `${at(q.r, q.c)} ${LEN} ${q.len}`),
           marks: qMarks, showIndex: false, emptyText: '(empty)' },
-        { type: 'vars', items: { n, cell: o.cell ? at(o.cell.r, o.cell.c) : '–', len: o.cell ? o.cell.len : '–' }, hot: o.hot || [] },
+        { type: 'vars', items: { n, cell: o.cell ? at(o.cell.r, o.cell.c) : '–', [LEN]: o.cell ? o.cell.len : '–' }, hot: o.hot || [] },
       ];
     };
 
@@ -40,8 +41,8 @@
     });
     r.step({
       lines: [1, 2], views: views(),
-      html: `<p><b>Reading the picture:</b> the first <b>grid</b> is the input, with row numbers on the left and column numbers on top, so ${at(0, 0)} is the top-left cell. The second grid, <code>len</code>, will show for every cell we reach how many cells the shortest path to it touches.</p>`
-        + `<p>The <b>queue</b> is a waiting line: cells join at the back and leave from the front. Spreading out level by level with a queue is called <b>breadth-first search (BFS)</b>. The chips show <code>n</code>, the <code>cell</code> taken from the queue and its <code>len</code>.</p>`,
+      html: `<p><b>Reading the picture:</b> the first <b>grid</b> is the input, with row numbers on the left and column numbers on top, so ${at(0, 0)} is the top-left cell. The second grid, <code>${LEN}</code>, will show for every cell we reach how many cells the shortest path to it touches.</p>`
+        + `<p>The <b>queue</b> is a waiting line${L('', ' (in Python a <code>deque</code>, a list built for use at both ends)')}: cells join at the back and leave from the front. Spreading out level by level with a queue is called <b>breadth-first search (BFS)</b>. The chips show <code>n</code>, the <code>cell</code> taken from the queue and its <code>${LEN}</code>.</p>`,
     });
 
     /* ---- blocked ends ---- */
@@ -64,7 +65,7 @@
     g[0][0] = 1; len[0][0] = 1; state['0,0'] = 'path';
     r.step({
       phase: 0, lines: [3, 5, 6, 7], views: views(),
-      html: `<p>Both ends hold 0, so a path is possible. Put the start ${at(0, 0)} into the queue with <code>len = 1</code>: the path that only stands on the start touches 1 cell.</p>`
+      html: `<p>Both ends hold 0, so a path is possible. Put the start ${at(0, 0)} into the queue with <code>${LEN} = 1</code>: the path that only stands on the start touches 1 cell.</p>`
         + `<p>The code also writes 1 into <code>grid[0][0]</code>. From now on a 1 means "do not enter": either a wall or a cell that is already <b>visited</b> (reached once, so never queued again). The picture colours visited cells so you can tell them from walls.</p>`,
     });
 
@@ -84,19 +85,19 @@
         const cells = [];
         for (let k = key; k != null; k = from[k]) { pathMarks[k] = 'match'; cells.unshift(k.split(',').map(Number)); }
         r.step({
-          phase: 2, lines: [9, 10, 11], done: true, views: views({ marks: pathMarks, cell: cur, hot: ['len'] }),
+          phase: 2, lines: [9, 10, 11], done: true, views: views({ marks: pathMarks, cell: cur, hot: [LEN] }),
           answer: { label: 'Shortest path', text: cur.len },
-          html: `<p>Take the front cell: <b>${at(cur.r, cur.c)}</b> with <code>len = ${cur.len}</code>. It is the bottom-right cell. <span class="eq">Return ${cur.len}.</span></p>`
+          html: `<p>Take the front cell: <b>${at(cur.r, cur.c)}</b> with <code>${LEN} = ${cur.len}</code>. It is the bottom-right cell. <span class="eq">Return ${cur.len}.</span></p>`
             + `<div class="calc">${list(cells)} → ${cur.len} cell${cur.len === 1 ? '' : 's'}</div>`
-            + `<p>The green cells are one such path. ${cur.len === 1 ? 'The start is also the finish, so the path is the single cell.' : `It is the shortest because the queue hands out cells in order of <code>len</code>: every cell with a smaller len left the queue before this one, and none of them was the finish.`}</p>`,
+            + `<p>The green cells are one such path. ${cur.len === 1 ? 'The start is also the finish, so the path is the single cell.' : `It is the shortest because the queue hands out cells in order of <code>${LEN}</code>: every cell with a smaller ${LEN} left the queue before this one, and none of them was the finish.`}</p>`,
         });
         return r.finish();
       }
       r.step({
-        phase: 1, lines: [9, 10, 11], views: views({ cell: cur, hot: ['cell', 'len'] }),
+        phase: 1, lines: [9, 10, 11], views: views({ cell: cur, hot: ['cell', LEN] }),
         html: polls === 1
-          ? `<p>Take the cell at the front of the queue (<code>poll</code> removes it): <b>${at(cur.r, cur.c)}</b> with <code>len = ${cur.len}</code>. Is it the finish ${at(n - 1, n - 1)}? No, so the search goes on from here.</p>`
-          : `<p>Take the front cell: <b>${at(cur.r, cur.c)}</b> with <code>len = ${cur.len}</code>. It is not the finish ${at(n - 1, n - 1)}, so look at the cells around it next.</p>`,
+          ? `<p>Take the cell at the front of the queue (<code>${L('poll', 'popleft')}</code> removes it): <b>${at(cur.r, cur.c)}</b> with <code>${LEN} = ${cur.len}</code>. Is it the finish ${at(n - 1, n - 1)}? No, so the search goes on from here.</p>`
+          : `<p>Take the front cell: <b>${at(cur.r, cur.c)}</b> with <code>${LEN} = ${cur.len}</code>. It is not the finish ${at(n - 1, n - 1)}, so look at the cells around it next.</p>`,
       });
 
       const outside = [], walls = [], visited = [], fresh = [];
@@ -116,7 +117,7 @@
       if (outside.length) rows.push(`outside the grid: ${outside.length} of the 8`);
       if (walls.length) rows.push(`wall (red): ${list(walls)}`);
       if (visited.length) rows.push(`already visited: ${list(visited)}`);
-      rows.push(fresh.length ? `open and new: ${list(fresh)} → len ${cur.len} + 1 = <b>${cur.len + 1}</b>` : 'open and new: none');
+      rows.push(fresh.length ? `open and new: ${list(fresh)} → ${LEN} ${cur.len} + 1 = <b>${cur.len + 1}</b>` : 'open and new: none');
       const quiet = !fresh.length && rep('nothing', 2);
       const explain = fresh.length && !saidWhy;
       if (explain) saidWhy = true;
@@ -128,7 +129,7 @@
           + `<div class="calc">${rows.join('<br>')}</div>`
           + (fresh.length
             ? `<p><span class="eq">${fresh.length === 1 ? `${at(fresh[0][0], fresh[0][1])} joins` : `${fresh.length} cells join`} the back of the queue</span> and ${fresh.length === 1 ? 'is' : 'are'} marked visited at once (purple = waiting).`
-              + (explain ? ` One more move means one more cell on the path, so ${fresh.length === 1 ? 'its' : 'their'} len is ${cur.len + 1}. Marking a cell the moment it is queued stops it from being queued a second time with a longer len.</p>` : `</p>`)
+              + (explain ? ` One more move means one more cell on the path, so ${fresh.length === 1 ? 'its' : 'their'} ${LEN} is ${cur.len + 1}. Marking a cell the moment it is queued stops it from being queued a second time with a longer ${LEN}.</p>` : `</p>`)
             : `<p><span class="rd">Nothing joins the queue.</span> Every cell around ${at(cur.r, cur.c)} is outside, a wall, or was already reached by a path at least as short.</p>`),
       });
       state[key] = 'done';
@@ -152,10 +153,10 @@
     goal: 'Find the fewest cells a walk must touch to get from the top-left corner to the bottom-right corner, moving in 8 directions over open cells.',
     complexity: 'O(n²) time · O(n²) space',
     idea: 'A grid holds 0 for open cells and 1 for walls, and one move goes to any of the 8 surrounding cells. Trying every walk is hopeless, because walks can wander in countless ways. <b>Breadth-first search</b> visits cells in order of distance from the start: a queue hands out all cells 1 move away, then all cells 2 moves away, and so on. So the first time the bottom-right cell leaves the queue, its length is the shortest possible.',
-    insight: `<span class="k">queue order = order of len (1, 2, 2, 3, 3, 3, ...)</span>
-new open neighbour  <span class="k">→ len + 1, mark visited, join the queue</span>
-finish leaves queue <span class="k">→ its len is the answer</span>
-queue runs empty    <span class="k">→ finish unreachable, -1</span>`,
+    insight: both(...['len', 'length'].map(len => `<span class="k">queue order = order of ${len} (1, 2, 2, 3, 3, 3, ...)</span>
+new open neighbour  <span class="k">→ ${len} + 1, mark visited, join the queue</span>
+finish leaves queue <span class="k">→ its ${len} is the answer</span>
+queue runs empty    <span class="k">→ finish unreachable, -1</span>`)),
     code: { lang: 'Java', lines: [
       'int shortestPathBinaryMatrix(int[][] grid) {',
       '    int n = grid.length;',

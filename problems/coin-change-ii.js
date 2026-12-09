@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ amount, coins }) {
+  function build({ amount, coins }, L) {
     if (new Set(coins).size !== coins.length) throw new Error('coins: each coin value may appear only once.');
     const n = coins.length;
     const r = recorder(['Base cases', 'Fill the table']);
@@ -27,7 +27,7 @@
     });
     r.step({
       phase: 0, lines: [2, 3], views: views(null, null),
-      html: `<p><b>Reading the picture:</b> each row is labelled with the coins allowed so far (the first row allows none), and each column is an amount from 0 to ${amount}. Cell <code>dp[i][a]</code> will hold the number of combinations that make amount <code>a</code> using only the first <code>i</code> coins. The first row already shows 0 for every amount above 0: with no coins nothing can be paid, and Java fills a new <code>int</code> table with 0. The chips show <code>i</code>, the <code>coin</code> that row adds, the amount <code>a</code>, and <code>a - coin</code>.</p>`,
+      html: `<p><b>Reading the picture:</b> each row is labelled with the coins allowed so far (the first row allows none), and each column is an amount from 0 to ${amount}. Cell <code>dp[i][a]</code> will hold the number of combinations that make amount <code>a</code> using only the first <code>i</code> coins. The first row already shows 0 for every amount above 0: with no coins nothing can be paid, and ${L('Java fills a new <code>int</code> table with 0', 'the code creates the table full of 0s')}. The chips show <code>i</code>, the <code>coin</code> that row adds, the amount <code>a</code>, and <code>a - coin</code>.</p>`,
     });
 
     for (let i = 0; i <= n; i++) {
@@ -50,7 +50,7 @@
       for (let a = 1; a <= amount; a++) {
         const last = i === n && a === amount, start = a === 1;
         const without = dp[i - 1][a];
-        const rowIntro = start ? `<p>Row ${i} begins: the coin <b>${coin}</b> is now allowed as well${i === 1 ? `. It is the first coin, which Java stores at position 0, so the code reads it with <code>coins[i - 1]</code>` : ''}.</p>` : '';
+        const rowIntro = start ? `<p>Row ${i} begins: the coin <b>${coin}</b> is now allowed as well${i === 1 ? `. It is the first coin, which ${L('Java', 'Python')} stores at position 0, so the code reads it with <code>coins[i - 1]</code>` : ''}.</p>` : '';
         const order = start && i === orderRow
           ? `<p><b>Why the coins are the outer loop:</b> a whole row is finished for one coin before the next coin is even looked at. So every combination is built in one fixed order of coins, and 1 + 2 can never also be counted as 2 + 1. If the amounts were the outer loop and each amount tried every coin as its last coin, both orders would be counted, and the total would be too large. (The shorter version of this code that keeps a single row depends on the same order.)</p>`
           : '';
@@ -64,7 +64,7 @@
           const again = repeat('small');
           const smallText = saidSmall
             ? `<p><b>At least one ${coin}:</b> impossible, ${coin} is larger than ${a}.</p>`
-            : `<p><b>At least one ${coin}:</b> impossible, because ${coin} is larger than the amount ${a} (the test <code>a &gt;= coin</code> is false). So the second group is empty and the count stays as it was.</p>`;
+            : `<p><b>At least one ${coin}:</b> impossible, because ${coin} is larger than the amount ${a} (the test <code>a &gt;= coin</code> is ${L('false', 'not true')}). So the second group is empty and the count stays as it was.</p>`;
           saidSmall = true;
           r.step({
             phase: 1, lines: start ? [7, 9, 10] : [9, 10],

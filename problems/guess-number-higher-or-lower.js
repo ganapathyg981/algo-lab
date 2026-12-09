@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ n, pick }) {
+  function build({ n, pick }, L) {
     if (pick > n) throw new Error('pick must be between 1 and n.');
     const nums = Array.from({ length: n }, (_, i) => i + 1);
     const r = recorder(['Guess']);
@@ -20,7 +20,7 @@
 
     r.step({
       lines: [2], views: views(null, null),
-      html: `<p><b>Goal:</b> I picked a number from 1 to ${n}. Find it. The code cannot see my number. It may only call <code>guess(num)</code>, a method the game provides, which answers <b>0</b> if <code>num</code> is my number, <b>1</b> if my number is higher than <code>num</code>, and <b>-1</b> if my number is lower.</p>`
+      html: `<p><b>Goal:</b> I picked a number from 1 to ${n}. Find it. The code cannot see my number. It may only call <code>guess(num)</code>, a ${L('method', 'function')} the game provides, which answers <b>0</b> if <code>num</code> is my number, <b>1</b> if my number is higher than <code>num</code>, and <b>-1</b> if my number is lower.</p>`
         + `<p><b>The plan:</b> guessing 1, 2, 3, … can take ${n} calls. Instead always guess the middle of the numbers still possible: "higher" or "lower" then removes half of them at once.</p>`,
     });
     r.step({
@@ -38,9 +38,9 @@
       r.step({
         lines: [3, 4, 5], views: views(mid, res, { [mid - 1]: 'read' }),
         html: `<p>${lo === hi ? `Only ${lo} is still possible. Guess it` : `The numbers still possible are ${lo} to ${hi}. Guess the middle one`} and ask the game.</p>`
-          + `<div class="calc">mid = ${lo} + (${hi} - ${lo}) / 2 = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}</div><div class="calc">guess(${mid}) = <b>${res}</b>, meaning: ${say[res]}</div>`
-          + (rounds ? `<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>` : '')
-          + (first ? `<p>The middle is written <code>lo + (hi - lo) / 2</code> rather than <code>(lo + hi) / 2</code> because for a very large n the sum <code>lo + hi</code> could be too big for an <code>int</code> to hold.</p>` : ''),
+          + `<div class="calc">mid = ${L(`${lo} + (${hi} - ${lo}) / 2`, `(${lo} + ${hi}) // 2`)} = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}</div><div class="calc">guess(${mid}) = <b>${res}</b>, meaning: ${say[res]}</div>`
+          + (rounds ? L(`<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>`, `<p>${lo + hi} / 2 is ${(lo + hi) / 2}, but <code>//</code> is Python's integer division: it drops the fraction, so the result is ${Math.floor((lo + hi) / 2)}.</p>`) : '')
+          + (first ? L(`<p>The middle is written <code>lo + (hi - lo) / 2</code> rather than <code>(lo + hi) / 2</code> because for a very large n the sum <code>lo + hi</code> could be too big for an <code>int</code> to hold.</p>`, `<p>Adding <code>lo + hi</code> is safe however large n is: Python's integers have no upper limit, so the sum can never overflow.</p>`) : ''),
       });
       if (res === 0) {
         r.step({

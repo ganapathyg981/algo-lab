@@ -3,7 +3,7 @@
   const { recorder, esc, quote: q } = AlgoLab;
   const sub = k => String(k).replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[d]);
 
-  function build({ s, p }) {
+  function build({ s, p }, L) {
     if (!/^[a-z]*$/.test(s)) throw new Error('Text: use lowercase letters only.');
     if (!/^[a-z.*]*$/.test(p)) throw new Error("Pattern: use lowercase letters, '.' and '*' only.");
     if (!/^([a-z.]\*?)*$/.test(p)) throw new Error("Pattern: every '*' must come right after a letter or '.'.");
@@ -34,7 +34,7 @@
     });
     r.step({
       phase: 0, lines: [2, 3], views: views(null, null),
-      html: `<p><b>Reading the picture:</b> the table has one row per letter of the text and one column per symbol of the pattern, plus a row and a column marked ∅ for "nothing yet" (the empty string). A starting piece of a string is called a <b>prefix</b>. Cell <code>dp[i][j]</code> will be T (true) if the first <code>i</code> letters of the text match the first <code>j</code> symbols of the pattern, and F (false) if not. Column ∅ already shows F below its first cell: an empty pattern cannot match text that has letters, and Java fills a new <code>boolean</code> table with false. The chips show <code>i</code>, <code>j</code>, the text letter and the pattern symbol they point at.</p>`,
+      html: `<p><b>Reading the picture:</b> the table has one row per letter of the text and one column per symbol of the pattern, plus a row and a column marked ∅ for "nothing yet" (the empty string). A starting piece of a string is called a <b>prefix</b>. Cell <code>dp[i][j]</code> will be T (${L('true', '<code>True</code>')}) if the first <code>i</code> letters of the text match the first <code>j</code> symbols of the pattern, and F (${L('false', '<code>False</code>')}) if not. Column ∅ already shows F below its first cell: an empty pattern cannot match text that has letters, and ${L('Java fills a new <code>boolean</code> table with false', 'the code builds the table full of <code>False</code>')}. The chips show <code>i</code>, <code>j</code>, the text letter and the pattern symbol they point at.</p>`,
     });
 
     dp[0][0] = true;
@@ -50,7 +50,7 @@
       for (let j = 1; j <= n; j++) {
         const pc = p[j - 1], S = s.slice(0, i), P = p.slice(0, j), last = i === m && j === n;
         const x = i > 0 ? s[i - 1] : null;
-        const offset = first ? ` Column <code>j</code> stands for symbol number <code>j</code> of the pattern, but Java counts positions from 0, so the code reads it with <code>charAt(j - 1)</code>; the same goes for <code>i</code> and the text.` : '';
+        const offset = first ? ` Column <code>j</code> stands for symbol number <code>j</code> of the pattern, but ${L('Java', 'Python')} counts positions from 0, so the code reads it with <code>${L('charAt(j - 1)', 'p[j - 1]')}</code>; the same goes for <code>i</code> and the text.` : '';
         first = false;
         const ask = `<p>Cell <code>dp[${i}][${j}]</code>: does ${txt(S)} match ${pat(P)}? Look at the last pattern symbol, ${q(pc)}.${offset}</p>`;
         const extra = {};
@@ -73,7 +73,7 @@
             : `<p><b>Zero copies</b> (the star's first meaning): pretend "${unit}" is not there. Then ${txt(S)} must match what is left of the pattern, ${pat(p.slice(0, j - 2))}. That answer is already in the cell <span class="rd">two columns to the left</span>: ${tf(zero)}.</p>`;
           let moreText;
           if (i === 0) {
-            moreText = `<p><b>One more copy:</b> not possible in row ∅, because the text has no letter for the star to cover (<code>i &gt; 0</code> is false).</p>`;
+            moreText = `<p><b>One more copy:</b> not possible in row ∅, because the text has no letter for the star to cover (<code>i &gt; 0</code> is ${L('false', '<code>False</code>')}).</p>`;
           } else {
             const fitsText = fits
               ? (prev === '.' ? `${q(x)} fits, because ${q('.')} accepts any letter` : `${q(x)} fits, because it equals ${q(prev)}`)
@@ -95,7 +95,7 @@
           lines = [8, 9, 15, 16, 17];
           if (i === 0) {
             v = false;
-            body = `<p>${what}. Row ∅ is the empty text: there is no letter to match it with (<code>i &gt; 0</code> is false), so the cell is F.</p>`;
+            body = `<p>${what}. Row ∅ is the empty text: there is no letter to match it with (<code>i &gt; 0</code> is ${L('false', '<code>False</code>')}), so the cell is F.</p>`;
             calc = `dp[0][${j}] = <b>F</b>`;
             kind = 'lit row0';
             recap = 'row ∅: a letter or dot needs a text letter, so F';
@@ -125,11 +125,11 @@
 
     const ans = dp[m][n];
     r.step({
-      lines: [21], done: true, answer: { label: 'Matches', text: String(ans) },
+      lines: [21], done: true, answer: { label: 'Matches', text: L(String(ans), ans ? 'True' : 'False') },
       views: views(m, n, { [m + ',' + n]: ans ? 'match' : 'bad' }),
       html: ans
-        ? `<p>The bottom-right cell compares all of ${txt(s)} with all of ${pat(p)}, and it is T: <span class="eq">the pattern matches. The answer is <b>true</b>.</span></p><p>It is correct because every cell tried every legal use of its last pattern symbol (pair it with one letter, or for a star: zero copies or one more copy) on top of answers already known.</p><div class="calc">dp[${m}][${n}] = <b>T</b></div>`
-        : `<p>The bottom-right cell compares all of ${txt(s)} with all of ${pat(p)}, and it is F: <span class="no">the pattern does not match. The answer is <b>false</b>.</span></p><p>It is correct because every cell tried every legal use of its last pattern symbol (pair it with one letter, or for a star: zero copies or one more copy), and none of them leads to a full match.</p><div class="calc">dp[${m}][${n}] = <b>F</b></div>`,
+        ? `<p>The bottom-right cell compares all of ${txt(s)} with all of ${pat(p)}, and it is T: <span class="eq">the pattern matches. The answer is <b>${L('true', 'True')}</b>.</span></p><p>It is correct because every cell tried every legal use of its last pattern symbol (pair it with one letter, or for a star: zero copies or one more copy) on top of answers already known.</p><div class="calc">dp[${m}][${n}] = <b>T</b></div>`
+        : `<p>The bottom-right cell compares all of ${txt(s)} with all of ${pat(p)}, and it is F: <span class="no">the pattern does not match. The answer is <b>${L('false', 'False')}</b>.</span></p><p>It is correct because every cell tried every legal use of its last pattern symbol (pair it with one letter, or for a star: zero copies or one more copy), and none of them leads to a full match.</p><div class="calc">dp[${m}][${n}] = <b>F</b></div>`,
     });
     return r.finish();
   }

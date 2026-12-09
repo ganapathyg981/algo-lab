@@ -1,9 +1,10 @@
 /* Divide Two Integers: no *, / or %. Subtract the divisor in chunks that are doubled with a left shift for as long as they fit. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const MIN = -2147483648, MAX = 2147483647;
 
-  function build({ dividend, divisor }) {
+  function build({ dividend, divisor }, L) {
+    const tf = v => L(v, v ? 'True' : 'False');     /* how each language writes a yes/no value */
     if (divisor === 0) throw new Error('divisor: dividing by 0 is not allowed.');
     const special = dividend === MIN && divisor === -1;
     if (!special && Math.abs(dividend) > 1000) throw new Error('dividend: keep it between -1000 and 1000 here. The one exception is -2147483648 with divisor -1, the overflow case.');
@@ -19,7 +20,7 @@
     const views = (ladderMarks, hot, extra) => {
       const lad = extra ? [...ladder, extra] : ladder;
       return [
-        { type: 'vars', items: { dividend, divisor, negative: show(negative), a: show(a), b: show(b), chunk: show(chunk), count: show(count), quotient: show(quotient) }, hot: hot || [] },
+        { type: 'vars', items: { dividend, divisor, negative: negative == null ? '–' : tf(negative), a: show(a), b: show(b), chunk: show(chunk), count: show(count), quotient: show(quotient) }, hot: hot || [] },
         { type: 'array', label: 'chunks tried this round: b, doubled again and again (the tag under a chunk says how many b\'s it holds)', items: lad.map(x => x[0]), showIndex: false,
           marks: ladderMarks || {}, pointers: names(lad), emptyText: '(no chunk yet)' },
         { type: 'array', label: 'chunks subtracted from a so far (their tags add up to the quotient)', items: taken.map(x => x[0]), showIndex: false,
@@ -42,9 +43,12 @@
     if (special) {
       r.step({
         lines: [2, 3], views: views(), done: true, answer: { label: 'Quotient', text: MAX },
-        html: `<p><b>The overflow case.</b> An <code>int</code> in Java can only hold whole numbers from -2,147,483,648 (<code>Integer.MIN_VALUE</code>) to 2,147,483,647 (<code>Integer.MAX_VALUE</code>). The negative side reaches one further than the positive side.</p>`
+        html: L(`<p><b>The overflow case.</b> An <code>int</code> in Java can only hold whole numbers from -2,147,483,648 (<code>Integer.MIN_VALUE</code>) to 2,147,483,647 (<code>Integer.MAX_VALUE</code>). The negative side reaches one further than the positive side.</p>`
           + `<div class="calc">-2147483648 ÷ -1 = 2147483648, one more than the largest int 2147483647</div>`
           + `<p>The true answer does not fit in an <code>int</code>. Storing a number that is too large is called <b>overflow</b>, and Java would silently turn it into a wrong value. <span class="eq">The problem says to return the largest int in this case: 2147483647.</span> This is the only pair of inputs whose answer does not fit, so the first lines of the code check for it and nothing else needs to run.</p>`,
+          `<p><b>The overflow case.</b> The problem only allows 32-bit whole numbers: from -2,147,483,648 (<code>INT_MIN</code>) to 2,147,483,647 (<code>INT_MAX</code>). The negative side reaches one further than the positive side.</p>`
+          + `<div class="calc">-2147483648 ÷ -1 = 2147483648, one more than INT_MAX = 2147483647</div>`
+          + `<p>The true answer is outside the allowed range. A result that is too large for its storage is called <b>overflow</b>. A Python whole number never runs out of room, so Python itself would not mind, but the problem sets the 32-bit limit. <span class="eq">It says to return the largest allowed value in this case: 2147483647.</span> This is the only pair of inputs whose answer is out of range, so the first lines of the code check for it and nothing else needs to run.</p>`),
       });
       return r.finish();
     }
@@ -52,16 +56,17 @@
     negative = (dividend < 0) !== (divisor < 0);
     r.step({
       lines: [2, 4], views: views(null, ['negative']),
-      html: `<p>Line 2 guards one special pair of inputs whose answer is too large to store (see the "overflow" example). It does not apply to ${dividend} ÷ ${divisor}.</p>`
+      html: `<p>Line 2 guards one special pair of inputs whose answer is ${L('too large to store', 'outside the 32-bit range the problem allows')} (see the "overflow" example). It does not apply to ${dividend} ÷ ${divisor}.</p>`
         + `<p>Next, work out the <b>sign</b> of the answer separately, so the rest can use plain positive numbers.</p>`
-        + `<div class="calc">negative = (${dividend} &lt; 0) != (${divisor} &lt; 0) → ${dividend < 0} != ${divisor < 0} → <b>${negative}</b></div>`
+        + `<div class="calc">negative = (${dividend} &lt; 0) != (${divisor} &lt; 0) → ${tf(dividend < 0)} != ${tf(divisor < 0)} → <b>${tf(negative)}</b></div>`
         + `<p><code>!=</code> means "is different from". The answer is negative only when exactly one of the two numbers is negative, that is, when the two yes/no answers differ.</p>`,
     });
     a = A; b = B; quotient = 0;
     r.step({
       lines: [5, 6, 7], views: views(null, ['a', 'b', 'quotient']),
-      html: `<p>Take the size of both numbers without their sign: <code>Math.abs</code> gives the absolute value, so <code>a = ${a}</code> and <code>b = ${b}</code>. The quotient starts at 0.</p>`
-        + `<p>They are stored as <code>long</code>, a whole-number type with far more room than <code>int</code>, and <code>(long)</code> converts each number first. The reason is the same limit as on line 2: the most negative <code>int</code> has no positive partner that fits in an <code>int</code>, and a doubled chunk could also grow past the limit.</p>`,
+      html: `<p>Take the size of both numbers without their sign: <code>${L('Math.abs', 'abs')}</code> gives the absolute value, so <code>a = ${a}</code> and <code>b = ${b}</code>. The quotient starts at 0.</p>`
+        + L(`<p>They are stored as <code>long</code>, a whole-number type with far more room than <code>int</code>, and <code>(long)</code> converts each number first. The reason is the same limit as on line 2: the most negative <code>int</code> has no positive partner that fits in an <code>int</code>, and a doubled chunk could also grow past the limit.</p>`,
+          `<p>Nothing more is needed here. A Python whole number has no size limit, so even the most negative input has a positive partner, and a doubled chunk can never grow too large to store.</p>`),
     });
 
     while (a >= b) {
@@ -118,8 +123,8 @@
       html: (taken.length
         ? `<p><code>a = ${a}</code> is now smaller than <code>b = ${b}</code>, so no more ${b} fits and the loop stops.${a > 0 ? ` The ${a} left over is the remainder, which the problem says to drop.` : ''}</p>`
         : `<p><code>a = ${a}</code> is smaller than <code>b = ${b}</code> from the start, so not even one ${b} fits. The loop never runs and the quotient stays 0.</p>`)
-        + `<div class="calc">negative ? -quotient : quotient → ${negative} ? ${-quotient || 0} : ${quotient} → <b>${result}</b></div>`
-        + `<p><code>x ? y : z</code> means "if x is true use y, otherwise z"${negative && quotient > 0 ? `; the answer is negative, so the sign is put back` : ''}, and <code>(int)</code> turns the <code>long</code> back into an <code>int</code>. <span class="eq">Return ${result}.</span></p>`
+        + `<div class="calc">${L(`negative ? -quotient : quotient → ${negative} ? ${-quotient || 0} : ${quotient}`, `-quotient if negative else quotient → ${-quotient || 0} if ${tf(negative)} else ${quotient}`)} → <b>${result}</b></div>`
+        + `<p>${L('<code>x ? y : z</code> means "if x is true use y, otherwise z"', '<code>y if x else z</code> means "use y if x is true, otherwise z"')}${negative && quotient > 0 ? `; the answer is negative, so the sign is put back` : ''}${L(', and <code>(int)</code> turns the <code>long</code> back into an <code>int</code>', '')}. <span class="eq">Return ${result}.</span></p>`
         + (taken.length
           ? `<p>This is correct because the chunks taken out of ${A} were ${taken.length > 1 ? `${sum} = ${A - a}` : `${A - a}`}, which is exactly ${quotient} × ${b}, and what is left (${a}) is too small for another ${b}.${negative && a > 0 ? ` The fraction is dropped towards zero, so the answer is ${result}, not ${result - 1}.` : ''}</p>`
           : `<p>This is correct because ${A} is smaller than ${B}, so ${dividend} ÷ ${divisor} is a fraction between -1 and 1, and dropping the fraction leaves 0.</p>`),
@@ -135,10 +140,10 @@
     goal: 'Divide one whole number by another without using multiplication, division or remainder.',
     complexity: 'O(log² n) time · O(1) space',
     idea: 'Divide two whole numbers, dropping the fraction, without <code>*</code>, <code>/</code> or <code>%</code>. Subtracting the divisor one copy at a time can take 2 billion steps. Instead double the divisor with a left shift (<code>&lt;&lt; 1</code>) while it still fits, subtract that big chunk, add the number of copies it holds to the answer, and repeat on what is left.',
-    insight: `<span class="k">x &lt;&lt; 1 = x doubled (binary digits move one place left)</span>
+    insight: (fn => both(fn('an int'), fn('32 bits')))(room => `<span class="k">x &lt;&lt; 1 = x doubled (binary digits move one place left)</span>
 while a &gt;= b:  grow chunk = b, 2b, 4b, …  <span class="k">while the next one fits</span>
                a -= chunk,  quotient += count
-<span class="k">overflow: -2147483648 ÷ -1 does not fit in an int → return 2147483647</span>`,
+<span class="k">overflow: -2147483648 ÷ -1 does not fit in ${room} → return 2147483647</span>`),
     code: {
       lang: 'Java',
       lines: [

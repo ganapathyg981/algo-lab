@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ matrix }) {
+  function build({ matrix }, L) {
     if (!Array.isArray(matrix) || !matrix.length || !Array.isArray(matrix[0]) || !matrix[0].length) throw new Error('The matrix needs at least one cell.');
     const rows = matrix.length, cols = matrix[0].length;
     if (rows > 4 || cols > 4) throw new Error('The matrix can have at most 4 rows and 4 columns.');
@@ -27,7 +27,7 @@
     });
     r.step({
       lines: [1, 2, 3], views: views(null, null),
-      html: `<p><b>Reading the picture:</b> the top grid <code>matrix</code> is the input, with row numbers down the left side and column numbers along the top, both counted from 0. The bottom grid <code>res</code> is the output. Its shape is flipped, ${cols} row${cols === 1 ? '' : 's'} × ${rows} column${rows === 1 ? '' : 's'}, which is why the code writes <code>new int[cols][rows]</code>; its cells are empty until written. The chips <code>r</code> and <code>c</code> are the row and column of the input cell being copied.</p>`,
+      html: `<p><b>Reading the picture:</b> the top grid <code>matrix</code> is the input, with row numbers down the left side and column numbers along the top, both counted from 0. The bottom grid <code>res</code> is the output. Its shape is flipped, ${cols} row${cols === 1 ? '' : 's'} × ${rows} column${rows === 1 ? '' : 's'}, which is why the code writes ${L('<code>new int[cols][rows]</code>', '<code>[[0] * rows for _ in range(cols)]</code> (<code>cols</code> rows, each a list of <code>rows</code> places)')}; its cells are empty until written. The chips <code>r</code> and <code>c</code> are the row and column of the input cell being copied.</p>`,
     });
 
     let count = 0;

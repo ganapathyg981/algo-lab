@@ -1,9 +1,9 @@
 /* Dijkstra's shortest paths with a priority queue and lazy deletion. Graphs come from presets. */
 (function () {
-  const { recorder, esc } = AlgoLab;
+  const { recorder, esc, both } = AlgoLab;
   const INF = Infinity;
 
-  function build({ nodes, edges, source, target }) {
+  function build({ nodes, edges, source, target }, L) {
     const ids = nodes.map(n => n.id);
     const adj = {};
     ids.forEach(id => { adj[id] = []; });
@@ -15,10 +15,11 @@
     let pq = [];                                   /* entries { id, d }, kept sorted by d */
     const push = (id, d) => { pq.push({ id, d }); pq.sort((x, y) => x.d - y.d); };   /* stable: ties keep arrival order */
     const show = d => d === INF ? '∞' : d;
-    const ent = e => `${e.id}:${e.d}`;
+    const ent = e => L(`${e.id}:${e.d}`, `(${e.d}, ${e.id})`);   /* Java holds {node, distance}; Python a (distance, node) tuple */
+    const PK = L('polled', 'popped'), Poll = L('Poll', 'Pop');
 
     /* One helper draws every step, so the layout never moves.
-     * o: { nodeMarks, edgeMarks, polled, hotDist: [ids], qMarks } */
+     * o: { nodeMarks, edgeMarks, popped, hotDist: [ids], qMarks } */
     const views = (o = {}) => {
       const marks = {};
       settled.forEach(id => { marks[id] = 'done'; });
@@ -31,11 +32,11 @@
       return [
         { type: 'graph', label: `graph (number above a node = best distance from ${source} so far)`, height: 270,
           nodes, edges, marks, edgeMarks: o.edgeMarks || {}, notes },
-        { type: 'array', kind: 'queue', label: 'priority queue (node:distance, smallest first)', items: pq.map(ent),
+        { type: 'array', kind: 'queue', label: L('priority queue (node:distance, smallest first)', 'pq: the heap of (distance, node) tuples, smallest first'), items: pq.map(ent),
           marks: o.qMarks || {}, showIndex: false, emptyText: '(empty)' },
         { type: 'grid', label: 'dist and prev tables', colLabels: ids, rowLabels: ['dist', 'prev'],
           cells: [ids.map(id => show(dist[id])), ids.map(id => prev[id] ?? '–')], marks: tmarks },
-        { type: 'vars', items: { source, target, polled: o.polled || '–' }, hot: o.polled ? ['polled'] : [] },
+        { type: 'vars', items: { source, target, [PK]: o.popped || '–' }, hot: o.popped ? [PK] : [] },
       ];
     };
 
@@ -45,7 +46,7 @@
     });
     r.step({
       lines: [3, 4, 5], views: views(),
-      html: `<p>Reading the picture: the number above each node is the best known distance from ${esc(source)}, and ∞ means not reached yet, which is every node right now. The <b>priority queue</b> is a waiting list that always hands back its smallest entry first, and each entry is written <code>node:distance</code>. The <b>dist and prev tables</b> hold the same distances and, for each node, the node we came from on its best route. The chips show <code>source</code>, <code>target</code> and <code>polled</code>, the entry just taken from the queue.</p>`,
+      html: `<p>Reading the picture: the number above each node is the best known distance from ${esc(source)}, and ∞ means not reached yet, which is every node right now. The <b>priority queue</b> is a waiting list that always hands back its smallest entry first, ${L('and each entry is written <code>node:distance</code>.', 'and Python calls it a heap. In the code it is <code>pq</code>, a plain list that the <code>heapq</code> functions keep in heap order. Each entry is a tuple (a fixed pair) <code>(distance, node)</code>. The distance comes first, so the smallest distance comes out first.')} The <b>dist and prev tables</b> hold the same distances and, for each node, the node we came from on its best route. The chips show <code>source</code>, <code>target</code> and <code>${PK}</code>, the entry just taken from the queue.</p>`,
     });
 
     /* Pacing: a step that improves a distance is never routine. Only "no improvement" edge checks may be, once
@@ -60,7 +61,7 @@
     push(source, 0);
     r.step({
       lines: [6, 7, 8, 9], views: views({ hotDist: [source] }),
-      html: `<p>${esc(source)} is 0 away from itself, so <code>dist[${esc(source)}]</code> becomes <b>0</b> and <code>${esc(source)}:0</code> goes into the priority queue as its first entry.</p><p>Taking the closest node first is safe. Any other route to it already costs at least as much, and edge lengths are never negative.</p>`,
+      html: `<p>${esc(source)} is 0 away from itself, so <code>dist[${esc(source)}]</code> becomes <b>0</b> and <code>${ent({ id: esc(source), d: 0 })}</code> goes into the priority queue as its first entry.</p><p>Taking the closest node first is safe. Any other route to it already costs at least as much, and edge lengths are never negative.</p>`,
     });
 
     let firstPoll = true;
@@ -68,15 +69,15 @@
       const top = pq.shift(), u = top.id, d = top.d;
       if (d > dist[u]) {
         r.step({
-          lines: [11, 12, 13], views: views({ polled: ent(top) }),
-          html: `<p>Poll the smallest entry: <code>${ent(top)}</code>.</p><p><span class="no">This entry is stale${staleSaid ? '' : ', which means it is an old, worse entry for its node'}.</span> It says ${esc(u)} is ${d} away, but we already know a better distance, <code>dist[${esc(u)}] = ${dist[u]}</code>. It was pushed before the better path was found. Skip it.</p><div class="calc">${d} &gt; ${dist[u]} → continue</div>`,
+          lines: [11, 12, 13], views: views({ popped: ent(top) }),
+          html: `<p>${Poll} the smallest entry: <code>${ent(top)}</code>.</p><p><span class="no">This entry is stale${staleSaid ? '' : ', which means it is an old, worse entry for its node'}.</span> It says ${esc(u)} is ${d} away, but we already know a better distance, <code>dist[${esc(u)}] = ${dist[u]}</code>. It was pushed before the better path was found. Skip it.</p><div class="calc">${d} &gt; ${dist[u]} → continue</div>`,
         });
         staleSaid = true;
         continue;
       }
       r.step({
-        lines: [11, 12, 13], views: views({ nodeMarks: { [u]: 'cur' }, polled: ent(top), hotDist: [u] }),
-        html: `<p>Poll the smallest entry: <code>${ent(top)}</code>. ${staleSaid
+        lines: [11, 12, 13], views: views({ nodeMarks: { [u]: 'cur' }, popped: ent(top), hotDist: [u] }),
+        html: `<p>${Poll} the smallest entry: <code>${ent(top)}</code>. ${staleSaid
           ? `It matches <code>dist[${esc(u)}] = ${dist[u]}</code>, so it is not stale.`
           : oldEntries
             ? `Before using it, check that it is up to date. The queue now holds an old, worse entry for a node, and such an old entry is called <b>stale</b>. This one matches ${esc(u)}'s best distance, <code>dist[${esc(u)}] = ${dist[u]}</code>, so it is not stale.`
@@ -90,13 +91,13 @@
         if (nd < old) {
           dist[v] = nd; prev[v] = u; push(v, nd);
           const qi = pq.findIndex(e => e.id === v && e.d === nd);
-          const pushWord = pushSaid ? 'Push' : 'Push (<code>offer</code> in Java)';
+          const pushWord = pushSaid ? 'Push' : L('Push (<code>offer</code> in Java)', 'Push (<code>heapq.heappush</code>)');
           pushSaid = true;
           if (old !== INF) oldEntries = true;
           r.step({
             lines: [14, 15, 16, 17, 18, 19],
-            views: views({ nodeMarks: { [u]: 'cur', [v]: 'read' }, edgeMarks: em, polled: ent(top), hotDist: [v], qMarks: { [qi]: 'read' } }),
-            html: `<p>Edge ${esc(u)}–${esc(v)} has weight ${w}. Going through ${esc(u)} reaches ${esc(v)} at cost:</p><div class="calc">${d} + ${w} = <b>${nd}</b> &lt; ${show(old)}</div><p><span class="eq">Improved.</span> <code>dist[${esc(v)}]</code> drops from ${show(old)} to <b>${nd}</b>, and <code>prev[${esc(v)}] = ${esc(u)}</code> remembers how we got there. ${pushWord} <code>${esc(v)}:${nd}</code>.${old !== INF ? ` The old entry <code>${esc(v)}:${old}</code> stays in the queue and will be skipped later.` : ''}</p>`,
+            views: views({ nodeMarks: { [u]: 'cur', [v]: 'read' }, edgeMarks: em, popped: ent(top), hotDist: [v], qMarks: { [qi]: 'read' } }),
+            html: `<p>Edge ${esc(u)}–${esc(v)} has weight ${w}. Going through ${esc(u)} reaches ${esc(v)} at cost:</p><div class="calc">${d} + ${w} = <b>${nd}</b> &lt; ${show(old)}</div><p><span class="eq">Improved.</span> <code>dist[${esc(v)}]</code> drops from ${show(old)} to <b>${nd}</b>, and <code>prev[${esc(v)}] = ${esc(u)}</code> remembers how we got there. ${pushWord} <code>${ent({ id: esc(v), d: nd })}</code>.${old !== INF ? ` The old entry <code>${ent({ id: esc(v), d: old })}</code> stays in the queue and will be skipped later.` : ''}</p>`,
           });
         } else {
           const why = settled.has(v)
@@ -106,14 +107,14 @@
             routine: repeat(settled.has(v) ? 'settled' : 'not-shorter'),
             recap: `edge ${esc(u)}–${esc(v)}: ${d} + ${w} = ${nd} is not better than ${show(old)}`,
             lines: [14, 15, 16],
-            views: views({ nodeMarks: { [u]: 'cur', [v]: 'read' }, edgeMarks: em, polled: ent(top) }),
+            views: views({ nodeMarks: { [u]: 'cur', [v]: 'read' }, edgeMarks: em, popped: ent(top) }),
             html: `<p>Edge ${esc(u)}–${esc(v)} has weight ${w}.</p><div class="calc">${d} + ${w} = <b>${nd}</b>, not smaller than ${show(old)}</div><p><span class="rd">No improvement.</span> ${why}</p>`,
           });
         }
       }
       settled.add(u);
       r.step({
-        lines: [10], views: views({ polled: ent(top) }),
+        lines: [10], views: views({ popped: ent(top) }),
         html: `<p>Every edge of ${esc(u)} has been tried. <b>${esc(u)}</b> is settled with distance <b>${d}</b>${settledSaid ? '' : ' (settled means its shortest distance is final)'}.</p><p>${pq.length ? `The queue still has ${pq.length} ${pq.length === 1 ? 'entry' : 'entries'}, so the loop continues.` : 'The queue is empty, so the loop ends.'}</p>`,
       });
       settledSaid = true;
@@ -154,6 +155,11 @@
     return r.finish();
   }
 
+  const insight = entry => `<span class="k">relax edge u–v with weight w:</span>
+if dist[u] + w &lt; dist[v]:  dist[v] = dist[u] + w, prev[v] = u, push v
+<span class="k">${entry} with d &gt; dist[u] is stale → skip it</span>
+<span class="k">in the code, nodes A, B, C… are the ints 0, 1, 2…</span>`;
+
   AlgoLab.register({
     id: 'dijkstra',
     category: 'Advanced Graphs',
@@ -162,10 +168,7 @@
     goal: 'Find the shortest route between two points on a map of roads with different lengths.',
     complexity: 'O((V + E) log V) time · O(V + E) space',
     idea: 'Find the cheapest route from a source to every node when edges have non-negative weights. Trying every route is exponential. Instead keep a best-known distance per node and repeatedly take the closest unfinished node from a priority queue: its distance is final, so use its edges to improve its neighbours.',
-    insight: `<span class="k">relax edge u–v with weight w:</span>
-if dist[u] + w &lt; dist[v]:  dist[v] = dist[u] + w, prev[v] = u, push v
-<span class="k">polled entry (u, d) with d &gt; dist[u] is stale → skip it</span>
-<span class="k">in the code, nodes A, B, C… are the ints 0, 1, 2…</span>`,
+    insight: both(insight('polled entry (u, d)'), insight('popped entry (d, u)')),
     code: {
       lang: 'Java',
       lines: [

@@ -37,7 +37,7 @@
   const wrap = r0 => ({ step: o => r0.step({ ...o, lines: o.lines.flatMap(l => LMAP[l - 1]) }), finish: () => r0.finish() });
   const oneApart = (a, b) => a.length === b.length && [...a].filter((ch, i) => ch !== b[i]).length === 1;
 
-  function build({ begin, end, wordList, pos }) {
+  function build({ begin, end, wordList, pos }, L) {
     const all = [begin, ...wordList.filter(w => w !== begin)];
     const nodes = all.map(w => ({ id: w, x: pos[w][0], y: pos[w][1] }));
     const edges = [];
@@ -76,7 +76,7 @@
     });
     r.step({
       lines: [1, 2], views: views(),
-      html: `<p><b>Reading the picture:</b> the drawing is a graph: each circle is a <b>node</b> (here a word) and each line is an <b>edge</b> joining two words that differ in exactly one letter. The code never builds this drawing; it is here so you can see where the search can go. <code>queue</code> is a waiting line, first in, first out. <code>words</code> is the set of list words not reached yet. The chips show <code>level</code> (how many words long the chain is so far), <code>size</code> (words in the current ring) and <code>word</code> (the one taken from the queue).</p>`,
+      html: `<p><b>Reading the picture:</b> the drawing is a graph: each circle is a <b>node</b> (here a word) and each line is an <b>edge</b> joining two words that differ in exactly one letter. The code never builds this drawing; it is here so you can see where the search can go. <code>queue</code> is a waiting line, first in, first out${L('', ' (a <code>deque</code>, a list that is fast at both ends)')}. <code>words</code> is the set of list words not reached yet${L('', ' (a <code>set</code> answers "is this word in here?" in one step)')}. The chips show <code>level</code> (how many words long the chain is so far), <code>size</code> (words in the current ring) and <code>word</code> (the one taken from the queue).</p>`,
     });
 
     if (!wordList.includes(end)) {
@@ -135,7 +135,7 @@
         if (!found.length) {
           finished.add(w);
           r.step({
-            routine: rep('dead'), recap: `${w} polled: none of its spellings is still in the set`,
+            routine: rep('dead'), recap: `${w} ${L('polled', 'taken out')}: none of its spellings is still in the set`,
             lines: [11, 12, 13, 14, 16, 19], views: views({ nodeMarks: { [w]: 'cur' }, hot: ['word'] }),
             html: `<p>Take ${q(w)} from the front of the queue. It is not ${q(end)}.</p>${scanHtml}<p><span class="rd">None of these spellings is in the set.</span> Every word next to ${q(w)} was already reached earlier, so ${q(w)} adds nothing and is finished.</p>`,
           });
@@ -143,9 +143,9 @@
           continue;
         }
         r.step({
-          routine: !firstScan && rep('poll'), recap: `${w} polled, not the end word`,
+          routine: !firstScan && rep('poll'), recap: `${w} ${L('polled', 'taken out')}, not the end word`,
           lines: [11, 12, 13, 14, 15, 16, 17, 18], views: views({ nodeMarks: { [w]: 'cur' }, hot: ['word'] }),
-          html: `<p>Take ${q(w)} from the front of the queue (<code>poll</code>). It is not ${q(end)}, so look for words one letter away.</p>${scanHtml}`,
+          html: `<p>Take ${q(w)} from the front of the queue (<code>${L('poll', 'popleft')}</code>). It is not ${q(end)}, so look for words one letter away.</p>${scanHtml}`,
         });
         firstScan = false;
         found.forEach(({ nx, i }) => {
@@ -156,7 +156,7 @@
           r.step({
             routine: nx !== end && rep('add'), recap: `${w} → ${nx}: ${nx} left the set and joined the queue for level ${level + 1}`,
             lines: [17, 18, 19], views: views({ nodeMarks: { [w]: 'cur', [nx]: 'read' }, edgeMarks: { [ek]: 'cur' }, hot: ['word'] }),
-            html: `<p>Changing letter ${i + 1} of ${q(w)} from '${esc(w[i])}' to '${esc(nx[i])}' spells ${q(nx)}, and <span class="eq">${q(nx)} is in the set.</span></p><div class="calc">${esc(w)} → ${esc(nx)}</div><p>${saidRemove ? `Remove it from the set and add it to the back of the queue, for level ${level + 1}.${nx === end ? ' That is the end word: it will be recognised when its turn comes.' : ''}` : `<code>words.remove(next)</code> takes it out of the set and answers <code>true</code> because it was there, so the word joins the back of the queue, for level ${level + 1}. Removing it guarantees no later word can add it again: its first visit is already its shortest.`}</p>`,
+            html: `<p>Changing letter ${i + 1} of ${q(w)} from '${esc(w[i])}' to '${esc(nx[i])}' spells ${q(nx)}, and <span class="eq">${q(nx)} is in the set.</span></p><div class="calc">${esc(w)} → ${esc(nx)}</div><p>${saidRemove ? `Remove it from the set and add it to the back of the queue, for level ${level + 1}.${nx === end ? ' That is the end word: it will be recognised when its turn comes.' : ''}` : `${L('<code>words.remove(next)</code> takes it out of the set and answers <code>true</code> because it was there, so the word joins', '<code>nxt in words</code> is <code>True</code>, so <code>words.remove(nxt)</code> takes it out of the set and the word joins')} the back of the queue, for level ${level + 1}. Removing it guarantees no later word can add it again: its first visit is already its shortest.`}</p>`,
           });
           saidRemove = true;
         });

@@ -1,32 +1,27 @@
 import heapq
 
-parent: list[int] = []  #@1
-
 
 def smallest_string_with_swaps(s: str, pairs: list[list[int]]) -> str:  #@3
-    global parent
     n = len(s)  #@4
-    parent = list(range(n))  # every position starts as its own root  #@5,6
+    parent = list(range(n))  # every position starts as its own root  #@1,5,6
+
+    def find(x: int) -> int:  #@23
+        while parent[x] != x:  #@24
+            x = parent[x]  #@24
+        return x  #@25
+
     for p in pairs:  #@7
         root_a, root_b = find(p[0]), find(p[1])  #@8
         if root_a != root_b:  #@9
             parent[root_a] = root_b  # union  #@9
     groups = {}  # root -> min-heap of that group's letters  #@11
     for i in range(n):  #@12
-        root = find(i)  #@13
-        if root not in groups:  #@13
-            groups[root] = []  #@13
-        heapq.heappush(groups[root], s[i])  #@14
+        heap = groups.setdefault(find(i), [])  #@13
+        heapq.heappush(heap, s[i])  #@14
     sb = []  #@16
     for i in range(n):  #@17
         sb.append(heapq.heappop(groups[find(i)]))  # smallest left  #@18
     return "".join(sb)  #@20
-
-
-def find(x: int) -> int:  #@23
-    while parent[x] != x:  #@24
-        x = parent[x]  #@24
-    return x  #@25
 
 # ---- tests (not shown in the app) ----
 assert smallest_string_with_swaps("dcab", [[0, 3], [1, 2]]) == "bacd"

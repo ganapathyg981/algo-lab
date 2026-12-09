@@ -8,12 +8,10 @@ def replace_words(dictionary: list[str], sentence: str) -> str:  #@2,3
                 node.next[c] = TrieNode()  #@9
             node = node.next[c]  #@10
         node.end = True  #@12
-    out = ""  #@14
+    out = []  #@14
     for word in sentence.split(" "):  #@15
-        if len(out) > 0:  #@16
-            out += " "  #@16
-        out += shortest_root(trie, word)  #@17
-    return out  #@19
+        out.append(shortest_root(trie, word))  #@17
+    return " ".join(out)  #@19
 
 
 def shortest_root(trie: "TrieNode", word: str) -> str:  #@22

@@ -7,14 +7,15 @@
   const sumOf = n => WORTH.filter((w, c) => bits(n)[c] === '1').join(' + ') || '0';
   const BLANK = Array(W).fill('');
 
-  function build({ arr, queries: flat }) {
+  function build({ arr, queries: flat }, L) {
+    const AR = L('array', 'list');
     const n = arr.length;
     if (flat.length % 2 !== 0) throw new Error('Queries are pairs "left right", so give an even count of numbers.');
     const queries = [];
     for (let k = 0; k < flat.length; k += 2) queries.push([flat[k], flat[k + 1]]);
     queries.forEach(([l, rt]) => {
       if (l > rt) throw new Error(`Query ${l} ${rt}: left must not be larger than right.`);
-      if (rt >= n) throw new Error(`Query ${l} ${rt}: positions go from 0 to ${n - 1} for this array.`);
+      if (rt >= n) throw new Error(`Query ${l} ${rt}: positions go from 0 to ${n - 1} for this ${AR}.`);
     });
 
     const r = recorder(['Build prefix', 'Answer queries']);
@@ -36,8 +37,8 @@
 
     r.step({
       phase: 0, lines: [1, 2], views: views({}),
-      html: `<p><b>Goal:</b> the array is ${arr.join(', ')}. Each query [left, right] asks for all the numbers from position left to position right combined with XOR, a bit operation explained in a moment. The queries are ${qText || '(none)'}.</p>`
-        + `<p><b>The plan:</b> answering each query by walking through its range repeats the same work again and again. Instead, go through the array once and store the running XOR after every number. Then any range is just two stored values XOR-ed together.</p>`,
+      html: `<p><b>Goal:</b> the ${AR} is ${arr.join(', ')}. Each query [left, right] asks for all the numbers from position left to position right combined with XOR, a bit operation explained in a moment. The queries are ${qText || '(none)'}.</p>`
+        + `<p><b>The plan:</b> answering each query by walking through its range repeats the same work again and again. Instead, go through the ${AR} once and store the running XOR after every number. Then any range is just two stored values XOR-ed together.</p>`,
     });
     const big = arr.reduce((best, v) => (bs(v).split('1').length > bs(best).split('1').length ? v : best), arr[0]);
     const ex = big === 0 ? 5 : big;
@@ -51,7 +52,7 @@
     prefix[0] = 0; pDone[0] = 'done';
     r.step({
       lines: [2, 3], views: views({ pMarks: { 0: 'match' } }),
-      html: `<p><code>new int[n + 1]</code> makes ${n + 1} boxes, one more than the array has numbers. Box 0 stands for "the first 0 numbers": nothing has been combined yet, so <code>prefix[0] = 0</code>. Zero is the right starting value because XOR with 0 changes nothing.</p>`,
+      html: `<p>${L(`<code>new int[n + 1]</code> makes ${n + 1} boxes, one more than the array has numbers.`, `<code>[0] * (n + 1)</code> makes a list of ${n + 1} boxes that all hold 0, one more than <code>arr</code> has numbers.`)} Box 0 stands for "the first 0 numbers": nothing has been combined yet, so <code>prefix[0] = 0</code>. Zero is the right starting value because XOR with 0 changes nothing.</p>`,
     });
 
     for (let i = 0; i < n; i++) {

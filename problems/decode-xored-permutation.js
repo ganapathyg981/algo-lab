@@ -9,7 +9,7 @@
   const rowMarks = (row, tone) => { const m = {}; for (let c = 0; c < W; c++) m[row + ',' + c] = tone; return m; };
   const ALL = { ...rowMarks(1, 'read'), ...rowMarks(2, 'read'), ...rowMarks(3, 'cur') };
 
-  function build({ encoded }) {
+  function build({ encoded }, L) {
     const n = encoded.length + 1;
     if (n % 2 === 0) throw new Error('encoded needs an even number of values, because the hidden list has an odd length.');
     /* check that the input really comes from a permutation of 1..n */
@@ -83,7 +83,7 @@
         views: views({ i, encMarks: { [i]: 'read' }, permMarks: { ...covered },
           rows: [['rest', old], [`encoded[${i}]`, encoded[i]], ['new rest', rest]], gridMarks: ALL, hot: ['rest'] }),
         html: (first
-          ? `<p>${totalNote}</p><p>Now a second result, <code>rest</code>, starting at 0. The loop visits only the odd indexes 1, 3, 5... of <code>encoded</code> (<code>i += 2</code> jumps two cells). <code>encoded[1]</code> is perm[1] ^ perm[2], so XOR-ing it in puts those two hidden numbers (purple) into <code>rest</code>.</p>`
+          ? `<p>${totalNote}</p><p>Now a second result, <code>rest</code>, starting at 0. The loop visits only the odd indexes 1, 3, 5... of <code>encoded</code> (${L('<code>i += 2</code> jumps', 'the last <code>2</code> in <code>range(1, n - 1, 2)</code> is the step: it jumps')} two cells). <code>encoded[1]</code> is perm[1] ^ perm[2], so XOR-ing it in puts those two hidden numbers (purple) into <code>rest</code>.</p>`
           : `<p><code>encoded[${i}]</code> is perm[${i}] ^ perm[${i + 1}]: two more hidden numbers go into <code>rest</code>, and none is used twice.</p>`)
           + `<div class="calc">rest = ${bs(old)} ^ ${bs(encoded[i])} = <b>${bs(rest)}</b> (${rest})</div>`
           + (i + 2 >= n - 1 ? `<p>Now <code>rest</code> is the XOR of perm[1] up to perm[${n - 1}]: every hidden number <b>except perm[0]</b>.</p>` : ''),

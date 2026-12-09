@@ -1,10 +1,10 @@
 def two_sum(nums: list[int], target: int) -> list[int]:  #@1
     l, r = 0, len(nums) - 1  #@2
     while l < r:  #@3
-        sum = nums[l] + nums[r]  #@4
-        if sum == target:  #@5
+        total = nums[l] + nums[r]  #@4
+        if total == target:  #@5
             return [l, r]  #@5
-        if sum < target:  #@6
+        if total < target:  #@6
             l += 1  #@6
         else:  #@7
             r -= 1  #@7

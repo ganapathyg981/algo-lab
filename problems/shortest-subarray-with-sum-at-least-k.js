@@ -1,8 +1,8 @@
 /* Shortest Subarray with Sum at Least K: prefix sums, plus a deque of start positions whose prefix sums increase from front to back. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums, k }) {
+  function build({ nums, k }, L) {
     const n = nums.length;
     const r = recorder(['Prefix sums', 'Slide with the deque']);
     const pre = [0];
@@ -31,7 +31,7 @@
     r.step({
       phase: 0, lines: [1, 2], views: views(),
       html: `<p><b>Goal:</b> find the <b>shortest</b> run of neighbouring numbers in <code>nums</code> = [${nums.join(', ')}] that adds up to <b>at least k = ${k}</b>, and report its length, or -1 if no run reaches ${k}.</p>`
-        + `<p><b>The plan:</b> adding up every run is about n² sums. If all numbers were positive, a simple sliding window would do, but a negative number can make a longer run smaller, and that breaks the window. The trick: turn runs into <b>differences of running totals</b>, and keep the useful starting points in a <b>deque</b>, a line of items that can be added or removed at both ends, front and back.</p>`,
+        + `<p><b>The plan:</b> adding up every run is about n² sums. If all numbers were positive, a simple sliding window would do, but a negative number can make a longer run smaller, and that breaks the window. The trick: turn runs into <b>differences of running totals</b>, and keep the useful starting points in a <b>deque</b>, a line of items that can be added or removed at both ends, front and back${L('', ' (Python has one ready-made: <code>deque</code> from the <code>collections</code> module)')}.</p>`,
     });
     r.step({
       phase: 0, lines: [1, 2], views: views(),
@@ -44,7 +44,7 @@
       html: `<p><b>Phase 1: prefix sums.</b> A prefix sum is a running total from the start. <code>pre[0] = 0</code> (nothing taken yet), and each next cell adds one more number.</p>`
         + nums.map((x, i) => `<div class="calc">pre[${i + 1}] = pre[${i}] + nums[${i}] = ${pre[i]} + ${neg(x)} = <b>${pre[i + 1]}</b></div>`).join('')
         + `<p>Why bother? Because the sum of any run is now one subtraction: the numbers from index <code>i</code> up to index <code>j - 1</code> add up to <code>pre[j] - pre[i]</code>. So the question becomes: find two positions <code>i &lt; j</code> in <code>pre</code> with <code>pre[j] - pre[i] &gt;= ${k}</code> and <code>j - i</code> as small as possible.</p>`
-        + `<p><code>long</code> is a whole-number type with a bigger range than <code>int</code>, in case the totals get huge. <code>best = n + 1 = ${n + 1}</code> is longer than any real run, so it means "nothing found yet".</p>`,
+        + `<p>${L('<code>long</code> is a whole-number type with a bigger range than <code>int</code>, in case the totals get huge.', '<code>[0] * (n + 1)</code> makes a list of <code>n + 1</code> zeros to fill in. Python whole numbers have no size limit, so huge totals are safe.')} <code>best = n + 1 = ${n + 1}</code> is longer than any real run, so it means "nothing found yet".</p>`,
     });
 
     const shown = {};
@@ -68,7 +68,7 @@
             + `<div class="calc">pre[${j}] - pre[${f}] = ${pre[j]} - ${neg(pre[f])} = <b>${sum}</b> &gt;= ${k}</div>`
             + `<p>So ${span(f, j)} = ${seg(f, j)} reaches ${k}. Its length is <code>j - ${f} = ${len}</code>. ${better ? `<span class="eq">${was > n ? 'It is the first run that works' : `${len} is shorter than ${was}`}: <code>best = ${len}</code></span>.` : `That is not shorter than <code>best = ${was}</code>, so <code>best</code> stays.`}</p>`
             + (first
-              ? `<p>Now start ${f} is <b>removed from the front</b> for good (<code>pollFirst</code> takes the front item out and returns it). That is safe: any later end paired with start ${f} would give a longer run than this one, so start ${f} can never do better than it just did.</p><p>Why the front? The deque is kept so that its smallest <code>pre</code> value is at the front, and the smallest start total gives the largest difference. If the front does not reach ${k}, no one behind it will.</p>`
+              ? `<p>Now start ${f} is <b>removed from the front</b> for good (${L('<code>pollFirst</code>', '<code>popleft</code>')} takes the front item out and returns it). That is safe: any later end paired with start ${f} would give a longer run than this one, so start ${f} can never do better than it just did.</p><p>Why the front? The deque is kept so that its smallest <code>pre</code> value is at the front, and the smallest start total gives the largest difference. If the front does not reach ${k}, no one behind it will.</p>`
               : `<p>Start ${f} leaves the front: with any later end it would only give a longer run.</p>`),
         });
         dq.shift();
@@ -87,7 +87,7 @@
           html: `<p>${fresh ? `End position <code>j = ${j}</code>, where <code>pre[${j}] = ${pre[j]}</code>. ${missFront != null && missFront !== b ? `The front start, position ${missFront}, gives only ${pre[j]} - ${neg(pre[missFront])} = ${pre[j] - pre[missFront]}, less than ${k}, so no run ending here works. ` : ''}` : ''}Before position ${j} joins as a possible start, compare it with the <b>back</b> of the deque, position ${b}.</p>`
             + `<div class="calc">pre[${b}] = ${pre[b]} &gt;= ${pre[j]} = pre[${j}]</div>`
             + (first
-              ? `<p>Position ${j} is a <b>later</b> start with a total that is <b>no bigger</b>. For any future end, starting at ${j} gives a sum at least as large as starting at ${b}, and a shorter run. So start ${b} can never be the better choice again: remove it from the back (<code>pollLast</code>).</p><p>This is where negative numbers show up: the total only fails to grow when the numbers in between add up to zero or less${j - b === 1 ? `, here <code>nums[${b}] = ${nums[b]}</code>` : ''}.</p>`
+              ? `<p>Position ${j} is a <b>later</b> start with a total that is <b>no bigger</b>. For any future end, starting at ${j} gives a sum at least as large as starting at ${b}, and a shorter run. So start ${b} can never be the better choice again: remove it from the back (${L('<code>pollLast</code>', '<code>dq.pop()</code>')}).</p><p>This is where negative numbers show up: the total only fails to grow when the numbers in between add up to zero or less${j - b === 1 ? `, here <code>nums[${b}] = ${nums[b]}</code>` : ''}.</p>`
               : `<p>Position ${j} starts later and its total is no bigger, so it beats start ${b} for every future end. Start ${b} leaves the back.</p>`),
         });
         dq.pop();
@@ -122,10 +122,15 @@
       html: (ok
         ? `<p><span class="eq">The shortest run that adds up to at least ${k} has length ${best}</span>: ${span(bestSeg[0], bestSeg[1])} = ${seg(bestSeg[0], bestSeg[1])}.</p><div class="calc">pre[${bestSeg[1]}] - pre[${bestSeg[0]}] = ${pre[bestSeg[1]]} - ${neg(pre[bestSeg[0]])} = <b>${pre[bestSeg[1]] - pre[bestSeg[0]]}</b> &gt;= ${k}</div>`
         : `<p><span class="no"><code>best</code> is still ${n + 1}, longer than the whole list, so no run reaches ${k}: the answer is -1.</span> The largest sum any run manages is ${biggest}${total === biggest ? ', the whole list' : ''}.</p>`)
-        + `<p>This is correct because a start was only ever thrown away when it could no longer give a shorter answer: at the front after it had been used with its nearest possible end, at the back when a later start with a total no bigger replaced it. <code>best &lt;= n ? best : -1</code> means "if best is at most n give best, otherwise -1".</p>`,
+        + `<p>This is correct because a start was only ever thrown away when it could no longer give a shorter answer: at the front after it had been used with its nearest possible end, at the back when a later start with a total no bigger replaced it. <code>${L('best &lt;= n ? best : -1', 'best if best &lt;= n else -1')}</code> means "if best is at most n give best, otherwise -1".</p>`,
     });
     return r.finish();
   }
+
+  const insight = push => `<span class="k">sum of nums[i..j-1] = pre[j] - pre[i].  For each end j:</span>
+pre[j] - pre[front] &gt;= k   <span class="k">→ record j - front, drop the front (it can only get longer)</span>
+pre[back] &gt;= pre[j]        <span class="k">→ drop the back (j is later and no bigger: always better)</span>
+${push}              <span class="k">→ deque totals stay increasing from front to back</span>`;
 
   AlgoLab.register({
     id: 'shortest-subarray-with-sum-at-least-k',
@@ -135,10 +140,7 @@
     goal: 'Find the length of the shortest run of neighbouring numbers that adds up to at least k, when numbers may be negative.',
     complexity: 'O(n) time · O(n) space',
     idea: 'Find the shortest subarray whose sum is at least k. Checking every subarray is O(n²), and negative numbers break the usual sliding window. With prefix sums a subarray sum is pre[j] − pre[i]; a deque keeps only the start positions that can still win, with their prefix sums increasing, so every position is added once and removed at most once.',
-    insight: `<span class="k">sum of nums[i..j-1] = pre[j] - pre[i].  For each end j:</span>
-pre[j] - pre[front] &gt;= k   <span class="k">→ record j - front, drop the front (it can only get longer)</span>
-pre[back] &gt;= pre[j]        <span class="k">→ drop the back (j is later and no bigger: always better)</span>
-push j                     <span class="k">→ deque totals stay increasing from front to back</span>`,
+    insight: both(insight('push j       '), insight('dq.append(j) ')),
     code: {
       lang: 'Java',
       lines: [

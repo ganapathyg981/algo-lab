@@ -1,6 +1,6 @@
 /* Extra Characters in a String: dp[i] = fewest leftover letters in s from position i to the end, filled right to left. */
 (function () {
-  const { recorder, esc } = AlgoLab;
+  const { recorder, esc, both } = AlgoLab;
 
   const CODE = [
     'static int minExtraChar(String s, String[] dictionary) {',
@@ -18,7 +18,7 @@
     '}',
   ];
 
-  function build({ s, words }) {
+  function build({ s, words }, L) {
     s = String(s).toLowerCase();
     if (!/^[a-z]+$/.test(s)) throw new Error('String: use letters a to z only.');
     const a = [...s], n = a.length, dict = words.slice(), set = new Set(dict);
@@ -50,7 +50,7 @@
     });
     r.step({
       lines: [2, 3, 4], views: views(null),
-      html: `<p><b>Reading the picture:</b> the top row is <code>s</code>, one letter per cell, with positions (indices) counted from 0. Pointer <code>i</code> marks where the current part starts, pointer <code>j</code> marks where a tried piece ends, and the shaded band covers that piece. The row <code>dp</code> has one cell more than <code>s</code>; <code>dp[i]</code> will hold the answer for the part starting at <code>i</code>. The third row is the dictionary. The code copies it into <code>words</code>, a hash set: a collection that can say almost instantly whether it contains a given string.</p>`
+      html: `<p><b>Reading the picture:</b> the top row is <code>s</code>, one letter per cell, with positions (indices) counted from 0. Pointer <code>i</code> marks where the current part starts, pointer <code>j</code> marks where a tried piece ends, and the shaded band covers that piece. The row <code>dp</code> has one cell more than <code>s</code>; <code>dp[i]</code> will hold the answer for the part starting at <code>i</code>. The third row is the dictionary${L('', ', the given list of words (a word list, not a Python <code>dict</code>)')}. The code copies it into <code>words</code>, ${L('a hash set', 'a <code>set</code> (Python\'s hash set)')}: a collection that can say almost instantly whether it contains a given string.</p>`
         + `<p>This problem is often solved with a trie (a tree of letters in which each path from the top spells the beginning of a word) so that pieces are checked letter by letter. The set does the same job and is easier to read.</p>`,
     });
 
@@ -58,7 +58,7 @@
     r.step({
       lines: [4], views: views(n, { dp: { [n]: 'cur' } }),
       html: `<p><code>dp[${n}]</code> stands for the part that starts after the last letter: an empty part, with nothing in it that could be extra.</p><div class="calc">dp[${n}] = <b>0</b></div>`
-        + `<p>Java fills a new <code>int</code> array with zeros, so the code does not need to write it. A starting value like this is called a <b>base case</b>: every other cell is built on it. The other cells are drawn empty until the loop reaches them.</p>`,
+        + `<p>${L('Java fills a new <code>int</code> array with zeros', '<code>[0] * (n + 1)</code> already filled the list with zeros')}, so the code does not need to write it. A starting value like this is called a <b>base case</b>: every other cell is built on it. The other cells are drawn empty until the loop reaches them.</p>`,
     });
 
     let misses = 0, hits = 0, saidSkip = 0;
@@ -83,14 +83,14 @@
             lines: [7, 8, 9], views: views(i, { j, win: [i, j], s: sm, word: p, dp: { [i]: 'cur', [j + 1]: 'read' }, hot: ['j', 'piece'] }),
             html: `<p><span class="eq">The piece from index ${i} to ${j}, ${wq(p)}, is in the dictionary.</span> If it is used as a word, none of its letters are extra, and what remains is the part starting at index ${j + 1}, whose best count is <code>dp[${j + 1}]</code> = ${dp[j + 1]}.</p>`
               + `<div class="calc">dp[${i}] = min(${before}, dp[${j + 1}]) = min(${before}, ${dp[j + 1]}) = <b>${dp[i]}</b></div>`
-              + `<p>${better ? `That beats ${before}, so <code>dp[${i}]</code> drops to ${dp[i]}.` : `That is not smaller than ${before}, so <code>dp[${i}]</code> stays ${dp[i]}.`}${hits === 1 ? ` <code>s.substring(i, j + 1)</code> is the piece of <code>s</code> from index <code>i</code> up to and including <code>j</code>, and <code>Math.min</code> gives the smaller of two numbers.` : ''}</p>`,
+              + `<p>${better ? `That beats ${before}, so <code>dp[${i}]</code> drops to ${dp[i]}.` : `That is not smaller than ${before}, so <code>dp[${i}]</code> stays ${dp[i]}.`}${hits === 1 ? ` <code>${L('s.substring(i, j + 1)', 's[i:j + 1]')}</code> is the piece of <code>s</code> from index <code>i</code> up to and including <code>j</code>, and <code>${L('Math.min', 'min')}</code> gives the smaller of two numbers.` : ''}</p>`,
           });
         } else {
           misses++;
           r.step({
             routine: misses > 2, recap: 'a piece that is not in the dictionary: dp unchanged',
             lines: [7, 8], views: views(i, { j, win: [i, j], s: { [i]: 'cur' }, dp: { [i]: 'cur' }, hot: ['j', 'piece'] }),
-            html: `<p>Try the piece from index ${i} to ${j}: ${wq(p)}. <code>words.contains</code> says it is not in the dictionary, so it cannot be used as a word and <code>dp[${i}]</code> stays ${dp[i]}.</p>`
+            html: `<p>Try the piece from index ${i} to ${j}: ${wq(p)}. <code>${L('words.contains', 'in words')}</code> says it is not in the dictionary, so it cannot be used as a word and <code>dp[${i}]</code> stays ${dp[i]}.</p>`
               + (misses === 2 ? `<p>Every piece that is not a word ends like this: nothing changes. The code still checks each one.</p>` : ''),
           });
         }
@@ -118,7 +118,7 @@
     title: 'Extra Characters in a String',
     subtitle: 'Fewest leftover letters, filled right to left',
     goal: 'Cut a string into dictionary words so that as few letters as possible are left over.',
-    complexity: 'O(n²) pieces checked (O(n³) with substring; a trie brings it to O(n²)) · O(n) space',
+    complexity: both('O(n²) pieces checked (O(n³) with substring; a trie brings it to O(n²)) · O(n) space', 'O(n²) pieces checked (O(n³) with slicing; a trie brings it to O(n²)) · O(n) space'),
     idea: 'Break a string into non-overlapping dictionary words, leaving as few extra letters as possible. Trying every cutting is exponential. Dynamic programming from the right: for each start position, either the letter there is extra, or some word starts there, and the rest was already solved. A trie (a tree of letters, one path per word beginning) can replace the word set to check pieces faster.',
     insight: `dp[n] = 0   <span class="k">nothing left, nothing extra</span>
 dp[i] = 1 + dp[i+1]   <span class="k">→ letter i is extra</span>

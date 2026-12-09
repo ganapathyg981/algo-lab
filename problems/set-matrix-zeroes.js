@@ -2,7 +2,10 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ matrix }) {
+  function build({ matrix }, L) {
+    const FRZ = L('firstRowZero', 'first_row_zero'), FCZ = L('firstColZero', 'first_col_zero');
+    const T = L('true', 'True'), F = L('false', 'False');
+    const bool = v => L(v, v ? 'True' : 'False');   /* chip value: Java prints true / false, Python True / False */
     if (!Array.isArray(matrix) || !matrix.length || !Array.isArray(matrix[0]) || !matrix[0].length) throw new Error('The matrix needs at least one cell.');
     const rows = matrix.length, cols = matrix[0].length;
     if (rows > 4 || cols > 4) throw new Error('The matrix can have at most 4 rows and 4 columns.');
@@ -30,7 +33,7 @@
     const views = (marks, hot) => [
       { type: 'grid', label: 'original (kept here only for comparison; the code has no copy)', cells: orig, marks: origZero, rowLabels, colLabels },
       { type: 'grid', label: 'matrix: changed in place', cells: m, marks: { ...notes(), ...(marks || {}) }, rowLabels, colLabels },
-      { type: 'vars', items: { firstRowZero, firstColZero, r: rv, c: cv }, hot: hot || [] },
+      { type: 'vars', items: { [FRZ]: bool(firstRowZero), [FCZ]: bool(firstColZero), r: rv, c: cv }, hot: hot || [] },
     ];
 
     const zeros = Object.keys(origZero).length;
@@ -41,7 +44,7 @@
     });
     r.step({
       lines: [1, 2, 3], views: views(),
-      html: `<p><b>Reading the picture:</b> the top grid is the original, shown only so you can compare. The bottom grid <code>matrix</code> is the one the code changes. Row numbers are on the left and column numbers on top, counted from 0. The chips <code>firstRowZero</code> and <code>firstColZero</code> are two <code>boolean</code>s, values that are either true or false; <code>r</code> and <code>c</code> are the row and column being looked at.</p>`,
+      html: `<p><b>Reading the picture:</b> the top grid is the original, shown only so you can compare. The bottom grid <code>matrix</code> is the one the code changes. Row numbers are on the left and column numbers on top, counted from 0. The chips <code>${FRZ}</code> and <code>${FCZ}</code> are two ${L('<code>boolean</code>s, values that are either true or false', 'booleans, values that are either <code>True</code> or <code>False</code>')}; <code>r</code> and <code>c</code> are the row and column being looked at.</p>`,
     });
 
     /* Phase 0: does the first row / first column itself hold a zero? */
@@ -49,9 +52,9 @@
     const rz = orig[0].indexOf(0);
     const rowMarks = Object.fromEntries(orig[0].map((v, c) => ['0,' + c, v === 0 ? 'bad' : 'read']));
     r.step({
-      phase: 0, lines: [4, 5], views: views(rowMarks, ['firstRowZero']),
+      phase: 0, lines: [4, 5], views: views(rowMarks, [FRZ]),
       html: `<p><b>Why this saves space:</b> the obvious notes are two extra lists, one saying which rows hold a 0 and one for the columns. But the first cell of each row and the top cell of each column can hold the same yes/no. Those cells will be overwritten, so two booleans must first remember whether the first row and first column had a 0 of their own. Two booleans instead of two lists.</p>`
-        + `<p>So look along the first row, row 0: ${orig[0].join(', ')}. ${firstRowZero ? `<span class="rd">There is a 0 at column ${rz}</span>, so <code>firstRowZero</code> becomes <b>true</b>.` : `No 0 here, so <code>firstRowZero</code> stays <b>false</b>.`} (A <code>for</code> or <code>if</code> written without braces controls just the one statement after it.)</p>`
+        + `<p>So look along the first row, row 0: ${orig[0].join(', ')}. ${firstRowZero ? `<span class="rd">There is a 0 at column ${rz}</span>, so <code>${FRZ}</code> becomes <b>${T}</b>.` : `No 0 here, so <code>${FRZ}</code> stays <b>${F}</b>.`}${L(' (A <code>for</code> or <code>if</code> written without braces controls just the one statement after it.)', '')}</p>`
         + (rz > 0 || orig[0].lastIndexOf(0) > 0 ? `<p>A 0 that is already in this row will also serve as the note for its own column later.</p>` : ''),
     });
     const col0 = orig.map(line => line[0]);
@@ -59,8 +62,8 @@
     const cz = col0.indexOf(0);
     const colMarks = Object.fromEntries(col0.map((v, i) => [i + ',0', v === 0 ? 'bad' : 'read']));
     r.step({
-      phase: 0, lines: [6, 7], views: views(colMarks, ['firstColZero']),
-      html: `<p>The same for the first column, column 0, top to bottom: ${col0.join(', ')}. ${firstColZero ? `<span class="rd">There is a 0 at row ${cz}</span>, so <code>firstColZero</code> becomes <b>true</b>.` : `No 0 here, so <code>firstColZero</code> stays <b>false</b>.`}</p>`
+      phase: 0, lines: [6, 7], views: views(colMarks, [FCZ]),
+      html: `<p>The same for the first column, column 0, top to bottom: ${col0.join(', ')}. ${firstColZero ? `<span class="rd">There is a 0 at row ${cz}</span>, so <code>${FCZ}</code> becomes <b>${T}</b>.` : `No 0 here, so <code>${FCZ}</code> stays <b>${F}</b>.`}</p>`
         + (cz > 0 || col0.lastIndexOf(0) > 0 ? `<p>A 0 that is already in this column will also serve as the note for its own row later.</p>` : ''),
     });
 
@@ -86,7 +89,7 @@
           r.step({
             phase: 1, lines: [8, 9, 10, 11, 12], views: views({ [key]: 'bad', [row + ',0']: 'cur', ['0,' + col]: 'cur' }, ['r', 'c']),
             html: intro + `<p><span class="rd"><code>matrix${at(row, col)}</code> is 0.</span> Row ${row} and column ${col} must be zeroed later, so leave two notes: a 0 at the start of row ${row}, <code>matrix${at(row, 0)}</code>, and a 0 at the top of column ${col}, <code>matrix${at(0, col)}</code>.</p>`
-              + `<div class="calc">matrix${at(row, 0)} = <b>0</b>${hadR ? ' (was 0 already)' : ''}; matrix${at(0, col)} = <b>0</b>${hadC ? ' (was 0 already)' : ''}</div>`
+              + `<div class="calc">matrix${at(row, 0)} = <b>0</b>${hadR ? ' (was 0 already)' : ''}${L('; ', '<br>')}matrix${at(0, col)} = <b>0</b>${hadC ? ' (was 0 already)' : ''}</div>`
               + (found === 1 ? `<p>Nothing is lost by overwriting those two cells: they sit in row ${row} and column ${col}, which are going to be all 0 in the end anyway.</p>` : ''),
           });
         } else {
@@ -118,7 +121,7 @@
           r.step({
             phase: 2, lines: [16, 17, 18, 19], views: views({ ...reads, [key]: 'cur' }, ['r', 'c']),
             routine: zeroed > 2 && !firstP2 && col !== 1, recap: `matrix${at(row, col)} set to 0 (${nr && nc ? 'both notes' : nr ? 'row note' : 'column note'})`,
-            html: intro + `<p>Cell ${at(row, col)}${was === 0 ? ', already 0' : `, now ${was}`}: check the start of its row and the top of its column, the two amber cells. ${why[0].toUpperCase() + why.slice(1)}, so this cell becomes 0.${zeroed === 1 ? ' <code>||</code> means "or": one note is enough.' : ''}</p>` + calc,
+            html: intro + `<p>Cell ${at(row, col)}${was === 0 ? ', already 0' : `, now ${was}`}: check the start of its row and the top of its column, the two amber cells. ${why[0].toUpperCase() + why.slice(1)}, so this cell becomes 0.${zeroed === 1 ? L(' <code>||</code> means "or": one note is enough.', ' The test uses <code>or</code>: one note is enough.') : ''}</p>` + calc,
           });
         } else {
           kept++;
@@ -136,18 +139,18 @@
     const inner = rows > 1 && cols > 1;
     if (firstRowZero) for (let c = 0; c < cols; c++) m[0][c] = 0;
     r.step({
-      phase: 2, lines: firstRowZero ? [22, 23] : [22], views: views(firstRowZero ? Object.fromEntries(colLabels.map((_, c) => ['0,' + c, 'cur'])) : {}, ['firstRowZero']),
+      phase: 2, lines: firstRowZero ? [22, 23] : [22], views: views(firstRowZero ? Object.fromEntries(colLabels.map((_, c) => ['0,' + c, 'cur'])) : {}, [FRZ]),
       html: (inner ? `<p>Only now is it safe to touch the first row and column: every cell that needed their notes has read them.</p>` : '')
         + (firstRowZero
-          ? `<p><code>firstRowZero</code> is <b>true</b>: the first row had a 0 of its own at the start, so all of row 0 becomes 0.</p>`
-          : `<p><code>firstRowZero</code> is <b>false</b>: the first row had no 0 of its own, so it is left alone. Any 0 in it now is a note, and a note at the top of a column is exactly what that column's top cell should be.</p>`),
+          ? `<p><code>${FRZ}</code> is <b>${T}</b>: the first row had a 0 of its own at the start, so all of row 0 becomes 0.</p>`
+          : `<p><code>${FRZ}</code> is <b>${F}</b>: the first row had no 0 of its own, so it is left alone. Any 0 in it now is a note, and a note at the top of a column is exactly what that column's top cell should be.</p>`),
     });
     if (firstColZero) for (let rr = 0; rr < rows; rr++) m[rr][0] = 0;
     r.step({
-      phase: 2, lines: firstColZero ? [24, 25] : [24], views: views(firstColZero ? Object.fromEntries(rowLabels.map((_, i) => [i + ',0', 'cur'])) : {}, ['firstColZero']),
+      phase: 2, lines: firstColZero ? [24, 25] : [24], views: views(firstColZero ? Object.fromEntries(rowLabels.map((_, i) => [i + ',0', 'cur'])) : {}, [FCZ]),
       html: firstColZero
-        ? `<p><code>firstColZero</code> is <b>true</b>: the first column had a 0 of its own at the start, so all of column 0 becomes 0.</p>`
-        : `<p><code>firstColZero</code> is <b>false</b>: the first column had no 0 of its own, so it is left alone. A note left at the start of a row is already the right final value for that cell.</p>`,
+        ? `<p><code>${FCZ}</code> is <b>${T}</b>: the first column had a 0 of its own at the start, so all of column 0 becomes 0.</p>`
+        : `<p><code>${FCZ}</code> is <b>${F}</b>: the first column had no 0 of its own, so it is left alone. A note left at the start of a row is already the right final value for that cell.</p>`,
     });
 
     notesOn = false;

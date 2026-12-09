@@ -1,8 +1,9 @@
 /* Maximum Subarray (Kadane): keep a running sum, drop it whenever it turns negative. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums }) {
+  function build({ nums }, L) {
+    const S = L('sum', 'cur_sum'), SC = `${S} (current run)`, BC = L('best (largest sum seen)', 'best (largest total seen)');
     const a = nums.slice();
     const n = a.length;
     const r = recorder(['Scan']);
@@ -21,7 +22,7 @@
         { type: 'array', label: 'nums', items: a, marks,
           pointers: { i: i != null && i < n ? i : null },
           window: o.win || undefined },
-        { type: 'vars', items: { 'sum (current run)': sum, 'best (largest sum seen)': best }, hot: o.hot || [] },
+        { type: 'vars', items: { [SC]: sum, [BC]: best }, hot: o.hot || [] },
       ];
     };
 
@@ -32,7 +33,7 @@
     });
     r.step({
       lines: [2], views: views(null),
-      html: `<p><b>Reading the picture:</b> the row <code>nums</code> is the list, with positions (indices) counted from 0. Pointer <code>i</code> will mark the number being added, and the shaded band will cover the current run. The chip <code>sum</code> is the total of that run, 0 before anything is added. The chip <code>best</code> is the largest run total seen so far. It starts as the first number, ${a[0]}, so that it is a real block's sum even if every number is negative.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>nums</code> is the list, with positions (indices) counted from 0. Pointer <code>i</code> will mark the number being added, and the shaded band will cover the current run. The chip <code>${S}</code> is the total of that run, 0 before anything is added. The chip <code>best</code> is the largest run total seen so far. It starts as the first number, ${a[0]}, so that it is a real block's sum even if every number is negative.</p>`,
     });
 
     let saidKeep = false;
@@ -43,10 +44,10 @@
         sum = 0; start = i;
         drops++;
         r.step({
-          lines: [3, 4], views: views(i, { empty: true, marks: { [i]: 'cur' }, hot: ['sum (current run)'] }),
+          lines: [3, 4], views: views(i, { empty: true, marks: { [i]: 'cur' }, hot: [SC] }),
           html: drops === 1
-            ? `<p>Before adding <code>nums[${i}]</code> = ${a[i]}, look at the run so far: [${list(oldStart, i - 1)}] sums to <span class="rd">${old}, below zero</span>.</p><p>A negative run can only pull down whatever comes after it: ${a[i]} on its own is larger than ${old} + ${a[i] < 0 ? `(${a[i]})` : a[i]} = ${old + a[i]}. So drop the run and start fresh from index ${i}. The dropped cells fade.</p><div class="calc">sum = ${old} &lt; 0  →  sum = <b>0</b></div>`
-            : `<p>The run [${list(oldStart, i - 1)}] sums to <span class="rd">${old}, below zero</span>, so it would only make the next block smaller. Drop it and start fresh from index ${i}.</p><div class="calc">sum = ${old} &lt; 0  →  sum = <b>0</b></div>`,
+            ? `<p>Before adding <code>nums[${i}]</code> = ${a[i]}, look at the run so far: [${list(oldStart, i - 1)}] sums to <span class="rd">${old}, below zero</span>.</p><p>A negative run can only pull down whatever comes after it: ${a[i]} on its own is larger than ${old} + ${a[i] < 0 ? `(${a[i]})` : a[i]} = ${old + a[i]}. So drop the run and start fresh from index ${i}. The dropped cells fade.</p><div class="calc">${S} = ${old} &lt; 0  →  ${S} = <b>0</b></div>`
+            : `<p>The run [${list(oldStart, i - 1)}] sums to <span class="rd">${old}, below zero</span>, so it would only make the next block smaller. Drop it and start fresh from index ${i}.</p><div class="calc">${S} = ${old} &lt; 0  →  ${S} = <b>0</b></div>`,
         });
       }
       const oldSum = sum, oldBest = best;
@@ -56,14 +57,14 @@
       if (grew || i === 0) bestRange = [start, i];
       adds++;
       const first = adds === 1
-        ? `<p><code>sum += nums[i]</code> means "add nums[i] to sum". <code>Math.max</code> gives the larger of two numbers.</p>` : '';
+        ? `<p><code>${S} += nums[i]</code> means "add nums[i] to ${S}". <code>${L('Math.max', 'max')}</code> gives the larger of two numbers.</p>` : '';
       const keep = i > 0 && !dropped && !saidKeep
         ? `<p>The run so far was not negative (${oldSum}), so it helps or at least does no harm: keep it and extend it.</p>` : '';
       if (keep) saidKeep = true;
       r.step({
-        lines: [5, 6], views: views(i, { marks: { [i]: 'cur' }, win: [start, i], hot: grew ? ['sum (current run)', 'best (largest sum seen)'] : ['sum (current run)'] }),
+        lines: [5, 6], views: views(i, { marks: { [i]: 'cur' }, win: [start, i], hot: grew ? [SC, BC] : [SC] }),
         html: `<p>Add <code>nums[${i}]</code> = ${a[i]} to the run. The run is now [${list(start, i)}].</p>${keep}`
-          + `<div class="calc">sum = ${oldSum} + ${a[i] < 0 ? `(${a[i]})` : a[i]} = <b>${sum}</b></div><div class="calc">best = max(${oldBest}, ${sum}) = <b>${best}</b>  ${grew ? '<span class="eq">new best</span>' : i === 0 ? '<span class="rd">same as the starting value</span>' : '<span class="rd">best stays</span>'}</div>${first}`,
+          + `<div class="calc">${S} = ${oldSum} + ${a[i] < 0 ? `(${a[i]})` : a[i]} = <b>${sum}</b></div><div class="calc">best = max(${oldBest}, ${sum}) = <b>${best}</b>  ${grew ? '<span class="eq">new best</span>' : i === 0 ? '<span class="rd">same as the starting value</span>' : '<span class="rd">best stays</span>'}</div>${first}`,
       });
     }
 
@@ -72,7 +73,7 @@
     r.step({
       lines: [3, 8], views: views(n, { marks: m, win: bestRange }), done: true,
       answer: { label: 'Largest subarray sum', text: best },
-      html: `<p><code>i</code> is now ${n}, the length of the list, so the loop has ended. <span class="eq">Return best = ${best}</span>, the sum of [${list(bestRange[0], bestRange[1])}], shown in green.</p>`
+      html: `<p>${L(`<code>i</code> is now ${n}, the length of the list, so the loop has ended.`, `<code>range(len(nums))</code> has given its last index, ${n - 1}, so the loop has ended.`)} <span class="eq">Return best = ${best}</span>, the sum of [${list(bestRange[0], bestRange[1])}], shown in green.</p>`
         + `<p>This is a greedy method: at each number it takes the choice that looks best right now (keep the run or drop it) and never goes back. That is safe because a run with a negative sum makes every block that continues from it smaller, so no best block can ever begin with it. Dropping it loses nothing, and <code>best</code> has already recorded every run total along the way.</p>`,
     });
     return r.finish();
@@ -86,9 +87,13 @@
     goal: 'Find the block of neighbouring numbers in a list whose sum is the largest, and return that sum.',
     complexity: 'O(n) time · O(1) space',
     idea: 'A subarray is a block of neighbouring numbers. Summing every possible block is O(n²). Kadane\'s algorithm walks the list once with a running sum: a running sum below zero can only hurt what follows, so it is thrown away and a new run starts at the current number.',
-    insight: `<span class="k">sum = total of the run that ends at index i</span>
+    insight: both(`<span class="k">sum = total of the run that ends at index i</span>
 sum &lt; 0   <span class="k">→ the run only hurts: sum = 0, start fresh</span>
 sum += nums[i]; best = max(best, sum)`,
+      `<span class="k">cur_sum = total of the run that ends at index i</span>
+cur_sum &lt; 0   <span class="k">→ the run only hurts: cur_sum = 0, start fresh</span>
+cur_sum += nums[i]
+best = max(best, cur_sum)`),
     code: {
       lang: 'Java',
       lines: [
@@ -116,7 +121,7 @@ sum += nums[i]; best = max(best, sum)`,
       { tone: 'cur', label: 'working on now: the number being added to the run' },
       { tone: 'match', label: 'accepted: the block with the largest sum' },
       { tone: 'dim', label: 'not in play: numbers left of the current run' },
-      { label: 'shaded band = the current run, whose total is sum' },
+      { label: both('shaded band = the current run, whose total is sum', 'shaded band = the current run, whose total is cur_sum') },
     ],
     answerHint: 'Not decided yet',
     openAt: 6,

@@ -1,12 +1,14 @@
 /* Kth Largest Element in a Stream: a min-heap that never holds more than k numbers. The heap is drawn as a tree. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 
-  function build({ k, nums, stream }) {
+  function build({ k, nums, stream }, L) {
+    const POP = L('poll()', 'heapq.heappop(self.heap)'), PEEK = L('peek()', 'self.heap[0]'), HS = L('heap size', 'len(self.heap)');
+    const off = v => L(`heap.offer(${v})`, `heapq.heappush(self.heap, ${v})`);
     if (nums.length < k - 1) throw new Error(`nums needs at least k - 1 = ${k - 1} numbers, so that every add() has a ${ord(k)} largest to return.`);
     const r = recorder(['Constructor', 'add() calls']);
-    const heap = [];                      /* a real binary min-heap, so the tree is what Java would hold */
+    const heap = [];                      /* a real binary min-heap, so the tree is what the code would hold (equal children: Java sinks left, Python's heapq right) */
     const push = x => {
       heap.push(x);
       let c = heap.length - 1;
@@ -20,7 +22,7 @@
         for (let p = 0; ;) {
           let ch = 2 * p + 1;
           if (ch >= heap.length) break;
-          if (ch + 1 < heap.length && heap[ch + 1] < heap[ch]) ch++;
+          if (ch + 1 < heap.length && (L.py ? heap[ch + 1] <= heap[ch] : heap[ch + 1] < heap[ch])) ch++;
           if (heap[p] <= heap[ch]) break;
           [heap[p], heap[ch]] = [heap[ch], heap[p]]; p = ch;
         }
@@ -42,7 +44,7 @@
       return [
         { type: 'grid', label: 'the add() calls, in order, and what each one returned', cells: [calls, results], rowLabels: ['call', 'returns'], marks: cm },
         { type: 'array', label: 'nums: the numbers handed to the constructor', items: nums, marks: nm, emptyText: '(none)' },
-        { type: 'vars', items: { k, val: o.val ?? '–', 'heap size': heap.length, removed: o.removed ?? '–' }, hot: o.hot || [] },
+        { type: 'vars', items: { k, val: o.val ?? '–', [HS]: heap.length, removed: o.removed ?? '–' }, hot: o.hot || [] },
         { type: 'tree', label: 'heap, drawn as a tree (smallest on top)', root: 0, marks: hm, emptyText: '(empty heap)',
           nodes: heap.map((v, j) => ({ id: j, label: String(v), left: 2 * j + 1 < heap.length ? 2 * j + 1 : undefined, right: 2 * j + 2 < heap.length ? 2 * j + 2 : undefined })) },
       ];
@@ -55,7 +57,7 @@
     });
     r.step({
       lines: [1, 3, 4], views: views(),
-      html: `<p><b>Reading the picture:</b> the store is a <b>min-heap</b> (Java's <code>PriorityQueue</code>), a collection that always hands back its smallest value first. It is drawn as a tree: no parent is bigger than its children, so the smallest sits on top (the root). The table lists the <code>add</code> calls and fills in what each returns, and <code>nums</code> is the starting list. The chips show <code>k</code>, <code>val</code> (the number being added), <code>heap size</code> and <code>removed</code> (the number just thrown out).</p>`,
+      html: `<p><b>Reading the picture:</b> the store is a <b>min-heap</b> (${L('Java\'s <code>PriorityQueue</code>', 'in Python a plain list, <code>self.heap</code>, kept in heap order by the <code>heapq</code> module; <code>self</code> is the KthLargest object itself')}), a collection that always hands back its smallest value first. It is drawn as a tree: no parent is bigger than its children, so the smallest sits on top (the root). The table lists the <code>add</code> calls and fills in what each returns, and <code>nums</code> is the starting list. The chips show <code>k</code>, <code>val</code> (the number being added), <code>${HS}</code> and <code>removed</code> (the number just thrown out).</p>`,
     });
 
     /* One add = two steps: offer, then the size check (with poll) and the return. Used by the constructor too. */
@@ -69,12 +71,12 @@
         : `it settles under ${heap[(c - 1) >> 1]}, a parent that is not bigger than it`;
       let sift = '';
       if (!saidSift && sizeBefore) { saidSift = true; sift = ` The heap does this itself: the new number starts at the bottom and swaps upward while its parent is bigger. That takes a few swaps, not a full sort.`; }
-      const lead = inCtor ? `The constructor loop reaches ${val} and calls <code>add(${val})</code>.` : `<code>add(${val})</code>: a new number arrives.`;
+      const lead = inCtor ? `The ${L('constructor loop', 'loop in <code>__init__</code> (the constructor)')} reaches ${val} and calls <code>${L('', 'self.')}add(${val})</code>.` : `<code>add(${val})</code>: a new number arrives.`;
       r.step({
         phase: inCtor ? 0 : 1, lines: inCtor ? [7, 10] : [10],
-        routine: !firstOfPhase && again((inCtor ? 'c' : 'a') + (c === 0 ? '-top' : '-stay')), recap: `offer(${val}) put ${val} in the heap`,
-        views: views({ val, numCur: inCtor ? ni : null, marks: { [c]: 'cur' }, hot: ['val', 'heap size'] }),
-        html: `<p>${lead} <code>heap.offer(${val})</code> puts it in the heap: ${where}.${sift}</p>`,
+        routine: !firstOfPhase && again((inCtor ? 'c' : 'a') + (c === 0 ? '-top' : '-stay')), recap: `${L(`offer(${val})`, `heapq.heappush(self.heap, ${val})`)} put ${val} in the heap`,
+        views: views({ val, numCur: inCtor ? ni : null, marks: { [c]: 'cur' }, hot: ['val', HS] }),
+        html: `<p>${lead} <code>${off(val)}</code> puts it in the heap: ${where}.${sift}</p>`,
       });
       if (inCtor) ni++;
       if (heap.length > k) {
@@ -85,12 +87,12 @@
         if (!inCtor) results[at] = String(heap[0]);
         r.step({
           lines: inCtor ? [11] : [11, 12],
-          routine: inCtor && again('c-poll'), recap: `the heap held ${k + 1}, so poll() removed its smallest, ${removed}`,
-          views: views({ val, removed, res: !inCtor, hot: ['removed', 'heap size'] }),
+          routine: inCtor && again('c-poll'), recap: `the heap held ${k + 1}, so ${POP} removed its smallest, ${removed}`,
+          views: views({ val, removed, res: !inCtor, hot: ['removed', HS] }),
           answer: inCtor ? undefined : { label: `${kth} so far`, text: heap[0] },
-          html: `<p>${inCtor ? '' : `<code>add(${val})</code> put ${val} in the heap. `}The heap holds ${k + 1} numbers, one more than k = ${k}, so <code>poll()</code> removes the root, its smallest: <b>${removed}</b>. ${why}</p>`
+          html: `<p>${inCtor ? '' : `<code>add(${val})</code> put ${val} in the heap. `}The heap holds ${k + 1} numbers, one more than k = ${k}, so <code>${POP}</code> removes the root, its smallest: <b>${removed}</b>. ${why}</p>`
             + (inCtor ? `<p>The heap is back to ${k}, and its root ${heap[0]} is the ${kth} so far.</p>`
-              : `<p><span class="eq"><code>peek()</code> reads the root without removing it: return ${heap[0]}.</span> The heap holds the ${k} largest numbers seen, and the root is the smallest of them, which is the ${kth}.</p>`),
+              : `<p><span class="eq"><code>${PEEK}</code> reads the root without removing it: return ${heap[0]}.</span> The heap holds the ${k} largest numbers seen, and the root is the smallest of them, which is the ${kth}.</p>`),
         });
       } else {
         if (!inCtor) results[at] = String(heap[0]);
@@ -98,11 +100,11 @@
         r.step({
           lines: inCtor ? [11] : [11, 12],
           routine: inCtor && !full && again('c-fill'), recap: `the heap holds ${heap.length}, not more than k = ${k}, so nothing was removed`,
-          views: views({ val, res: !inCtor, hot: ['heap size'] }),
+          views: views({ val, res: !inCtor, hot: [HS] }),
           answer: inCtor ? undefined : { label: `${kth} so far`, text: heap[0] },
           html: `<p>${inCtor ? '' : `<code>add(${val})</code> put ${val} in the heap. `}The heap holds ${heap.length} ${heap.length === 1 ? 'number' : 'numbers'}, which is not more than k = ${k}, so nothing is removed.</p>`
             + (inCtor ? `<p>${full ? `It now holds exactly ${k}, so its root <b>${heap[0]}</b> is the ${kth} so far.` : `It needs ${k - heap.length} more before the root means anything.`}</p>`
-              : `<p><span class="eq"><code>peek()</code> reads the root without removing it: return ${heap[0]}.</span> ${full ? `The heap holds exactly the ${k} largest numbers seen, and the root is the smallest of them.` : ''}</p>`),
+              : `<p><span class="eq"><code>${PEEK}</code> reads the root without removing it: return ${heap[0]}.</span> ${full ? `The heap holds exactly the ${k} largest numbers seen, and the root is the smallest of them.` : ''}</p>`),
         });
       }
     };
@@ -132,9 +134,12 @@
     goal: 'Numbers arrive one at a time. After each arrival, say which number would be in position k if all of them were lined up from biggest to smallest.',
     complexity: 'O(log k) time per add · O(k) space',
     idea: 'After every new number, report the kth largest seen so far. Re-sorting the whole list on each arrival costs O(n log n) every time. Keep only the k largest numbers in a min-heap (a store that gives back its smallest first): when it grows past k, remove the smallest. The root is then always the kth largest.',
-    insight: `<span class="k">invariant: the heap holds the k largest numbers seen so far</span>
+    insight: both(`<span class="k">invariant: the heap holds the k largest numbers seen so far</span>
 heap.size() &gt; k   <span class="k">→ poll() drops the smallest: it can never be the answer again</span>
 heap.peek()       <span class="k">→ smallest of the k largest = kth largest</span>`,
+    `<span class="k">invariant: the heap holds the k largest numbers seen so far</span>
+len(self.heap) &gt; self.k   <span class="k">→ heapq.heappop(self.heap) drops the smallest: it can never be the answer again</span>
+self.heap[0]              <span class="k">→ smallest of the k largest = kth largest</span>`),
     code: {
       lang: 'Java',
       lines: [

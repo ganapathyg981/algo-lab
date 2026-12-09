@@ -1,8 +1,19 @@
-adj: dict[str, dict[str, float]] = {}  #@1
-
-
 def calc_equation(equations: list[list[str]], values: list[float],  #@3
                   queries: list[list[str]]) -> list[float]:  #@4
+    adj: dict[str, dict[str, float]] = {}  #@1
+
+    def dfs(cur: str, dst: str, seen: set[str]) -> float:  #@24
+        if cur == dst:  #@25
+            return 1  #@25
+        seen.add(cur)  #@26
+        for nxt in adj[cur]:  #@27
+            if nxt in seen:  #@28
+                continue  #@28
+            rest = dfs(nxt, dst, seen)  #@29
+            if rest != -1:  #@30
+                return adj[cur][nxt] * rest  #@31
+        return -1  #@33
+
     for i in range(len(values)):  #@5
         a = equations[i][0]  #@6
         b = equations[i][1]  #@7
@@ -13,27 +24,13 @@ def calc_equation(equations: list[list[str]], values: list[float],  #@3
         src = queries[i][0]  #@15
         dst = queries[i][1]  #@16
         if src not in adj or dst not in adj:  #@17
-            res[i] = -1.0  #@18
+            res[i] = -1  #@18
         else:
             res[i] = dfs(src, dst, set())  #@19
     return res  #@21
 
-
-def dfs(cur: str, dst: str, seen: set[str]) -> float:  #@24
-    if cur == dst:  #@25
-        return 1.0  #@25
-    seen.add(cur)  #@26
-    for nxt in adj[cur]:  #@27
-        if nxt in seen:  #@28
-            continue  #@28
-        rest = dfs(nxt, dst, seen)  #@29
-        if rest != -1:  #@30
-            return adj[cur][nxt] * rest  #@31
-    return -1.0  #@33
-
 # ---- tests (not shown in the app) ----
 def _check(equations, values, queries, want):
-    adj.clear()
     got = calc_equation(equations, values, queries)
     assert len(got) == len(want)
     for g, w in zip(got, want):

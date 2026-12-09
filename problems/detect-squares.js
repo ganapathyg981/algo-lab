@@ -1,10 +1,11 @@
 /* Detect Squares: store points with their counts; for a query, every stored point that can be the opposite
    (diagonal) corner fixes the other two corners, which are looked up in the count map. Small 0..5 plane. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const MAX = 5;
 
-  function build({ ops }) {
+  function build({ ops }, L) {
+    const CNT = L('count', 'counts');
     const list = ops.map(s => { const [name, x, y] = String(s).trim().split(/\s+/); return { name, x: +x, y: +y }; });
     list.forEach(o => {
       const ok = ['add', 'count'].includes(o.name) && [o.x, o.y].every(v => Number.isInteger(v) && v >= 0 && v <= MAX);
@@ -49,7 +50,7 @@
     });
     r.step({
       lines: [1, 2, 3], views: views(null),
-      html: `<p><b>Reading the picture:</b> the top row lists the operations, the blue one being the one running. The grid is the plane, with x growing to the right and y growing upwards. A number in a cell is how many copies of that point are stored. That is the code's <code>count</code>, a hash map: a lookup table that finds the number stored for a point in one step. The row <code>points</code> is the plain list of every point added, which <code>count</code> walks through with the marker <code>p</code>. The chips show the query point, the point <code>p</code> and the running <code>total</code>.</p>`,
+      html: `<p><b>Reading the picture:</b> the top row lists the operations, the blue one being the one running. The grid is the plane, with x growing to the right and y growing upwards. A number in a cell is how many copies of that point are stored. That is the code's ${L('<code>count</code>, a hash map', '<code>counts</code>, a dictionary (a <code>dict</code>, Python\'s hash map)')}: a lookup table that finds the number stored for a point in one step. The row <code>points</code> is the plain list of every point added, which <code>count</code> walks through with the marker <code>p</code>. The chips show the query point, the point <code>p</code> and the running <code>total</code>.</p>`,
     });
 
     const seen = { add: 0, count: 0, reject: 0, diag: 0 };
@@ -63,8 +64,9 @@
         r.step({
           lines: [5, 6, 7, 8], views: views(at, { gm: { [cell(o.x, o.y)]: 'cur' } }), answer: ans(),
           html: `<p><b>${label(o)}</b>: store the point ${pt(o.x, o.y)}. ${old ? `<span class="rd">This spot already holds ${old} cop${old === 1 ? 'y' : 'ies'}</span>, so its count goes from ${old} to ${old + 1}. Copies matter: each one can be a corner of its own square.` : `The spot was empty, so its count becomes 1.`} The point also joins the end of the list <code>points</code>.</p>`
-            + `<div class="calc">count["${key}"] = ${old} + 1 = <b>${old + 1}</b></div>`
-            + (k === 1 ? `<p>The map needs one key per point, so the code glues x and y into the text "${key}". <code>getOrDefault(key, 0)</code> reads the count stored for that key, or 0 if the key is not in the map yet.</p>` : ''),
+            + `<div class="calc">${L(`count["${key}"]`, `counts[${pt(o.x, o.y)}]`)} = ${old} + 1 = <b>${old + 1}</b></div>`
+            + (k === 1 ? L(`<p>The map needs one key per point, so the code glues x and y into the text "${key}". <code>getOrDefault(key, 0)</code> reads the count stored for that key, or 0 if the key is not in the map yet.</p>`,
+              `<p>The dictionary needs one key per point, so the code uses the pair ${pt(o.x, o.y)} as the key. Such a fixed pair is called a tuple. <code>self.counts.get(key, 0)</code> reads the count stored for that key, or 0 if the key is not in the dictionary yet.</p>`) : ''),
         });
         return;
       }
@@ -93,7 +95,7 @@
               ? `<span class="no">It is the very same spot as Q</span>: both distances are 0, which would be a "square" of size 0. The test <code>dx == 0</code> skips it.`
               : `<span class="no">Not a diagonal partner</span>: it is ${dx} away sideways but ${dy} away up or down, and a square's diagonal needs these to be equal${dx === 0 || dy === 0 ? ` (p lies straight ${dx === 0 ? 'above or below' : 'left or right of'} Q, so it could only be a side, never the opposite corner)` : ''}.`)
               + ` <code>continue</code> jumps to the next point.</p>` + dist
-              + (c === 1 ? `<p><code>Math.abs</code> gives a distance without its sign, so it does not matter which side of Q the point is on.</p>` : ''),
+              + (c === 1 ? `<p><code>${L('Math.abs', 'abs')}</code> gives a distance without its sign, so it does not matter which side of Q the point is on.</p>` : ''),
           });
           return;
         }
@@ -106,8 +108,8 @@
         r.step({
           lines: [13, 14, 15, 16, 17, 18, 19], views: views(at, { q, p: k, pm: 'read', gm, total, hot: ['p', 'total'] }), answer: ans(),
           html: `<p>Test p = ${pt(x, y)} against Q ${pt(px, py)}. It is ${dx} away sideways (<code>dx</code>) and ${dy} away up or down (<code>dy</code>): <span class="eq">a diagonal partner</span>, for a square of side ${dx}.${dupe ? ` This is another stored copy of ${pt(x, y)}, and each copy counts as its own corner.` : ''}</p>`
-            + `<p>The other two corners are now forced: one shares p's x and Q's y, ${pt(x, py)}, the other shares Q's x and p's y, ${pt(px, y)}. Look both up in <code>count</code>.</p>`
-            + `<div class="calc">count[${pt(x, py)}] = ${n1},  count[${pt(px, y)}] = ${n2}<br>total = ${before} + ${n1} × ${n2} = <b>${total}</b></div>`
+            + `<p>The other two corners are now forced: one shares p's x and Q's y, ${pt(x, py)}, the other shares Q's x and p's y, ${pt(px, y)}. Look both up in <code>${CNT}</code>.</p>`
+            + `<div class="calc">${CNT}[${pt(x, py)}] = ${n1},  ${CNT}[${pt(px, y)}] = ${n2}<br>total = ${before} + ${n1} × ${n2} = <b>${total}</b></div>`
             + `<p>` + (ways === 0 ? `<span class="no">A corner is missing</span> (the red cell${n1 + n2 === 0 ? 's' : ''}), so this diagonal gives no square: multiplying by 0 adds nothing.`
               : ways === 1 ? `<span class="eq">Both corners are there, so this is 1 square.</span>`
                 : `<span class="eq">${ways} squares</span>: any copy of one corner can be paired with any copy of the other, which is why the two counts are multiplied.`)
@@ -125,10 +127,16 @@
     r.step({
       lines: [1], views: views(list.length), done: true, answer: ans(),
       html: `<p>All ${list.length} operations are done, and the outputs are in the answer strip ("–" marks an <code>add</code>, which returns nothing).</p>`
-        + `<p>Why counting this way is correct: every square with a corner at the query point has exactly one opposite corner, so walking through the stored points as diagonal partners meets each square once, and the map supplies how many copies of the two remaining corners exist.</p>`,
+        + `<p>Why counting this way is correct: every square with a corner at the query point has exactly one opposite corner, so walking through the stored points as diagonal partners meets each square once, and ${L('the map', 'the dictionary')} supplies how many copies of the two remaining corners exist.</p>`,
     });
     return r.finish();
   }
+
+  const idea = table => `Points are added one by one, duplicates allowed, and a query asks how many axis-aligned squares (sides straight across and straight up) use the query point plus three stored points. Checking every triple of points is hopeless. Instead treat each stored point as the possible opposite corner: if it is equally far away sideways and vertically, the other two corners are fixed, and ${table} of point counts tells how many copies of each exist.`;
+  const insight = cnt => `p is diagonal to Q   <span class="k">when |px - x| == |py - y| and not 0</span>
+other corners        <span class="k">(x, py) and (px, y)</span>
+total += ${cnt}[(x, py)] × ${cnt}[(px, y)]
+<span class="k">duplicates: every copy is a different square</span>`;
 
   AlgoLab.register({
     id: 'detect-squares',
@@ -137,11 +145,8 @@
     subtitle: 'Each diagonal partner fixes the other two corners',
     goal: 'Keep a growing collection of points, and for any query point count the squares it forms with three stored points.',
     complexity: 'add O(1) · count O(n) per query · O(n) space',
-    idea: 'Points are added one by one, duplicates allowed, and a query asks how many axis-aligned squares (sides straight across and straight up) use the query point plus three stored points. Checking every triple of points is hopeless. Instead treat each stored point as the possible opposite corner: if it is equally far away sideways and vertically, the other two corners are fixed, and a hash map of point counts tells how many copies of each exist.',
-    insight: `p is diagonal to Q   <span class="k">when |px - x| == |py - y| and not 0</span>
-other corners        <span class="k">(x, py) and (px, y)</span>
-total += count[(x, py)] × count[(px, y)]
-<span class="k">duplicates: every copy is a different square</span>`,
+    idea: both(idea('a hash map'), idea('a dictionary (Python\'s hash map)')),
+    insight: both(insight('count'), insight('counts')),
     code: {
       lang: 'Java',
       lines: [

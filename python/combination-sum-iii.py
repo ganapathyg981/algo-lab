@@ -1,25 +1,21 @@
-res = []  #@1
-cur = []  #@2
-
-
 def combination_sum3(k: int, n: int) -> list[list[int]]:  #@4
-    global res
-    res = []  # start fresh on every call
-    dfs(1, k, n)  #@5
+    res = []  #@1
+    cur = []  #@2
+
+    def dfs(start: int, remain: int) -> None:  #@9
+        if len(cur) == k:  # k digits chosen  #@10
+            if remain == 0:  #@11
+                res.append(cur[:])  # save a copy  #@12
+            return  #@13
+        for d in range(start, 10):  #@15
+            if d > remain:  # too big: prune  #@16
+                break  #@16
+            cur.append(d)  # choose  #@17
+            dfs(d + 1, remain - d)  # explore  #@18
+            cur.pop()  # undo  #@19
+
+    dfs(1, n)  #@5
     return res  #@6
-
-
-def dfs(start: int, k: int, remain: int) -> None:  #@9
-    if len(cur) == k:  # k digits chosen  #@10
-        if remain == 0:  #@11
-            res.append(cur[:])  # save a copy  #@12
-        return  #@13
-    for d in range(start, 10):  #@15
-        if d > remain:  # too big: prune  #@16
-            break  #@16
-        cur.append(d)  # choose  #@17
-        dfs(d + 1, k, remain - d)  # explore  #@18
-        cur.pop()  # undo  #@19
 
 # ---- tests (not shown in the app) ----
 assert combination_sum3(3, 7) == [[1, 2, 4]]

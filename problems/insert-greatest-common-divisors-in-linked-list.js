@@ -1,8 +1,9 @@
 /* Insert Greatest Common Divisors in Linked List: between every two neighbours, splice in a node holding their gcd. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ values }) {
+  function build({ values }, L) {
+    const NULL = L('null', 'None');
     const orig = values.slice(), n = orig.length;
     if (!n) throw new Error('The list needs at least one node.');
     if (orig.some(v => !Number.isInteger(v) || v < 1 || v > 999)) throw new Error('Node values must be whole numbers from 1 to 999.');
@@ -32,7 +33,7 @@
     });
     r.step({
       lines: [1, 2, 3], views: views(), answer: ans(),
-      html: `<p><b>Reading the picture:</b> each box is a node of a linked list, a chain where every node holds a value and a link called <code>.next</code> (the arrow) to the node after it; the last arrow leads to <code>null</code>, meaning "no node". <code>cur</code> is a pointer, a name for the node being worked on, and starts on the first node, <b>${orig[0]}</b>. <code>nxt</code> will name the node after it. The chips <code>a</code>, <code>b</code>, <code>rem</code> are the numbers used while finding a gcd, and <code>g</code> is the gcd found.</p>`,
+      html: `<p><b>Reading the picture:</b> each box is a node of a linked list, a chain where every node holds a value and a link called <code>.next</code> (the arrow) to the node after it; the last arrow leads to <code>${NULL}</code>, meaning "no node". <code>cur</code> is a pointer, a name for the node being worked on, and starts on the first node, <b>${orig[0]}</b>. <code>nxt</code> will name the node after it. The chips <code>a</code>, <code>b</code>, <code>rem</code> are the numbers used while finding a gcd, and <code>g</code> is the gcd found.</p>`,
     });
 
     let pair = 0, euclid = 0, saidSwap = false;
@@ -44,7 +45,7 @@
       r.step({
         lines: [4, 5, 6], views: views({}, ['a', 'b']), answer: ans(), routine: pair > 2, recap: `nxt named ${y}, the node after ${x}`,
         html: pair === 1
-          ? `<p><code>cur</code> is <b>${x}</b> and it has a node after it, so there is a gap to fill. Name that node <code>nxt</code>: <b>${y}</b>. Now find the gcd of ${x} and ${y}. The helper method <code>gcd</code> receives them as <code>a = ${x}</code> and <code>b = ${y}</code>.</p>`
+          ? `<p><code>cur</code> is <b>${x}</b> and it has a node after it, so there is a gap to fill. Name that node <code>nxt</code>: <b>${y}</b>. Now find the gcd of ${x} and ${y}. The helper ${L('method', 'function')} <code>gcd</code> receives them as <code>a = ${x}</code> and <code>b = ${y}</code>.</p>`
           : `<p><code>cur</code> is <b>${x}</b> and the node after it, <code>nxt</code>, is <b>${y}</b>. Find the gcd of ${x} and ${y}: <code>a = ${x}</code>, <code>b = ${y}</code>.</p>`,
       });
 
@@ -80,7 +81,7 @@
         lines: [19, 6, 7], views: views({}, ['g']), answer: ans(),
         html: `<div class="calc">g = gcd(${x}, ${y}) = <b>${g}</b></div>`
           + (pair === 1
-            ? `<p><code>new ListNode(${g}, nxt)</code> makes a fresh node with value ${g} whose <code>.next</code> already points at <code>nxt</code> (${y}). Storing it in <code>cur.next</code> hooks it in after ${x}. Two arrows changed and nothing else moved: ${x} → <b>${g}</b> → ${y}.</p>`
+            ? `<p><code>${L('new ', '')}ListNode(${g}, nxt)</code> makes a fresh node with value ${g} whose <code>.next</code> already points at <code>nxt</code> (${y}). Storing it in <code>cur.next</code> hooks it in after ${x}. Two arrows changed and nothing else moved: ${x} → <b>${g}</b> → ${y}.</p>`
             : `<p>Make a new node <b>${g}</b> that points at ${y}, and hook it in after ${x}: ${x} → <b>${g}</b> → ${y}.</p>`)
           + (g === 1 ? `<p>${x} and ${y} share no divisor except 1, so the new node holds 1.</p>` : ''),
       });
@@ -96,12 +97,16 @@
     r.step({
       lines: [4, 10], views: views({ [cur]: 'done' }, []), done: true, answer: { label: 'New list', text: list.join(' → ') },
       html: (n === 1
-        ? `<p><code>cur.next</code> is null straight away: the list has one node, so there are no neighbours and nothing to insert.</p>`
-        : `<p><code>cur.next</code> is null, so <b>${list[cur]}</b> has no neighbour after it and the loop ends.</p>`)
+        ? `<p><code>cur.next</code> is ${NULL} straight away: the list has one node, so there are no neighbours and nothing to insert.</p>`
+        : `<p><code>cur.next</code> is ${NULL}, so <b>${list[cur]}</b> has no neighbour after it and the loop ends.</p>`)
         + `<p><span class="eq">Return head: ${list.join(' → ')}.</span> ${n === 1 ? 'The list is returned unchanged.' : `Every one of the ${n - 1} gap${n === 2 ? '' : 's'} between original neighbours was visited exactly once and got the gcd of the two nodes beside it, shown in green.`}</p>`,
     });
     return r.finish();
   }
+
+  const insight = nw => `gcd(a, b) = gcd(b, a % b)   <span class="k">→ until b is 0, then a is the gcd</span>
+cur.next = ${nw}ListNode(g, nxt)   <span class="k">→ cur → g → nxt</span>
+cur = nxt   <span class="k">→ skip the node just inserted</span>`;
 
   AlgoLab.register({
     id: 'insert-greatest-common-divisors-in-linked-list',
@@ -111,9 +116,7 @@
     goal: 'Between every two neighbouring nodes of a linked list, insert a new node holding the largest number that divides both.',
     complexity: 'O(n log M) time · O(1) extra space (M = largest value)',
     idea: 'For every pair of neighbouring nodes, insert a node with their greatest common divisor. Finding a gcd by trying every possible divisor is slow for large values; Euclid\'s method swaps the pair (a, b) for (b, a % b) until b is 0, which takes only a few rounds. Inserting into a linked list is cheap: only two links change.',
-    insight: `gcd(a, b) = gcd(b, a % b)   <span class="k">→ until b is 0, then a is the gcd</span>
-cur.next = new ListNode(g, nxt)   <span class="k">→ cur → g → nxt</span>
-cur = nxt   <span class="k">→ skip the node just inserted</span>`,
+    insight: both(insight('new '), insight('')),
     code: {
       lang: 'Java',
       lines: [

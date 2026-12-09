@@ -2,7 +2,7 @@
 (function () {
   const { recorder, esc } = AlgoLab;
 
-  function build({ s }) {
+  function build({ s }, L) {
     const n = s.length, ch = [...s];
     const r = recorder(['One letter', 'Longer stretches', 'Answer']);
     const dp = Array.from({ length: n }, () => Array(n).fill(null));
@@ -19,7 +19,7 @@
         window: o.i != null ? [o.i, o.j] : undefined },
       { type: 'grid', label: 'dp[i][j] = length of the longest palindromic subsequence inside s[i..j]',
         cells: dp.map(row => row.map(v => (v == null ? '' : v))), marks: { ...grey, ...(o.gm || {}) }, rowLabels, colLabels },
-      { type: 'vars', items: { len: o.len ?? '–', i: o.i ?? '–', j: o.j ?? '–', 's[i]': o.i != null ? ch[o.i] : '–', 's[j]': o.j != null ? ch[o.j] : '–' }, hot: o.hot || [] },
+      { type: 'vars', items: { [L('len', 'length')]: o.len ?? '–', i: o.i ?? '–', j: o.j ?? '–', 's[i]': o.i != null ? ch[o.i] : '–', 's[j]': o.j != null ? ch[o.j] : '–' }, hot: o.hot || [] },
     ];
 
     r.step({
@@ -29,7 +29,7 @@
     });
     r.step({
       lines: [2, 3], views: views(),
-      html: `<p><b>Reading the picture:</b> the row <code>s</code> is the string, with positions counted from 0. Pointers <code>i</code> and <code>j</code> and the shaded band will mark the stretch being solved, from letter i to letter j, called an <b>interval</b>. In the table, the cell in row <code>i</code>, column <code>j</code> belongs to that interval. Grey cells have j left of i, which is not an interval: they are never written, and in Java they keep the starting value 0. The chips show the interval length <code>len</code>, its ends, and the two end letters.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>s</code> is the string, with positions counted from 0. Pointers <code>i</code> and <code>j</code> and the shaded band will mark the stretch being solved, from letter i to letter j, called an <b>interval</b>. In the table, the cell in row <code>i</code>, column <code>j</code> belongs to that interval. Grey cells have j left of i, which is not an interval: they are never written, and ${L('in Java they keep the starting value 0', 'they keep the 0 the table was created with')}. The chips show the interval length <code>${L('len', 'length')}</code>, its ends, and the two end letters.</p>`,
     });
 
     /* Base case: one letter. */
@@ -83,7 +83,7 @@
             views: views({ i, j, len, sm: { [i]: 'bad', [j]: 'bad' }, gm: { [(i + 1) + ',' + j]: 'read', [i + ',' + (j - 1)]: 'read', [cur]: 'cur' }, hot: ['s[i]', 's[j]'] }),
             html: `<p>${intro} Its end letters are ${q(ch[i])} and ${q(ch[j])}: <span class="no">they differ</span>.</p>`
               + (firstDiff
-                ? `<p>A palindrome starts and ends with the same letter, so it cannot use both of these ends. At least one end must be deleted. Delete the left end and the best that remains is <code>dp[${i + 1}][${j}]</code> = ${down}, the cell below. Delete the right end and the best is <code>dp[${i}][${j - 1}]</code> = ${left}, the cell to the left. Keep the larger. <code>Math.max(a, b)</code> gives the larger of two numbers.</p>`
+                ? `<p>A palindrome starts and ends with the same letter, so it cannot use both of these ends. At least one end must be deleted. Delete the left end and the best that remains is <code>dp[${i + 1}][${j}]</code> = ${down}, the cell below. Delete the right end and the best is <code>dp[${i}][${j - 1}]</code> = ${left}, the cell to the left. Keep the larger. <code>${L('Math.max(a, b)', 'max(a, b)')}</code> gives the larger of two numbers.</p>`
                 : `<p>One end must go. Without the left end: <code>dp[${i + 1}][${j}]</code> = ${down} (cell below). Without the right end: <code>dp[${i}][${j - 1}]</code> = ${left} (cell to the left); ${pick}.</p>`)
               + `<div class="calc">dp[${i}][${j}] = max(${down}, ${left}) = <b>${val}</b></div>`,
           });

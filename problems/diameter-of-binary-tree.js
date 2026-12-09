@@ -1,6 +1,6 @@
 /* Diameter of a binary tree: one post-order walk that returns heights and tracks the best left + right. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const CODE = [
     '// TreeNode has int val, TreeNode left, TreeNode right',
@@ -20,7 +20,7 @@
     '    return 1 + Math.max(left, right);',
     '}',
   ];
-  const L = s => CODE.findIndex(l => l.includes(s)) + 1;
+  const ln = s => CODE.findIndex(l => l.includes(s)) + 1;
 
   /* Level-order array with nulls (children of a null are not listed) -> view nodes. */
   function toNodes(arr) {
@@ -41,7 +41,8 @@
     return nodes;
   }
 
-  function build({ tree }) {
+  function build({ tree }, L) {
+    const NIL = L('null', 'None');
     const nodes = toNodes(tree);
     const r = recorder(['Measure heights']);
     const marks = {}, notes = {}, edgeMarks = {}, h = {};
@@ -54,11 +55,11 @@
     ];
 
     r.step({
-      lines: [L('static int diameterOfBinaryTree'), L('height(root)')], views: views(),
+      lines: [ln('static int diameterOfBinaryTree'), ln('height(root)')], views: views(),
       html: `<p>Goal: find the diameter of this ${nodes.length}-node tree: the number of edges (the lines between nodes) on the longest path between any two nodes. The path does not have to pass through the top node <b>${nodes[0].val}</b> (the root).</p><p>Plan: walking from every node to every other node repeats the same stretches again and again. The trick: every path has one highest node where it bends, coming up from that node's left side and going down its right side. So measure, for each node, how tall its left side and its right side are. One walk from the bottom up gives every height.</p>`,
     });
     r.step({
-      lines: [L('static int diameterOfBinaryTree'), L('height(root)')], views: views(),
+      lines: [ln('static int diameterOfBinaryTree'), ln('height(root)')], views: views(),
       html: `<p>Reading the picture: the <b>tree</b> is the input. Under each finished node the text <code>h=…</code> is its height (how many nodes are on the longest way down from it, itself included), followed by the heights of its two sides written as <code>left+right</code>; their sum is the number of edges on the longest path that bends at that node. The chips show <code>node</code> (the node being measured), <code>left</code> and <code>right</code> (the heights of its two sides, 0 for a missing child), their sum, and <code>best</code>, the largest sum seen so far. A purple node is waiting for an answer from below.</p>`,
     });
 
@@ -77,10 +78,10 @@
       if (n.left != null) {
         const c = nodes[n.left];
         marks[id] = 'path'; edgeMarks[id + '>' + c.id] = 'cur';
-        const rec = saidRec ? '' : ' This is recursion: the method calls itself on a smaller piece of the tree, and when that call returns, the caller carries on from the line where it stopped.';
+        const rec = saidRec ? '' : ` This is recursion: the ${L('method', 'function')} calls itself on a smaller piece of the tree, and when that call returns, the caller carries on from the line where it stopped.`;
         saidRec = true;
         lh = height(c.id, {
-          lines: [L('int left')], routine: repeat('left'), recap: `${n.val} called height on its left child ${c.val} and waits`,
+          lines: [ln('int left')], routine: repeat('left'), recap: `${n.val} called height on its left child ${c.val} and waits`,
           html: `<p>Node ${n.val} needs the height of its left side first, so it calls <code>height</code> on its left child <b>${c.val}</b>.${rec}</p><p>${n.val} turns purple: its call is paused on this line until ${c.val} answers.</p>`,
         });
         edgeMarks[id + '>' + c.id] = 'done';
@@ -89,10 +90,10 @@
         const c = nodes[n.right];
         marks[id] = 'path'; edgeMarks[id + '>' + c.id] = 'cur';
         const before = n.left == null
-          ? `Node ${n.val} has no left child, and <code>height(null)</code> is 0, so <code>left = 0</code>`
+          ? `Node ${n.val} has no left child, and <code>height(${NIL})</code> is 0, so <code>left = 0</code>`
           : `The left side of node ${n.val} answered <code>left = ${lh}</code>`;
         rh = height(c.id, {
-          lines: [L('int right')], routine: repeat('right'), recap: `${n.val} got left = ${lh}, then called height on its right child ${c.val} and waits`,
+          lines: [ln('int right')], routine: repeat('right'), recap: `${n.val} got left = ${lh}, then called height on its right child ${c.val} and waits`,
           html: `<p>${before}. Now node ${n.val} asks its right side: it calls <code>height</code> on its right child <b>${c.val}</b> and waits (purple) again.</p>`,
         });
         edgeMarks[id + '>' + c.id] = 'done';
@@ -107,9 +108,9 @@
       const back = p ? `Node ${n.val} returns ${ht} to ${p.val}.` : `The call on the root returns ${ht}.`;
       let html;
       if (leaf) {
-        const base = saidBase ? '' : ' <code>height(null)</code> returns 0 without calling anything. That is the base case: the smallest input, answered at once with no further call.';
+        const base = saidBase ? '' : ` <code>height(${NIL})</code> returns 0 without calling anything. That is the base case: the smallest input, answered at once with no further call.`;
         saidBase = true;
-        html = `<p>Node ${n.val} has no children, so both of its calls are on <code>null</code> (no node).${base}</p><div class="calc">left = 0, right = 0 → left + right = <b>0</b></div><div class="calc">height = 1 + max(0, 0) = <b>1</b></div><p>A path that bends at ${n.val} has 0 edges, so <code>best</code> stays ${best}. ${back}</p>`;
+        html = `<p>Node ${n.val} has no children, so both of its calls are on <code>${NIL}</code> (no node).${base}</p><div class="calc">left = 0, right = 0 → left + right = <b>0</b></div><div class="calc">height = 1 + max(0, 0) = <b>1</b></div><p>A path that bends at ${n.val} has 0 edges, so <code>best</code> stays ${best}. ${back}</p>`;
       } else {
         const sides = n.left != null && n.right != null
           ? `its left side answered ${lh} and its right side answered ${rh}`
@@ -120,7 +121,7 @@
         html = `<p>Back at node ${n.val}: ${sides}.</p><div class="calc">left + right = ${lh} + ${rh} = <b>${s}</b></div><div class="calc">best = max(${old}, ${s}) = <b>${best}</b></div><div class="calc">height = 1 + max(${lh}, ${rh}) = <b>${ht}</b></div>${why}<p>${best > old ? `<span class="eq">New best: the longest path bending at ${n.val} has ${s} edge${s === 1 ? '' : 's'}.</span>` : `<code>best</code> stays ${best}.`} ${back}</p>`;
       }
       r.step({
-        lines: leaf ? [L('node == null'), L('best = Math.max'), L('return 1 + Math.max')] : [L('best = Math.max'), L('return 1 + Math.max')],
+        lines: leaf ? [ln('node == null'), ln('best = Math.max'), ln('return 1 + Math.max')] : [ln('best = Math.max'), ln('return 1 + Math.max')],
         views: views(), answer: { label: 'Best so far', text: `${best} edge${best === 1 ? '' : 's'}` }, html,
       });
       marks[id] = 'done';
@@ -128,7 +129,7 @@
     }
 
     height(0, {
-      lines: [L('height(root)'), L('static int height')],
+      lines: [ln('height(root)'), ln('static int height')],
       html: `<p>Start: <code>height</code> is called on the root <b>${nodes[0].val}</b>. Before it can answer, it needs the height of its left side and of its right side.</p>`,
     });
 
@@ -150,13 +151,18 @@
     });
     vars = { node: '–', left: '–', right: '–', 'left + right': '–', best }; hot = ['best'];
     r.step({
-      lines: [L('return best')], views: views(), done: true, answer: { label: 'Diameter', text: `${best} edge${best === 1 ? '' : 's'}` },
+      lines: [ln('return best')], views: views(), done: true, answer: { label: 'Diameter', text: `${best} edge${best === 1 ? '' : 's'}` },
       html: path.length > 1
         ? `<p><span class="eq">The diameter is ${best}.</span> The largest <code>left + right</code> was found at node ${nodes[bestAt].val}, and the green path ${path.map(id => nodes[id].val).join(' → ')} has ${best} edge${best === 1 ? '' : 's'}.</p><p>This is correct because every path bends at exactly one highest node, and the longest path bending at each node was measured once.</p>`
         : `<p><span class="eq">The diameter is 0.</span> A tree with one node has no edges at all, so the longest path is the node by itself. Every node (here just one) was measured once.</p>`,
     });
     return r.finish();
   }
+
+  const insight = nil => `<span class="k">height(${nil}) = 0</span>
+height(node) = 1 + max(left, right)
+<span class="k">longest path bending at node =</span> left + right <span class="k">edges</span>
+best = max of left + right <span class="k">over all nodes</span>`;
 
   AlgoLab.register({
     id: 'diameter-of-binary-tree',
@@ -166,10 +172,7 @@
     goal: 'Find how many lines are on the longest route between any two nodes of a tree.',
     complexity: 'O(n) time · O(h) space',
     idea: 'The diameter is the number of edges on the longest path between any two nodes. Trying every pair of nodes walks the same edges over and over. Every path bends at one highest node, so one bottom-up walk that returns each height can also check left height + right height at every node.',
-    insight: `<span class="k">height(null) = 0</span>
-height(node) = 1 + max(left, right)
-<span class="k">longest path bending at node =</span> left + right <span class="k">edges</span>
-best = max of left + right <span class="k">over all nodes</span>`,
+    insight: both(insight('null'), insight('None')),
     code: { lang: 'Java', lines: CODE },
     inputs: [],
     presets: [

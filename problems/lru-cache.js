@@ -1,9 +1,11 @@
 /* LRU Cache: hash map (key -> node) plus a doubly linked list kept in order of use, most recent first. The run is a list of calls from the preset. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ capacity, ops }) {
+  function build({ capacity, ops }, L) {
     const cap = capacity;
+    const NUL = L('null', 'None'), SZ = L('map.size()', 'len(map)'), AF = L('addFirst(n)', 'self.add_first(n)');
+    const RM = x => L(`remove(${x})`, `self.remove(${x})`);
     const r = recorder(['Run the calls']);
     let order = [];                 /* entries { key, val }, most recently used first: the list between head and tail */
     let hand = null;                /* node n while it is unlinked from the list */
@@ -35,18 +37,18 @@
         { type: 'array', kind: 'linked', noTailNull: true, label: 'list, shown as key=value: most recently used first, least recently used last (every link goes both ways)',
           items: ['head', ...order.map(tag), 'tail'], marks: lm },
         { type: 'grid', label: 'map: for each key, the list node that holds it', cells: [row0, row1], rowLabels: ['key', 'node'], marks: mm },
-        { type: 'vars', items: { cap, 'map.size()': inMap.size, n: nChip, old: oldChip }, hot: o.hot || [] },
+        { type: 'vars', items: { cap, [SZ]: inMap.size, n: nChip, old: oldChip }, hot: o.hot || [] },
       ];
     };
 
     r.step({
       lines: [1, 6, 7], views: views(),
       html: `<p><b>Goal:</b> build a cache, a small store of key and value pairs, that holds at most ${cap} pair${cap > 1 ? 's' : ''}. <code>get(key)</code> returns the value or -1 if the key is absent. <code>put(key, value)</code> stores a pair, and when the cache is full it first throws out the pair that was used longest ago (the "least recently used").</p>`
-        + `<p><b>The plan:</b> keep the pairs in a line ordered by last use, newest first. Finding a pair by walking that line would be slow, so a hash map remembers where each key's pair sits, and both calls take the same short time however many pairs there are.</p>`,
+        + `<p><b>The plan:</b> keep the pairs in a line ordered by last use, newest first. Finding a pair by walking that line would be slow, so ${L('a hash map', 'a dictionary')} remembers where each key's pair sits, and both calls take the same short time however many pairs there are.</p>`,
     });
     r.step({
       lines: [2, 3, 4, 5], views: views(),
-      html: `<p><b>Reading the picture:</b> the table lists the calls and fills in what each <code>get</code> returns. The list is a <b>doubly linked list</b>: a chain of nodes where each node holds a pair and links to both of its neighbours, <code>prev</code> and <code>next</code>. <code>head</code> and <code>tail</code> are two empty marker nodes that never leave, so every real node always has a neighbour on each side. The <b>hash map</b> is a lookup table that takes a key and gives back its node in one step. Chips show <code>cap</code>, the map's size, <code>n</code> (the node in hand) and <code>old</code> (a node being thrown out).</p>`,
+      html: `<p><b>Reading the picture:</b> the table lists the calls and fills in what each <code>get</code> returns. The list is a <b>doubly linked list</b>: a chain of nodes where each node holds a pair and links to both of its neighbours, <code>prev</code> and <code>next</code>. <code>head</code> and <code>tail</code> are two empty marker nodes that never leave, so every real node always has a neighbour on each side. ${L('The <b>hash map</b> is', 'The <b>map</b> is a dictionary (a <code>dict</code>, Python\'s hash map):')} a lookup table that takes a key and gives back its node in one step. Chips show <code>cap</code>, the map's size, <code>n</code> (the node in hand) and <code>old</code> (a node being thrown out).</p>`,
     });
 
     const seen = {};
@@ -66,7 +68,7 @@
       const first = order.length ? tag(order[0]) : 'tail';
       order.unshift(e);
       let t = `<div class="calc">head → <b>${tag(e)}</b> → ${first}</div>`;
-      if (!saidAdd) { saidAdd = true; t += `<p><code>addFirst</code> sets four links: the new node's <code>next</code> and <code>prev</code>, then the <code>prev</code> of the old first node and the <code>next</code> of <code>head</code>. The spot right after <code>head</code> always means "used most recently".</p>`; }
+      if (!saidAdd) { saidAdd = true; t += `<p><code>${L('addFirst', 'add_first')}</code> sets four links: the new node's <code>next</code> and <code>prev</code>, then the <code>prev</code> of the old first node and the <code>next</code> of <code>head</code>. The spot right after <code>head</code> always means "used most recently".</p>`; }
       return t;
     };
 
@@ -76,30 +78,30 @@
       const e = find(key);
       if (fn === 'get') {
         if (!e) {
-          results[j] = '-1'; nChip = 'null';
+          results[j] = '-1'; nChip = NUL;
           r.step({
             lines: [9, 10, 11], views: views({ resTone: 'bad', hot: ['n'] }),
-            html: `<p><code>get(${key})</code> asks the map for the node of key ${key}. <span class="no">The map has no key ${key}</span>, so it answers <b>null</b>, "no node". Return <b>-1</b>. Nothing in the list moves.</p>`,
+            html: `<p><code>get(${key})</code> asks the map for the node of key ${key}. <span class="no">The map has no key ${key}</span>, so it answers <b>${NUL}</b>, "no node". Return <b>-1</b>. Nothing in the list moves.</p>`,
           });
           return;
         }
         nChip = tag(e);
         r.step({
           routine: again('get-find'), recap: `get(${key}): the map found node ${tag(e)}`, lines: [9, 10, 11], views: views({ tones: { [key]: 'read' }, hot: ['n'] }),
-          html: `<p><code>get(${key})</code> asks the map for the node of key ${key} and gets <b>${tag(e)}</b> at once, without walking the list. It is not null, so the key is in the cache.</p><p>Reading a pair counts as using it, so the node must move to the front of the list.</p>`,
+          html: `<p><code>get(${key})</code> asks the map for the node of key ${key} and gets <b>${tag(e)}</b> at once, without walking the list. It is not ${NUL}, so the key is in the cache.</p><p>Reading a pair counts as using it, so the node must move to the front of the list.</p>`,
         });
         hand = e; nChip = tag(e) + ' (unlinked)';
         const u = unlink(e);
         r.step({
           routine: again('get-unlink'), recap: `${tag(e)} unlinked from its place in the list`, lines: [12, 33, 34], views: views({ tones: { [key]: 'cur' }, hot: ['n'] }),
-          html: `<p><code>remove(n)</code> takes node ${tag(e)} out of its place in the list.</p>${u}<p>The node still exists: <code>n</code> holds it and the map still points at it.</p>`,
+          html: `<p><code>${RM('n')}</code> takes node ${tag(e)} out of its place in the list.</p>${u}<p>The node still exists: <code>n</code> holds it and the map still points at it.</p>`,
         });
         hand = null; nChip = tag(e);
         const a = addFirst(e);
         results[j] = String(e.val);
         r.step({
           lines: [13, 14, 37, 38], views: views({ tones: { [key]: 'cur' }, resTone: 'match', hot: ['n'] }),
-          html: `<p><code>get(${key})</code> found node ${tag(e)}, took it out of the list, and now <code>addFirst(n)</code> links it back in right after <code>head</code>.</p>${a}<p><span class="eq">Return its value, <b>${e.val}</b>.</span> Order of use, newest first: ${orderText()}.</p>`,
+          html: `<p><code>get(${key})</code> found node ${tag(e)}, took it out of the list, and now <code>${AF}</code> links it back in right after <code>head</code>.</p>${a}<p><span class="eq">Return its value, <b>${e.val}</b>.</span> Order of use, newest first: ${orderText()}.</p>`,
         });
         return;
       }
@@ -116,22 +118,22 @@
         const u = unlink(e);
         r.step({
           lines: [19, 20, 33, 34], views: views({ tones: { [key]: 'cur' }, hot: ['n'] }),
-          html: `<p>Write the new value into the node, then <code>remove(n)</code> takes it out of its place in the list.</p><div class="calc">n.val: ${oldVal} → <b>${value}</b></div>${u}`,
+          html: `<p>Write the new value into the node, then <code>${RM('n')}</code> takes it out of its place in the list.</p><div class="calc">n.val: ${oldVal} → <b>${value}</b></div>${u}`,
         });
         hand = null; nChip = tag(e);
         const a = addFirst(e);
         r.step({
           lines: [30, 37, 38], views: views({ tones: { [key]: 'cur' }, hot: ['n'] }),
-          html: `<p><code>addFirst(n)</code> links node ${tag(e)} back in right after <code>head</code>: writing a pair counts as using it.</p>${a}<p>Order of use, newest first: ${orderText()}.</p>`,
+          html: `<p><code>${AF}</code> links node ${tag(e)} back in right after <code>head</code>: writing a pair counts as using it.</p>${a}<p>Order of use, newest first: ${orderText()}.</p>`,
         });
         return;
       }
-      nChip = 'null';
+      nChip = NUL;
       const full = inMap.size === cap;
       r.step({
         routine: !full && again('put-room'), recap: `put(${key}, ${value}): key ${key} is new and there is room (${inMap.size} of ${cap})`,
-        lines: [16, 17, 18, 21, 22], views: views({ hot: ['n', 'map.size()'] }),
-        html: `<p><code>put(${key}, ${value})</code> asks the map for key ${key} and gets <b>null</b>: the key is new. Before adding it, check whether the cache is full.</p><div class="calc">map.size() == cap → ${inMap.size} == ${cap} → <b>${full}</b></div>`
+        lines: [16, 17, 18, 21, 22], views: views({ hot: ['n', SZ] }),
+        html: `<p><code>put(${key}, ${value})</code> asks the map for key ${key} and gets <b>${NUL}</b>: the key is new. Before adding it, check whether the cache is full.</p><div class="calc">${L('map.size() == cap', 'len(self.map) == self.cap')} → ${inMap.size} == ${cap} → <b>${L(full, full ? 'True' : 'False')}</b></div>`
           + (full ? `<p>It is full, so one pair has to go first.</p>` : `<p>There is room, so nothing has to be thrown out.</p>`),
       });
       if (full) {
@@ -139,13 +141,13 @@
         oldChip = tag(old);
         r.step({
           lines: [23], views: views({ tones: { [old.key]: 'bad' }, hot: ['old'] }),
-          html: `<p>Which pair goes? The list is kept in order of use, so the least recently used node is always the one just before <code>tail</code>.</p><div class="calc">old = tail.prev = <b>${tag(old)}</b></div><p><span class="no">${tag(old)} has gone unused the longest</span>${order.length > 1 ? `: every other pair (${order.slice(0, -1).map(tag).join(', ')}) was read or written after it` : ''}.</p>`,
+          html: `<p>Which pair goes? The list is kept in order of use, so the least recently used node is always the one just before <code>tail</code>.</p><div class="calc">old = ${L('tail.prev', 'self.tail.prev')} = <b>${tag(old)}</b></div><p><span class="no">${tag(old)} has gone unused the longest</span>${order.length > 1 ? `: every other pair (${order.slice(0, -1).map(tag).join(', ')}) was read or written after it` : ''}.</p>`,
         });
         const u = unlink(old);
         inMap.delete(old.key);
         r.step({
-          lines: [24, 25, 33, 34], views: views({ hot: ['old', 'map.size()'] }),
-          html: `<p>Throw it out of both structures. <code>remove(old)</code> closes the list around it:</p>${u}<p><code>map.remove(${old.key})</code> deletes its map entry. The node stores its own key for exactly this line: it tells the map which entry to delete. Key ${old.key} is gone from the cache.</p>`,
+          lines: [24, 25, 33, 34], views: views({ hot: ['old', SZ] }),
+          html: `<p>Throw it out of both structures. <code>${RM('old')}</code> closes the list around it:</p>${u}<p><code>${L(`map.remove(${old.key})`, `del self.map[${old.key}]`)}</code> deletes its map entry. The node stores its own key for exactly this line: it tells the map which entry to delete. Key ${old.key} is gone from the cache.</p>`,
         });
         oldChip = '–';
       }
@@ -153,8 +155,8 @@
       inMap.add(key); nChip = tag(fresh);
       const a = addFirst(fresh);
       r.step({
-        lines: [27, 28, 30, 37, 38], views: views({ tones: { [key]: 'cur' }, hot: ['n', 'map.size()'] }),
-        html: `<p><code>put(${key}, ${value})</code>: make a new node <b>${tag(fresh)}</b>, record it in the map under key ${key}, and <code>addFirst(n)</code> links it in right after <code>head</code>.</p>${a}<p>Order of use, newest first: ${orderText()}.</p>`,
+        lines: [27, 28, 30, 37, 38], views: views({ tones: { [key]: 'cur' }, hot: ['n', SZ] }),
+        html: `<p><code>put(${key}, ${value})</code>: make a new node <b>${tag(fresh)}</b>, record it in the map under key ${key}, and <code>${AF}</code> links it in right after <code>head</code>.</p>${a}<p>Order of use, newest first: ${orderText()}.</p>`,
       });
     });
 
@@ -172,14 +174,14 @@
     id: 'lru-cache',
     category: 'Linked List',
     title: 'LRU Cache',
-    subtitle: 'A hash map finds the node, a two-way list keeps the order of use',
+    subtitle: both('A hash map finds the node, a two-way list keeps the order of use', 'A dictionary finds the node, a two-way list keeps the order of use'),
     goal: 'Build a small store of key and value pairs that, when full, throws out the pair nobody has used for the longest time.',
     complexity: 'O(1) time per call · O(capacity) space',
-    idea: 'A cache with a size limit must decide what to drop. The rule here: drop the least recently used pair. Keeping a "last used" time on every pair and scanning for the oldest costs a full pass per eviction. Instead keep the pairs in a doubly linked list ordered by use, and a hash map from key to list node. The map finds a node in one step. The two-way links let it be cut out and put at the front in a few steps.',
-    insight: `<span class="k">invariant: next to head = used last, next to tail = used longest ago</span>
-get or put on a stored key  <span class="k">→ remove(n), addFirst(n)</span>
+    idea: (f => both(f('a hash map'), f('a dictionary (Python\'s hash map)')))(m => `A cache with a size limit must decide what to drop. The rule here: drop the least recently used pair. Keeping a "last used" time on every pair and scanning for the oldest costs a full pass per eviction. Instead keep the pairs in a doubly linked list ordered by use, and ${m} from key to list node. The map finds a node in one step. The two-way links let it be cut out and put at the front in a few steps.`),
+    insight: (f => both(f('addFirst', 'null'), f('add_first', 'None')))((af, nul) => `<span class="k">invariant: next to head = used last, next to tail = used longest ago</span>
+get or put on a stored key  <span class="k">→ remove(n), ${af}(n)</span>
 new key and cache full      <span class="k">→ throw out tail.prev (list and map)</span>
-<span class="k">head and tail are empty marker nodes, so no link is ever null</span>`,
+<span class="k">head and tail are empty marker nodes, so no link is ever ${nul}</span>`),
     code: {
       lang: 'Java',
       lines: [

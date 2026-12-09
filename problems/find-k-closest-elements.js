@@ -1,8 +1,8 @@
 /* Find K Closest Elements: start with the whole sorted array and drop the farther end until k remain. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums, k, x }) {
+  function build({ nums, k, x }, L) {
     const a = nums.slice().sort((p, q) => p - q), n = a.length;   /* the algorithm needs sorted input */
     if (k > n) throw new Error('k must be at most the array length.');
     const r = recorder(['Shrink the window', 'Collect the answer']);
@@ -34,7 +34,7 @@
 
     while (right - left + 1 > k) {
       const dl = dist[left], dr = dist[right], size = right - left + 1;
-      const abs = saidAbs ? '' : `<p><code>Math.abs</code> gives a number without its sign, so <code>Math.abs(arr[i] - x)</code> is the distance between <code>arr[i]</code> and <code>x</code> whichever one is larger.</p>`;
+      const abs = saidAbs ? '' : `<p><code>${L('Math.abs', 'abs')}</code> gives a number without its sign, so <code>${L('Math.abs(arr[i] - x)', 'abs(arr[i] - x)')}</code> is the distance between <code>arr[i]</code> and <code>x</code> whichever one is larger.</p>`;
       saidAbs = true;
       const why = saidWhy ? '' : ` It cannot be in the answer: the other ${size - 1} numbers in the window are all at least as close, and only ${k} ${k === 1 ? 'is' : 'are'} wanted.`;
       saidWhy = true;
@@ -74,6 +74,10 @@
     return r.finish();
   }
 
+  const insight = (dec, inc) => `<span class="k">the answer is inside arr[left .. right]; drop the farther end</span>
+|arr[left] - x| &lt;= |arr[right] - x|   <span class="k">→ ${dec}</span>
+|arr[left] - x| &gt;  |arr[right] - x|   <span class="k">→ ${inc}</span>`;
+
   AlgoLab.register({
     id: 'find-k-closest-elements',
     category: 'Two Pointers',
@@ -82,9 +86,7 @@
     goal: 'Pick the k numbers nearest to x from a sorted list.',
     complexity: 'O(n − k) time for the scan · O(k) for the result',
     idea: 'Return the k numbers of a sorted array that are closest to x. Sorting again by distance costs n log n. In a sorted array the k closest numbers are neighbours, and the farthest number is always at one end, so start with everything and drop the farther end until k are left. (A binary search on the left edge of the window is faster still, but this version is easier to follow.)',
-    insight: `<span class="k">the answer is inside arr[left .. right]; drop the farther end</span>
-|arr[left] - x| &lt;= |arr[right] - x|   <span class="k">→ right--</span>
-|arr[left] - x| &gt;  |arr[right] - x|   <span class="k">→ left++</span>`,
+    insight: both(insight('right--', 'left++'), insight('right -= 1', 'left += 1')),
     code: {
       lang: 'Java',
       lines: [

@@ -1,8 +1,9 @@
 /* Minimum Limit of Balls in a Bag: binary search on the answer. Limits 1..max(bag) form a no…no yes…yes line for "reachable within maxOperations splits". */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums, maxOperations }) {
+  function build({ nums, maxOperations }, L) {
+    const MO = L('maxOperations', 'max_operations'), DIV = L('/', '//');
     const n = nums.length, allowed = maxOperations;
     const max = Math.max(...nums);
     const limits = Array.from({ length: max }, (_, i) => i + 1);
@@ -23,7 +24,7 @@
         pointers: lo == null ? {} : { lo: lo - 1, hi: hi >= 1 ? hi - 1 : null, m: m == null ? null : m - 1 },
         window: lo != null && lo <= hi ? [lo - 1, hi - 1] : undefined },
       { type: 'array', label: `can every bag get down to this limit with at most ${pl(allowed, 'split')}? (filled in as the search learns it)`, items: known, marks: { ...marks, ...extra }, showIndex: false },
-      { type: 'vars', items: { maxOperations: allowed, lo: lo ?? '–', hi: hi ?? '–', m: m ?? '–', ops: ops ?? '–', ans: ans ?? '–' }, hot: hot || [] },
+      { type: 'vars', items: { [MO]: allowed, lo: lo ?? '–', hi: hi ?? '–', m: m ?? '–', ops: ops ?? '–', ans: ans ?? '–' }, hot: hot || [] },
     ];
 
     r.step({
@@ -33,7 +34,7 @@
     });
     r.step({
       phase: 0, lines: [1], views: views(null, null),
-      html: `<p><b>Reading the picture:</b> the top row is the input <code>nums</code>. The second row will show how many splits each bag needs for the limit being tested. The third row is not an input: it is every limit the answer could be, 1 to ${max}, in order, and <code>lo</code>, <code>hi</code> and <code>m</code> will be pointers (markers) under it. The fourth row records under each limit whether it can be reached (yes) or not (no), as the search finds out. The chips show <code>maxOperations</code>, the loop variables, the <code>ops</code> counted for the current limit, and <code>ans</code>, the best limit found so far.</p>`,
+      html: `<p><b>Reading the picture:</b> the top row is the input <code>nums</code>. The second row will show how many splits each bag needs for the limit being tested. The third row is not an input: it is every limit the answer could be, 1 to ${max}, in order, and <code>lo</code>, <code>hi</code> and <code>m</code> will be pointers (markers) under it. The fourth row records under each limit whether it can be reached (yes) or not (no), as the search finds out. The chips show <code>${MO}</code>, the loop variables, the <code>ops</code> counted for the current limit, and <code>ans</code>, the best limit found so far.</p>`,
     });
 
     lo = 1; hi = max; ans = max;
@@ -42,7 +43,7 @@
     r.step({
       phase: 0, lines: [2, 3, 4], views: views(null, null, {}, ['lo', 'hi', 'ans']),
       html: `<p>First decide which limits are worth looking at. A bag cannot hold fewer than 1 ball, so the smallest limit is <code>lo = 1</code>.</p>`
-        + `<p>The loop <code>for (int x : nums)</code> means "take each bag in turn and call its size <code>x</code>"; <code>Math.max(a, b)</code> gives the larger of two numbers, so the loop leaves the fullest bag in <code>hi</code>: <b>${max}</b>. A limit of ${max} needs no splitting at all, so it is a sure yes.</p>`
+        + `<p>The loop <code>${L('for (int x : nums)', 'for x in nums')}</code> means "take each bag in turn and call its size <code>x</code>"; <code>${L('Math.max(a, b)', 'max(a, b)')}</code> gives the larger of two numbers, so the loop leaves the fullest bag in <code>hi</code>: <b>${max}</b>. A limit of ${max} needs no splitting at all, so it is a sure yes.</p>`
         + `<p>Remember it as the answer so far: <code>ans = ${max}</code> (purple).</p>`,
     });
 
@@ -53,8 +54,9 @@
       cuts = nums.map(() => '');
       r.step({
         phase: 1, lines: [5, 6], views: views(m, null, { [m - 1]: 'read' }, ['m']),
-        html: `<p>${lo === hi ? `Only limit ${lo} is still in play. Test it.` : `Limits ${lo} to ${hi} are still in play. Test the middle one.`}</p><div class="calc">m = ${lo} + (${hi} - ${lo}) / 2 = <b>${m}</b>${rounds ? ' (integer division rounds down)' : ''}</div>`
-          + (rounds ? `<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>` : ''),
+        html: `<p>${lo === hi ? `Only limit ${lo} is still in play. Test it.` : `Limits ${lo} to ${hi} are still in play. Test the middle one.`}</p><div class="calc">${L(`m = ${lo} + (${hi} - ${lo}) / 2`, `m = (${lo} + ${hi}) // 2`)} = <b>${m}</b>${rounds ? ' (integer division rounds down)' : ''}</div>`
+          + (rounds ? L(`<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>`,
+            `<p>${lo + hi} / 2 is ${(lo + hi) / 2}, but <code>//</code> is Python's integer division: it drops the fraction, so the result is ${m}.</p>`) : ''),
       });
 
       cuts = nums.map(x => need(x, m));
@@ -65,9 +67,10 @@
       r.step({
         phase: 1, lines: [7, 8], views: views(m, ops, { [m - 1]: 'read' }, ['ops'], 'cur'),
         html: `<p>How many splits bring every bag down to at most ${pl(m, 'ball')}? Work it out bag by bag and add up.</p>`
-          + nums.map(x => `<div class="calc">bag of ${x}: (${x} - 1) / ${m} = ${x - 1} / ${m} = <b>${need(x, m)}</b> ${need(x, m) === 1 ? 'split' : 'splits'}</div>`).join('')
+          + nums.map(x => `<div class="calc">bag of ${x}: (${x} - 1) ${DIV} ${m} = ${x - 1} ${DIV} ${m} = <b>${need(x, m)}</b> ${need(x, m) === 1 ? 'split' : 'splits'}</div>`).join('')
           + `<div class="calc">ops = ${cuts.join(' + ')}${n > 1 ? ` = <b>${ops}</b>` : ''}</div>`
-          + (firstCuts ? `<p>Why <code>(x - 1) / m</code>? The bag of ${big} has to end up as ${pl(pieces, 'bag')} of at most ${m} (${big} / ${m}, rounded up). Every split turns one bag into two, so it adds exactly one bag: going from 1 bag to ${pieces} takes ${pieces - 1} ${pieces - 1 === 1 ? 'split' : 'splits'}, one fewer than the number of bags. Java's integer division drops the fraction, and <code>(x - 1) / m</code> lands exactly on that "rounded up, minus one". <code>long</code> is a whole-number type with a bigger range than <code>int</code>, used because with huge bags the total could outgrow an <code>int</code>.</p>` : ''),
+          + (firstCuts ? `<p>Why <code>(x - 1) ${DIV} m</code>? The bag of ${big} has to end up as ${pl(pieces, 'bag')} of at most ${m} (${big} / ${m}, rounded up). Every split turns one bag into two, so it adds exactly one bag: going from 1 bag to ${pieces} takes ${pieces - 1} ${pieces - 1 === 1 ? 'split' : 'splits'}, one fewer than the number of bags. ${L('Java\'s integer division drops the fraction, and <code>(x - 1) / m</code> lands exactly on that "rounded up, minus one". <code>long</code> is a whole-number type with a bigger range than <code>int</code>, used because with huge bags the total could outgrow an <code>int</code>.',
+            '<code>//</code> is Python\'s integer division: it drops the fraction, and <code>(x - 1) // m</code> lands exactly on that "rounded up, minus one".')}</p>` : ''),
       });
 
       if (ops <= allowed) {
@@ -113,6 +116,11 @@
     return r.finish();
   }
 
+  const insight = test => `<span class="k">question asked of each limit m:</span>  sum of ${test} ?
+limits:    1   2  …  ans-1  ans  …  max
+answers:   no  no …  no     yes  …  yes     <span class="k">← sorted</span>
+yes <span class="k">→ remember m, look left</span>      no <span class="k">→ look right</span>`;
+
   AlgoLab.register({
     id: 'minimum-limit-of-balls-in-a-bag',
     category: 'Binary Search',
@@ -121,10 +129,7 @@
     goal: 'Split bags of balls at most a given number of times so that the fullest bag ends up as small as possible.',
     complexity: 'O(n × log(max bag)) time · O(1) space',
     idea: 'Each operation splits one bag into two, and only a limited number of operations is allowed; make the fullest bag as small as possible. Trying every way to split is hopeless. Instead guess the limit: "can every bag get down to m balls?" is easy to count, it says no for small m and yes for large m, so binary search finds the first yes.',
-    insight: `<span class="k">question asked of each limit m:</span>  sum of (bag - 1) / m  &lt;= maxOperations ?
-limits:    1   2  …  ans-1  ans  …  max
-answers:   no  no …  no     yes  …  yes     <span class="k">← sorted</span>
-yes <span class="k">→ remember m, look left</span>      no <span class="k">→ look right</span>`,
+    insight: both(insight('(bag - 1) / m  &lt;= maxOperations'), insight('(bag - 1) // m  &lt;= max_operations')),
     code: {
       lang: 'Java',
       lines: [
@@ -149,7 +154,7 @@ yes <span class="k">→ remember m, look left</span>      no <span class="k">→
     },
     inputs: [
       { id: 'nums', label: 'nums (up to 6 bags, each 1 to 14)', type: 'ints', max: 6, min: 1, lo: 1, hi: 14, value: [9] },
-      { id: 'maxOperations', label: 'maxOperations (1 to 20)', type: 'int', lo: 1, hi: 20, value: 2 },
+      { id: 'maxOperations', label: both('maxOperations (1 to 20)', 'max_operations (1 to 20)'), type: 'int', lo: 1, hi: 20, value: 2 },
     ],
     presets: [
       { label: 'one bag of 9', values: { nums: [9], maxOperations: 2 } },

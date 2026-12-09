@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ prices, fee }) {
+  function build({ prices, fee }, L) {
     const p = prices.slice(), n = p.length;
     const r = recorder(['Day 0', 'Later days', 'Answer']);
     const hold = Array(n).fill(null), cash = Array(n).fill(null);
@@ -63,7 +63,7 @@
         routine: repeat(hBuy ? 'hold-buy' : 'hold-keep'),
         recap: hBuy ? `hold[${i}] = ${hold[i]}, buying on day ${i} at ${price}` : `hold[${i}] = ${hold[i]}, keeping the earlier share`,
         html: (firstDay
-          ? `<p>Day ${i}, state <b>hold</b>. There are only two ways to own a share at the end of day ${i}. Either you already owned one yesterday and kept it, which leaves your money at <code>hold[${y}]</code> = ${keep}. Or you owned nothing yesterday and buy today for ${price}, which starts from <code>cash[${y}]</code> = ${cash[y]}.</p><p>Take the better of the two. <code>Math.max(a, b)</code> gives the larger of two numbers. This rule is right because yesterday's cells already hold the best money for their states, and whatever happened before yesterday no longer matters once you know them.</p>`
+          ? `<p>Day ${i}, state <b>hold</b>. There are only two ways to own a share at the end of day ${i}. Either you already owned one yesterday and kept it, which leaves your money at <code>hold[${y}]</code> = ${keep}. Or you owned nothing yesterday and buy today for ${price}, which starts from <code>cash[${y}]</code> = ${cash[y]}.</p><p>Take the better of the two. <code>${L('Math.max(a, b)', 'max(a, b)')}</code> gives the larger of two numbers. This rule is right because yesterday's cells already hold the best money for their states, and whatever happened before yesterday no longer matters once you know them.</p>`
           : `<p>Day ${i}, state <b>hold</b>: keep the share you had yesterday (<code>hold[${y}]</code> = ${keep}), or buy today at ${price} starting from yesterday's <code>cash[${y}]</code> = ${cash[y]}.</p>`)
           + `<div class="calc">hold[${i}] = max(${keep}, ${cash[y]} - ${price}) = max(${keep}, ${buy}) = <b>${hold[i]}</b>  ${hBuy ? '<span class="eq">buy today</span>' : '<span class="rd">keep (do not buy today)</span>'}</div>`,
       };

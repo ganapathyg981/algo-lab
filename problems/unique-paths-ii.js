@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ grid }) {
+  function build({ grid }, L) {
     if (!Array.isArray(grid) || !grid.length || !Array.isArray(grid[0]) || !grid[0].length) throw new Error('The grid needs at least one cell.');
     const m = grid.length, n = grid[0].length;
     if (m > 5 || n > 6) throw new Error('The grid can have at most 5 rows and 6 columns.');
@@ -66,7 +66,7 @@
           r.step({
             phase: 0, lines: [4, 5, 6, 8, 9], views: views(0, 0, {}, { names: ['r', 'c'] }),
             html: `<p>Cell ${at(0, 0)} is the start and it is free. The robot is already standing here, and there is exactly one way to do that: do not move.</p><div class="calc">dp[0][0] = <b>1</b></div>`
-              + `<p>A value that is known without any calculation is called a <b>base case</b>. In the code, <code>&amp;&amp;</code> means "and": both tests must be true.</p>`,
+              + `<p>A value that is known without any calculation is called a <b>base case</b>. ${L('In the code, <code>&amp;&amp;</code> means "and": both tests must be true.', 'In the code, <code>and</code> joins two tests: both must be true.')}</p>`,
           });
           continue;
         }

@@ -3,7 +3,7 @@
   const { recorder, esc, quote: q } = AlgoLab;
   const sub = k => String(k).replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[d]);
 
-  function build({ s, t }) {
+  function build({ s, t }, L) {
     const m = s.length, n = t.length;
     const r = recorder(['Base cases', 'Fill the table']);
     const pre = x => (x ? `"${esc(x)}"` : 'the empty string ∅');
@@ -25,7 +25,7 @@
     });
     r.step({
       phase: 0, lines: [2, 3], views: views(null, null),
-      html: `<p><b>Reading the picture:</b> the table has one row per letter of s and one column per letter of t, plus a row and a column marked ∅ for "no letters yet" (the empty string). A starting piece of a string is called a <b>prefix</b>. Cell <code>dp[i][j]</code> will hold the number of ways to spell the first <code>j</code> letters of t using only the first <code>i</code> letters of s. Row ∅ already shows 0 beyond its first cell: with no letters of s nothing can be spelled, and Java fills a new <code>int</code> table with 0. The chips show <code>i</code>, <code>j</code> and the two letters they point at.</p>`,
+      html: `<p><b>Reading the picture:</b> the table has one row per letter of s and one column per letter of t, plus a row and a column marked ∅ for "no letters yet" (the empty string). A starting piece of a string is called a <b>prefix</b>. Cell <code>dp[i][j]</code> will hold the number of ways to spell the first <code>j</code> letters of t using only the first <code>i</code> letters of s. Row ∅ already shows 0 beyond its first cell: with no letters of s nothing can be spelled, and ${L('Java fills a new <code>int</code> table with 0', 'the code creates the table full of 0s')}. The chips show <code>i</code>, <code>j</code> and the two letters they point at.</p>`,
     });
 
     for (let i = 0; i <= m; i++) {
@@ -46,7 +46,7 @@
       for (let j = 1; j <= n; j++) {
         const x = s[i - 1], y = t[j - 1], S = s.slice(0, i), T = t.slice(0, j), last = i === m && j === n;
         const skip = dp[i - 1][j];
-        const ask = `<p>Cell <code>dp[${i}][${j}]</code>: how many ways can ${pre(S)} spell ${pre(T)}? Decide what to do with the last letter of the s prefix, ${q(x)}.${first ? ` Row <code>i</code> stands for letter number <code>i</code> of s, but Java counts positions from 0, so the code reads it with <code>charAt(i - 1)</code>; the same goes for <code>j</code> and t.` : ''}</p>`;
+        const ask = `<p>Cell <code>dp[${i}][${j}]</code>: how many ways can ${pre(S)} spell ${pre(T)}? Decide what to do with the last letter of the s prefix, ${q(x)}.${first ? ` Row <code>i</code> stands for letter number <code>i</code> of s, but ${L('Java', 'Python')} counts positions from 0, so the code reads it with <code>${L('charAt(i - 1)', 's[i - 1]')}</code>; the same goes for <code>j</code> and t.` : ''}</p>`;
         first = false;
         const skipText = saidSkip
           ? `<p><b>Skip</b> ${q(x)}: the cell <span class="rd">above</span> says ${pre(s.slice(0, i - 1))} spells ${pre(T)} in ${ways(skip)}.</p>`

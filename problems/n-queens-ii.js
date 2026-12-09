@@ -1,6 +1,6 @@
 /* N-Queens II: count every solution by backtracking, one queen per row, with column and diagonal sets. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const CODE = [
     'static boolean[] cols, diag, anti;',
@@ -31,7 +31,7 @@
     da: L('int d ='), test: L('continue;'), choose: L('// choose'), explore: L('// explore'), undo: L('// undo'), ret: L('    return found;'),
   };
 
-  function build({ n }) {
+  function build({ n }, pick) {
     if (n < 1 || n > 5) throw new Error('n must be between 1 and 5.');
     const r = recorder(['Backtrack and count']);
     const queens = Array(n).fill(null);             /* queens[row] = column, null if the row is empty */
@@ -75,7 +75,7 @@
     });
     r.step({
       lines: LN.setup, views: views(null, null), answer: ans(),
-      html: `<p>Reading the picture: the <b>board</b> shows the queens placed so far, with row numbers on the left and column numbers on top; grey cells are columns already tried in a row. The chips show <b>row</b>, the row being filled, <b>col</b>, the column being tried, <b>used columns</b>, and <b>solutions found</b>, the running count, with the last full board listed below. The code remembers taken columns and diagonals in three true/false arrays, <code>cols</code>, <code>diag</code> and <code>anti</code>; in the code each call adds up its own <code>found</code> and returns it.</p>`,
+      html: `<p>Reading the picture: the <b>board</b> shows the queens placed so far, with row numbers on the left and column numbers on top; grey cells are columns already tried in a row. The chips show <b>row</b>, the row being filled, <b>col</b>, the column being tried, <b>used columns</b>, and <b>solutions found</b>, the running count, with the last full board listed below. The code remembers taken columns and diagonals in three ${pick('true/false arrays', 'lists of <code>True</code> / <code>False</code> values')}, <code>cols</code>, <code>diag</code> and <code>anti</code>; in the code each call adds up its own <code>found</code> and returns it.</p>`,
     });
 
     /* Pacing. Placements and undos are always shown for n up to 4. A rejection is routine once its kind (column,
@@ -110,7 +110,7 @@
           const routine = repeat(hit.how) && !(hopeless && !seen);
           seen = true;
           let note = '';
-          if (hit.how === 'diagonal' && !plusN) { plusN = true; note = `<p>The code keeps the ↘ diagonal at index <code>row - col + n</code>; the <code>+ n</code> keeps the array index from going negative.</p>`; }
+          if (hit.how === 'diagonal' && !plusN) { plusN = true; note = `<p>The code keeps the ↘ diagonal at index <code>row - col + n</code>; the <code>+ n</code> keeps the ${pick('array index from going negative', 'list index from going negative. A negative index would not fail in Python: it would count from the end of the list and read the wrong slot')}.</p>`; }
           r.step({
             routine, recap: hit.how === 'column' ? 'a cell in a column already used' : 'a cell on a diagonal already used', lines: [LN.loop, LN.da, LN.test],
             views: views(row, col, { ...between(hit, row, col), [key]: 'bad', [hit.qr + ',' + hit.qc]: 'read' }, ['col']), answer: ans(),
@@ -137,7 +137,7 @@
             html: `<p>${tryIt} <span class="eq">Safe.</span> ${safe} <b>Choose</b> it: place the queen.</p><p><b>Explore</b>: the call for row ${n} finds <code>row == n</code>, so every row has a queen. ${first ? `This stopping test is called the base case. It returns 1, meaning "one full board found".` : 'It returns 1.'}</p><div class="calc">solutions found = ${sols.length - 1} + 1 = <b>${sols.length}</b>, columns by row = [${queens.join(', ')}]</div>`,
           });
         } else {
-          const recurse = firstPlace ? `<b>Explore</b>: recurse into row ${row + 1}. The method calls itself for the next row and comes back here when that row has tried all its columns.` : `<b>Explore</b>: recurse into row ${row + 1}.`;
+          const recurse = firstPlace ? `<b>Explore</b>: recurse into row ${row + 1}. The ${pick('method', 'function')} calls itself for the next row and comes back here when that row has tried all its columns.` : `<b>Explore</b>: recurse into row ${row + 1}.`;
           firstPlace = false;
           r.step({
             routine: quiet && row > 0, recap: `queen placed at ${at(row, col)}`,
@@ -181,6 +181,8 @@
     return r.finish();
   }
 
+  const idea = arr => `Count the ways to place n queens on an n × n board so that none attacks another. Trying every way to drop n queens on n² cells is hopeless. Put one queen in each row, test each column in O(1) with three true/false ${arr}, and after every choice, whether it led to a full board or a dead end, remove the queen and try the next column. Each full board adds 1 to the count.`;
+
   AlgoLab.register({
     id: 'n-queens-ii',
     category: 'Backtracking',
@@ -188,7 +190,7 @@
     subtitle: 'Count every solution: place, explore, undo, keep counting',
     goal: 'Count how many ways n queens can stand on an n by n chessboard so that no queen can attack another.',
     complexity: 'O(n!) time · O(n) space',
-    idea: 'Count the ways to place n queens on an n × n board so that none attacks another. Trying every way to drop n queens on n² cells is hopeless. Put one queen in each row, test each column in O(1) with three true/false arrays, and after every choice, whether it led to a full board or a dead end, remove the queen and try the next column. Each full board adds 1 to the count.',
+    idea: both(idea('arrays'), idea('lists')),
     insight: `<span class="k">two cells share a ↘ diagonal when row - col is equal</span>
 <span class="k">two cells share a ↙ diagonal when row + col is equal</span>
 row == n  <span class="k">→ a full board: return 1</span>

@@ -1,9 +1,10 @@
 /* Is Graph Bipartite: two-colouring by breadth-first search. Graphs come from presets as adjacency lists plus node positions.
  * The two colours are written as node notes (A / B), so tones keep their fixed meaning. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ graph, nodes }) {
+  function build({ graph, nodes }, L) {
+    const T = L('true', 'True'), F = L('false', 'False');
     const n = graph.length;
     if (n > 7) throw new Error('At most 7 nodes.');
     const r = recorder(['Colour and check', 'Answer']);
@@ -65,7 +66,7 @@
         const other = name(-color[node]);
         r.step({
           phase: 0, lines: [10], views: views({ start, node, cMarks: { [node]: 'cur' }, hot: ['node'] }),
-          html: `<p>${saidPoll ? `Take the front node, <b>${node}</b>.` : `Take the node at the front of the queue (<code>poll</code> removes it): <b>${node}</b>.`} It is on side <b>${name(color[node])}</b>, `
+          html: `<p>${saidPoll ? `Take the front node, <b>${node}</b>.` : `Take the node at the front of the queue (${L('<code>poll</code> removes it', 'a <code>deque</code>, Python\'s double-ended queue; <code>popleft</code> removes it')}): <b>${node}</b>.`} It is on side <b>${name(color[node])}</b>, `
             + (nbrs.length
               ? (nbrs.length === 1 ? `so its neighbour ${nbrs[0]} must be on side <b>${other}</b>.</p>` : `so each of its neighbours (${list(nbrs)}) must be on side <b>${other}</b>.</p>`)
               : `and it has no neighbours, so there is no edge to check.</p>`),
@@ -76,10 +77,10 @@
           const k = ekey(node, next);
           if (color[next] === color[node]) {
             r.step({
-              phase: 1, lines: [11, 12], done: true, answer: { label: 'Bipartite', text: 'false' },
+              phase: 1, lines: [11, 12], done: true, answer: { label: 'Bipartite', text: F },
               views: views({ start, node, marks: { [node]: 'bad', [next]: 'bad' }, edgeMarks: { [k]: 'bad' }, cMarks: { [node]: 'bad', [next]: 'bad' } }),
               html: `<p>Edge ${node}–${next}: node ${next} already has a side.</p><div class="calc">color[${next}] = ${color[next]} (${name(color[next])}) &nbsp; color[${node}] = ${color[node]} (${name(color[node])}) → the same</div>`
-                + `<p><span class="no">Both ends of this edge are on side ${name(color[node])}. Return false.</span> This is correct because every side so far was forced: once node ${start} was put on A, the edges left no other choice (and swapping A with B everywhere changes nothing). So no split can give this edge two different sides.</p>`,
+                + `<p><span class="no">Both ends of this edge are on side ${name(color[node])}. Return ${F}.</span> This is correct because every side so far was forced: once node ${start} was put on A, the edges left no other choice (and swapping A with B everywhere changes nothing). So no split can give this edge two different sides.</p>`,
             });
             return r.finish();
           }
@@ -115,9 +116,9 @@
     for (let i = 0; i < n; i++) (color[i] === 1 ? sideA : sideB).push(i);
     const tail = skipped.length ? `The outer loop finds that ${skipped.length === 1 ? `node ${skipped[0]} already has` : `nodes ${list(skipped)} already have`} a side. ` : '';
     r.step({
-      phase: 1, lines: [20], done: true, answer: { label: 'Bipartite', text: 'true' },
+      phase: 1, lines: [20], done: true, answer: { label: 'Bipartite', text: T },
       views: views({ marks: Object.fromEntries(color.map((_, i) => [i, 'match'])), cMarks: Object.fromEntries(color.map((_, i) => [i, 'match'])) }),
-      html: `<p>${tail}Every node has a side and no edge failed its check. <span class="eq">Return true.</span></p>`
+      html: `<p>${tail}Every node has a side and no edge failed its check. <span class="eq">Return ${T}.</span></p>`
         + `<div class="calc">side A: {${list(sideA)}} &nbsp; side B: {${sideB.length ? list(sideB) : ''}}</div>`
         + `<p>This is correct because each edge was compared from both of its ends and always had A at one end and B at the other, so this split is a real answer.</p>`,
     });
@@ -132,10 +133,13 @@
     goal: 'Decide whether the points of a graph can be split into two sides so that every line joins one side to the other.',
     complexity: 'O(V + E) time · O(V) space',
     idea: 'A graph is bipartite when its nodes can be split into two sides with every edge crossing between them. Trying all 2ⁿ splits is far too slow. Instead put one node on side A and let the edges decide the rest: each neighbour of a node goes on the opposite side. Spread this out with a queue (breadth-first search). If some edge ends up with the same side at both ends, the graph is not bipartite.',
-    insight: `<span class="k">V = nodes, E = edges; color: 1 = A, -1 = B, 0 = none</span>
+    insight: both(`<span class="k">V = nodes, E = edges; color: 1 = A, -1 = B, 0 = none</span>
 color[next] == 0            <span class="k">→ color[next] = -color[node], queue it</span>
 color[next] == color[node]  <span class="k">→ an edge inside one side: false</span>
-<span class="k">a piece with a cycle of odd length always fails</span>`,
+<span class="k">a piece with a cycle of odd length always fails</span>`, `<span class="k">V = nodes, E = edges; color: 1 = A, -1 = B, 0 = none</span>
+color[nxt] == 0             <span class="k">→ color[nxt] = -color[node], queue it</span>
+color[nxt] == color[node]   <span class="k">→ an edge inside one side: False</span>
+<span class="k">a piece with a cycle of odd length always fails</span>`),
     code: { lang: 'Java', lines: [
       'boolean isBipartite(int[][] graph) {',
       '    int n = graph.length;',
@@ -163,11 +167,11 @@ color[next] == color[node]  <span class="k">→ an edge inside one side: false</
     presets: [
       { label: 'square with a tail', values: { graph: [[1, 3], [0, 2], [1, 3, 4], [0, 2], [2]],
         nodes: [{ id: 0, x: 5, y: 12 }, { id: 1, x: 50, y: 12 }, { id: 2, x: 50, y: 92 }, { id: 3, x: 5, y: 92 }, { id: 4, x: 95, y: 92 }] } },
-      { label: 'square with a diagonal: false', values: { graph: [[1, 2, 3], [0, 2], [0, 1, 3], [0, 2]],
+      { label: both('square with a diagonal: false', 'square with a diagonal: False'), values: { graph: [[1, 2, 3], [0, 2], [0, 1, 3], [0, 2]],
         nodes: [{ id: 0, x: 15, y: 12 }, { id: 1, x: 85, y: 12 }, { id: 2, x: 85, y: 92 }, { id: 3, x: 15, y: 92 }] } },
       { label: 'separate pieces', values: { graph: [[1], [0, 2], [1], [4], [3], []],
         nodes: [{ id: 0, x: 0, y: 20 }, { id: 1, x: 25, y: 90 }, { id: 2, x: 50, y: 20 }, { id: 3, x: 70, y: 90 }, { id: 4, x: 85, y: 20 }, { id: 5, x: 100, y: 90 }] } },
-      { label: 'ring of five: false', values: { graph: [[1, 4], [0, 2], [1, 3], [2, 4], [3, 0]],
+      { label: both('ring of five: false', 'ring of five: False'), values: { graph: [[1, 4], [0, 2], [1, 3], [2, 4], [3, 0]],
         nodes: [{ id: 0, x: 50, y: 10 }, { id: 1, x: 92, y: 42 }, { id: 2, x: 76, y: 95 }, { id: 3, x: 24, y: 95 }, { id: 4, x: 8, y: 42 }] } },
     ],
     legend: [
@@ -179,7 +183,7 @@ color[next] == color[node]  <span class="k">→ an edge inside one side: false</
       { tone: 'done', label: 'finished: all of this node\'s edges are checked' },
       { label: 'The two sides are the letters A and B above the nodes, not colours.' },
     ],
-    answerHint: 'false as soon as one edge has the same side at both ends.',
+    answerHint: both('false as soon as one edge has the same side at both ends.', 'False as soon as one edge has the same side at both ends.'),
     openAt: 4,
     build,
   });

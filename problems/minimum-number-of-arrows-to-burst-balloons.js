@@ -2,7 +2,7 @@
    burst, and skip every balloon that arrow also passes through.
    Balloons are drawn as rows of a grid whose columns are the positions 0..11, like the Intervals problems. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const T = 11, MAX = 7;
   const COLS = Array.from({ length: T + 1 }, (_, c) => String(c));
   const show = b => `[${b[0]}, ${b[1]}]`;
@@ -22,7 +22,8 @@
     return out;
   }
 
-  function build({ points }) {
+  function build({ points }, L) {
+    const AX = L('arrowX', 'arrow_x');   /* the name each language's code uses */
     let a = parse(points);
     const n = a.length;
     const r = recorder(['Sort by right edge', 'Shoot and skip']);
@@ -51,7 +52,7 @@
       shots.forEach((x, k) => { marks[n + ',' + x] = o.cmp && k === shots.length - 1 ? 'read' : 'match'; });
       return [
         { type: 'grid', label: sorted ? 'balloons, sorted by right edge (each row is one balloon)' : 'balloons, as given (each row is one balloon)', cells, marks, rowLabels, colLabels: COLS },
-        { type: 'vars', items: { i: i ?? '–', balloon: i != null && i < n ? show(a[i]) : '–', arrowX: arrowX ?? '–', arrows }, hot: o.hot || [] },
+        { type: 'vars', items: { i: i ?? '–', balloon: i != null && i < n ? show(a[i]) : '–', [AX]: arrowX ?? '–', arrows }, hot: o.hot || [] },
       ];
     };
 
@@ -62,7 +63,7 @@
     });
     step({
       lines: [1], views: views(null),
-      html: `<p><b>Reading the picture:</b> each row of the grid is one balloon, drawn as a bar over the positions 0 to ${T}; the row label gives its place in the list and its [start,end]. The bottom row, <code>arrows</code>, will show an ↑ at each position where an arrow is shot, and the same ↑ appears inside every balloon that arrow bursts. The chips show <code>i</code> (the balloon being read), that balloon, <code>arrowX</code> (where the newest arrow was shot) and <code>arrows</code> (how many were shot).</p>`,
+      html: `<p><b>Reading the picture:</b> each row of the grid is one balloon, drawn as a bar over the positions 0 to ${T}; the row label gives its place in the list and its [start,end]. The bottom row, <code>arrows</code>, will show an ↑ at each position where an arrow is shot, and the same ↑ appears inside every balloon that arrow bursts. The chips show <code>i</code> (the balloon being read), that balloon, <code>${AX}</code> (where the newest arrow was shot) and <code>arrows</code> (how many were shot).</p>`,
     });
 
     const before = a.map(tag).join(' ');
@@ -70,14 +71,14 @@
     sorted = true;
     step({
       lines: [2, 3], views: views(null),
-      html: `<p>Sort the balloons by their right edge. <code>(a, b) -&gt; Integer.compare(a[1], b[1])</code> is a small rule handed to <code>sort</code>: "to order two balloons a and b, compare their end numbers". (<code>a[1]</code> is the end; <code>a[0]</code> is the start.)</p>`
+      html: `<p>Sort the balloons by their right edge. ${L('<code>(a, b) -&gt; Integer.compare(a[1], b[1])</code> is a small rule handed to <code>sort</code>: "to order two balloons a and b, compare their end numbers". (<code>a[1]</code> is the end; <code>a[0]</code> is the start.)', '<code>key=lambda p: p[1]</code> is a small rule handed to <code>sort</code>: "order the balloons by this number, taken from each balloon p". (<code>p[1]</code> is the end; <code>p[0]</code> is the start.)')}</p>`
         + `<p>${a.map(tag).join(' ') === before ? 'They were already in that order.' : `The rows are now: ${a.map(show).join(', ')}.`} From here on, a balloon lower in the grid never ends before one above it.</p>`,
     });
 
     arrows = 1; arrowX = a[0][1]; shots.push(arrowX); hitBy[0] = arrowX;
     step({
-      phase: 1, lines: [4, 5], views: views(0, { hot: ['arrows', 'arrowX'] }), answer: { label: 'Arrows so far', text: arrows },
-      html: `<p>Balloon 0, ${show(a[0])}, ends first, and some arrow has to burst it. Shoot the first arrow at its right edge.</p><div class="calc">arrowX = points[0][1] = <b>${arrowX}</b>, arrows = <b>1</b></div>`
+      phase: 1, lines: [4, 5], views: views(0, { hot: ['arrows', AX] }), answer: { label: 'Arrows so far', text: arrows },
+      html: `<p>Balloon 0, ${show(a[0])}, ends first, and some arrow has to burst it. Shoot the first arrow at its right edge.</p><div class="calc">${AX} = points[0][1] = <b>${arrowX}</b>, arrows = <b>1</b></div>`
         + `<p>Why the right edge? Every other balloon ends at ${arrowX} or later. So any balloon that overlaps balloon 0 at all also covers position ${arrowX}. No other spot inside balloon 0 could burst more.</p>`,
     });
 
@@ -88,11 +89,11 @@
         const old = arrowX;
         arrows++; arrowX = b[1]; shots.push(arrowX); hitBy[i] = arrowX;
         step({
-          lines: [6, 7, 8, 9], views: views(i, { hot: ['i', 'balloon', 'arrowX', 'arrows'] }), answer: { label: 'Arrows so far', text: arrows },
+          lines: [6, 7, 8, 9], views: views(i, { hot: ['i', 'balloon', AX, 'arrows'] }), answer: { label: 'Arrows so far', text: arrows },
           html: `<p>Balloon ${i} is ${show(b)}. Does the arrow at ${old} pass through it? It does only if the balloon starts at or before ${old}.</p>`
-            + `<div class="calc">points[${i}][0] &gt; arrowX → ${b[0]} &gt; ${old} → <b>yes, it starts after the arrow</b></div>`
+            + `<div class="calc">points[${i}][0] &gt; ${AX} → ${b[0]} &gt; ${old} → <b>yes, it starts after the arrow</b></div>`
             + `<p><span class="no">The arrow at ${old} misses it.</span> ${saidMiss ? '' : `No earlier arrow can help either: they were all shot further left. `}A new arrow is needed, again at the right edge of the balloon it is shot for.</p>`
-            + `<div class="calc">arrows = ${arrows - 1} + 1 = <b>${arrows}</b>, arrowX = <b>${arrowX}</b></div>`,
+            + `<div class="calc">arrows = ${arrows - 1} + 1 = <b>${arrows}</b>, ${AX} = <b>${arrowX}</b></div>`,
         });
         saidMiss = true;
       } else {
@@ -100,7 +101,7 @@
         step({
           lines: [6, 7], views: views(i, { tone: 'cur', cmp: true, hot: ['i', 'balloon'] }),
           html: `<p>Balloon ${i} is ${show(b)}. Does the arrow at ${arrowX} pass through it?</p>`
-            + `<div class="calc">points[${i}][0] &gt; arrowX → ${b[0]} &gt; ${arrowX} → <b>no</b></div>`
+            + `<div class="calc">points[${i}][0] &gt; ${AX} → ${b[0]} &gt; ${arrowX} → <b>no</b></div>`
             + `<p><span class="eq">It starts at ${b[0]}, at or before the arrow${b[0] === arrowX ? ' (touching the edge counts)' : ''}, so the arrow at ${arrowX} bursts it too.</span> ${saidHit ? 'No new arrow.' : `Its end does not need checking: the balloons are sorted by end, so it ends at ${arrowX} or later, and the arrow is inside it. No new arrow.`}</p>`,
         });
         saidHit = true;
@@ -123,9 +124,9 @@
     goal: 'Find the fewest upward arrows that burst every balloon on the wall.',
     complexity: 'O(n log n) time · O(1) space',
     idea: 'Each balloon covers a range of positions; one arrow bursts every balloon covering its position. Trying sets of positions is exponential. Sort by right edge and shoot at the right edge of the first balloon still whole: every balloon overlapping it reaches that edge. Then skip all balloons that start at or before the arrow.',
-    insight: `<span class="k">sorted by end; arrowX = right edge of the balloon the newest arrow was shot for</span>
-start &lt;= arrowX   <span class="k">→ already burst by that arrow</span>
-start &gt;  arrowX   <span class="k">→ new arrow: arrows++, arrowX = this balloon's end</span>`,
+    insight: both(...[['arrowX', 'arrows++'], ['arrow_x', 'arrows += 1']].map(([x, inc]) => `<span class="k">sorted by end; ${x} = right edge of the balloon the newest arrow was shot for</span>
+start &lt;= ${x}   <span class="k">→ already burst by that arrow</span>
+start &gt;  ${x}   <span class="k">→ new arrow: ${inc}, ${x} = this balloon's end</span>`)),
     code: {
       lang: 'Java',
       lines: [

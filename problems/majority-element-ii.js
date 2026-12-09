@@ -2,7 +2,8 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ nums }) {
+  function build({ nums }, L) {
+    const CA = L('countA', 'count_a'), CB = L('countB', 'count_b'), DIV = L('/', '//');
     const n = nums.length, need = Math.floor(n / 3);
     const r = recorder(['Vote: keep two candidates', 'Verify: recount both']);
     let a = 0, b = 0, countA = 0, countB = 0;
@@ -27,13 +28,13 @@
         { type: 'grid', label: o.verify ? 'candidates (count = real number of copies in nums)' : 'candidates (count = votes left, not the real number of copies)',
           colLabels: ['a', 'b'], rowLabels: ['value', 'count'],
           cells: [[setA ? a : '–', setB ? b : '–'], [countA, countB]], marks: cm },
-        { type: 'vars', items: { 'n (list length)': n, 'needs more than n / 3': need }, hot: o.hot || [] },
+        { type: 'vars', items: { [L('n (list length)', 'len(nums)')]: n, [L('needs more than n / 3', 'needs more than len(nums) // 3')]: need }, hot: o.hot || [] },
       ];
     };
 
     r.step({
       phase: 0, lines: [1, 2], views: views(),
-      html: `<p><b>Goal:</b> find every value that fills more than a third of this list of ${n}, which means it appears more than ${n} / 3 = ${need} time${need === 1 ? '' : 's'}. At most two values can do that, because three values each taking more than a third would not fit.</p>`
+      html: `<p><b>Goal:</b> find every value that fills more than a third of this list of ${n}, which means it appears more than ${n} ${DIV} 3 = ${need} time${need === 1 ? '' : 's'}${L('', ' (<code>//</code> divides and drops the fraction)')}. At most two values can do that, because three values each taking more than a third would not fit.</p>`
         + `<p><b>The plan:</b> counting every value in a hash map works but needs extra memory. The trick uses only two slots: keep two candidates with a vote count each, let different values cancel each other out, then recount the two survivors to check them.</p>`,
     });
     r.step({
@@ -48,7 +49,7 @@
         r.step({
           routine: repeat('voteA'), recap: `${x} matched candidate a, its count rose to ${countA}`,
           lines: [3, 4], views: views({ i, slot: 'a' }),
-          html: `<p>Read <code>nums[${i}] = ${x}</code>. It is the value in slot <code>a</code>, so it votes for it.</p><div class="calc">countA = ${countA - 1} + 1 = <b>${countA}</b></div>`
+          html: `<p>Read <code>nums[${i}] = ${x}</code>. It is the value in slot <code>a</code>, so it votes for it.</p><div class="calc">${CA} = ${countA - 1} + 1 = <b>${countA}</b></div>`
             + (firstVote ? `<p>A vote count says how many copies of the candidate have not been cancelled yet.</p>` : ''),
         });
         firstVote = false;
@@ -57,7 +58,7 @@
         r.step({
           routine: repeat('voteB'), recap: `${x} matched candidate b, its count rose to ${countB}`,
           lines: [3, 5], views: views({ i, slot: 'b' }),
-          html: `<p>Read <code>nums[${i}] = ${x}</code>. It is the value in slot <code>b</code>, so it votes for it.</p><div class="calc">countB = ${countB - 1} + 1 = <b>${countB}</b></div>`
+          html: `<p>Read <code>nums[${i}] = ${x}</code>. It is the value in slot <code>b</code>, so it votes for it.</p><div class="calc">${CB} = ${countB - 1} + 1 = <b>${countB}</b></div>`
             + (firstVote ? `<p>A vote count says how many copies of the candidate have not been cancelled yet.</p>` : ''),
         });
         firstVote = false;
@@ -86,8 +87,8 @@
         r.step({
           routine: repeat('cancel'), recap: `${x} matched neither candidate: one vote taken from ${a} and from ${b}`,
           lines: [3, 8], views: views({ i, slot: 'both' }),
-          html: `<p>Read <code>nums[${i}] = ${x}</code>. It is neither ${a} nor ${b}, and both slots are taken. So ${x} is thrown away together with one vote of each candidate.</p><div class="calc">countA = ${countA + 1} - 1 = <b>${countA}</b>,  countB = ${countB + 1} - 1 = <b>${countB}</b></div>`
-            + (firstCancel ? `<p>Why this is safe: one cancel removes <b>three different values</b> at once (${x}, one ${a}, one ${b}). A list of ${n} has room for at most ${n} / 3 = ${need} such cancel${need === 1 ? '' : 's'}, and a value with more than ${need} copies loses at most one copy per cancel. So it cannot be wiped out completely.</p>` : '')
+          html: `<p>Read <code>nums[${i}] = ${x}</code>. It is neither ${a} nor ${b}, and both slots are taken. So ${x} is thrown away together with one vote of each candidate.</p><div class="calc">${CA} = ${countA + 1} - 1 = <b>${countA}</b>,  ${CB} = ${countB + 1} - 1 = <b>${countB}</b></div>`
+            + (firstCancel ? `<p>Why this is safe: one cancel removes <b>three different values</b> at once (${x}, one ${a}, one ${b}). A list of ${n} has room for at most ${n} ${DIV} 3 = ${need} such cancel${need === 1 ? '' : 's'}, and a value with more than ${need} copies loses at most one copy per cancel. So it cannot be wiped out completely.</p>` : '')
             + (countA === 0 || countB === 0 ? `<p>${countA === 0 && countB === 0 ? 'Both slots are' : `Slot <code>${countA === 0 ? 'a' : 'b'}</code> is`} down to 0 votes, so ${countA === 0 && countB === 0 ? 'they are' : 'it is'} free for a new value.</p>` : ''),
         });
         firstCancel = false;
@@ -105,21 +106,21 @@
     r.step({
       phase: 1, lines: [10, 11, 12, 13], views: views({ allDone: true, verify: true, slot: 'a', numMarks: idxOf(a) }),
       html: `<p>The voting is over. Slot <code>a</code> ended with ${a} (${voteA} vote${voteA === 1 ? '' : 's'} left)${setB ? ` and slot <code>b</code> with ${b} (${voteB} left)` : ', and slot <code>b</code> was never filled'}. Votes left are not real counts, and a survivor is not always a winner, so count again from scratch.</p>`
-        + `<p>Set both counts to 0 and walk the list once more. Copies of <b>${a}</b>:</p><div class="calc">countA = <b>${realA}</b></div>`,
+        + `<p>Set both counts to 0 and walk the list once more. Copies of <b>${a}</b>:</p><div class="calc">${CA} = <b>${realA}</b></div>`,
     });
     verdict.a = okA ? 'match' : 'bad';
     if (okA) res.push(a);
     r.step({
       lines: [16], views: views({ allDone: true, verify: true, numMarks: okA ? Object.fromEntries(Object.keys(idxOf(a)).map(k => [k, 'match'])) : {} }),
       answer: { label: 'Accepted so far', text: `[${res.join(', ')}]` },
-      html: `<p>Does ${a} fill more than a third?</p><div class="calc">${realA} &gt; ${n} / 3 = ${need} ?  ${okA ? '<b>yes</b>' : '<b>no</b>'}</div>`
+      html: `<p>Does ${a} fill more than a third?</p><div class="calc">${realA} &gt; ${n} ${DIV} 3 = ${need} ?  ${okA ? '<b>yes</b>' : '<b>no</b>'}</div>`
         + (okA ? `<p><span class="eq">${a} is accepted</span> and joins the result.</p>` : `<p><span class="no">${a} is rejected.</span> It was still in a slot when the voting ended, but it does not have enough copies.</p>`)
-        + (n % 3 ? `<p>${n} / 3 is ${(n / 3).toFixed(2)}, but dividing two <code>int</code> values in Java drops the fraction, giving ${need}. "More than ${need}" is still the right test for whole-number counts.</p>` : ''),
+        + (n % 3 ? `<p>${n} / 3 is ${(n / 3).toFixed(2)}, but ${L('dividing two <code>int</code> values in Java drops the fraction', '<code>//</code> is Python\'s whole-number division: it drops the fraction')}, giving ${need}. "More than ${need}" is still the right test for whole-number counts.</p>` : ''),
     });
     countB = realB;
     const okB = realB > need;
     const bNote = !setB ? `Slot <code>b</code> was never filled. In the code <code>b</code> still holds its starting value 0, so the recount looks for 0${a === 0 ? ', and every 0 was already counted for <code>a</code>' : ''}.`
-      : b === a ? `Slot <code>b</code> holds ${b}, the same value as slot <code>a</code>. The <code>else if</code> on line 14 only runs for numbers that are not <code>a</code>, so nothing is counted twice.`
+      : b === a ? `Slot <code>b</code> holds ${b}, the same value as slot <code>a</code>. ${L('The <code>else if</code> on line 14', 'The <code>elif n == b</code> branch')} only runs for numbers that are not <code>a</code>, so nothing is counted twice.`
       : `Now the copies of <b>${b}</b>, the value in slot <code>b</code>.`;
     const bMarks = b === a ? {} : idxOf(b);
     if (okB) verdict.b = 'match'; else if (setB && b !== a) verdict.b = 'bad';   /* an empty or duplicate slot is not a rejected candidate */
@@ -128,7 +129,7 @@
     r.step({
       lines: [14, 17], views: views({ allDone: true, verify: true, numMarks: { ...keepA, ...(okB ? Object.fromEntries(Object.keys(bMarks).map(k => [k, 'match'])) : bMarks) } }),
       answer: { label: 'Accepted so far', text: `[${res.join(', ')}]` },
-      html: `<p>${bNote}</p><div class="calc">countB = <b>${realB}</b>.  ${realB} &gt; ${need} ?  ${okB ? '<b>yes</b>' : '<b>no</b>'}</div>`
+      html: `<p>${bNote}</p><div class="calc">${CB} = <b>${realB}</b>.  ${realB} &gt; ${need} ?  ${okB ? '<b>yes</b>' : '<b>no</b>'}</div>`
         + (okB ? `<p><span class="eq">${b} is accepted</span> and joins the result.</p>` : `<p><span class="no">${setB && b !== a ? `${b} is rejected.` : 'Nothing is added.'}</span></p>`),
     });
     const finalMarks = { ...keepA, ...(okB ? Object.fromEntries(Object.keys(bMarks).map(k => [k, 'match'])) : {}) };

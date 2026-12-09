@@ -1,9 +1,9 @@
 /* Path With Minimum Effort: Dijkstra on a grid where a route costs its single largest step. Grids come from presets. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const INF = Infinity;
 
-  function build({ heights }) {
+  function build({ heights }, L) {
     if (!Array.isArray(heights) || !heights.length || !heights[0].length) throw new Error('The grid needs at least one cell.');
     const m = heights.length, n = heights[0].length;
     if (m > 4 || n > 4 || m * n > 12) throw new Error('The grid can have at most 12 cells.');
@@ -14,10 +14,12 @@
     const prev = {};                                /* only for the final picture: how each cell was last improved */
     const settled = new Set();
     let heap = [];                                  /* entries { e, r, c }, kept sorted by e */
-    const push = (e, row, col) => { heap.push({ e, r: row, c: col }); heap.sort((x, y) => x.e - y.e); };
+    /* Python's heap holds (effort, r, c) tuples, so equal efforts come out smaller row, then smaller column, first */
+    const push = (e, row, col) => { heap.push({ e, r: row, c: col }); heap.sort((x, y) => x.e - y.e || (L.py ? x.r - y.r || x.c - y.c : 0)); };
     const show = v => (v === INF ? '∞' : v);
     const at = (row, col) => `(${row},${col})`;
-    const ent = x => `${at(x.r, x.c)}:${x.e}`;
+    const ent = x => L(`${at(x.r, x.c)}:${x.e}`, `(${x.e}, ${x.r}, ${x.c})`);
+    const POLLED = L('polled', 'popped'), Poll = L('Poll', 'Pop'), polled = L('polled', 'popped');
     const key = (row, col) => row + ',' + col;
     const rowLabels = heights.map((_, i) => String(i)), colLabels = heights[0].map((_, i) => String(i));
 
@@ -30,9 +32,9 @@
         { type: 'grid', label: 'heights: how high each cell is', cells: heights, marks, rowLabels, colLabels },
         { type: 'grid', label: 'effort: the smallest "largest step" found so far to reach each cell (∞ = not reached)',
           cells: effort.map(row => row.map(show)), marks, rowLabels, colLabels },
-        { type: 'array', kind: 'queue', label: 'min-heap ((row,col):effort, smallest first)', items: heap.map(ent),
+        { type: 'array', kind: 'queue', label: L('min-heap ((row,col):effort, smallest first)', 'heap: a list kept as a min-heap by heapq, entries (effort, r, c), drawn smallest first'), items: heap.map(ent),
           marks: o.qMarks || {}, showIndex: false, emptyText: '(empty)' },
-        { type: 'vars', items: { polled: o.polled || '–', step: o.step ?? '–', ne: o.ne ?? '–' }, hot: o.hot || [] },
+        { type: 'vars', items: { [POLLED]: o.polled || '–', step: o.step ?? '–', ne: o.ne ?? '–' }, hot: o.hot || [] },
       ];
     };
 
@@ -43,15 +45,15 @@
     });
     r.step({
       lines: [1, 2], views: views(),
-      html: `<p><b>Reading the picture:</b> the top grid <code>heights</code> is the input. The second grid <code>effort</code> has the same shape and holds, for each cell, the smallest effort of any route found so far from ${at(0, 0)} to it; ∞ means no route found yet. The <b>min-heap</b> is a waiting list that always hands back its smallest entry first; each entry is written <code>(row,col):effort</code> and the row is drawn in sorted order. The chips show <code>polled</code> (the entry just taken out), <code>step</code> (the height difference of the move being tried) and <code>ne</code> (the effort that move would give).</p>`,
+      html: `<p><b>Reading the picture:</b> the top grid <code>heights</code> is the input. The second grid <code>effort</code> has the same shape and holds, for each cell, the smallest effort of any route found so far from ${at(0, 0)} to it; ∞ means no route found yet. The <b>min-heap</b> is a waiting list that always hands back its smallest entry first; ${L('each entry is written <code>(row,col):effort</code>', 'in Python it is a plain list that the <code>heapq</code> module keeps in heap order, each entry is a tuple (a fixed group of values) <code>(effort, r, c)</code>,')} and the row is drawn in sorted order. The chips show <code>${POLLED}</code> (the entry just taken out), <code>step</code> (the height difference of the move being tried) and <code>ne</code> (the effort that move would give).</p>`,
     });
 
     effort[0][0] = 0;
     push(0, 0, 0);
     r.step({
       lines: [3, 4, 5, 6, 7, 8, 9], views: views({ marks: { '0,0': 'cur' }, qMarks: { 0: 'cur' } }),
-      html: `<p>Standing on the start needs no move at all, so <code>effort[0][0]</code> is <b>0</b>, and <code>${at(0, 0)}:0</code> goes into the heap as its first entry. Every other cell starts at ∞ (<code>Integer.MAX_VALUE</code>, the largest <code>int</code>, plays that part in the code).</p>`
-        + `<p>Think of two neighbouring cells as joined by a <b>weighted edge</b>: a link with a number on it, here the difference between their heights. The odd-looking <code>(a, b) -> a[0] - b[0]</code> tells the heap to order its entries by their first number, the effort.</p>`,
+      html: `<p>Standing on the start needs no move at all, so <code>effort[0][0]</code> is <b>0</b>, and <code>${ent({ e: 0, r: 0, c: 0 })}</code> goes into the heap as its first entry. Every other cell starts at ∞ (${L('<code>Integer.MAX_VALUE</code>, the largest <code>int</code>, plays that part in the code', '<code>float("inf")</code> in the code, a value larger than every number')}).</p>`
+        + `<p>Think of two neighbouring cells as joined by a <b>weighted edge</b>: a link with a number on it, here the difference between their heights. ${L('The odd-looking <code>(a, b) -> a[0] - b[0]</code> tells the heap to order its entries by their first number, the effort.', 'Python compares tuples by their first number first, so the heap orders its entries by effort. When two efforts are equal, the smaller row, then the smaller column, comes out first.')}</p>`,
     });
 
     const seen = {};
@@ -64,19 +66,19 @@
       if (row === m - 1 && col === n - 1) { answer = e; break; }
       if (e > effort[row][col]) {
         r.step({
-          lines: [12, 13, 15], views: views({ polled: ent(top), hot: ['polled'] }),
-          html: `<p>Poll the smallest entry: <code>${ent(top)}</code>.</p><p><span class="no">This entry is stale${staleSaid ? '' : ', which means it is an old, worse entry for its cell'}.</span> It says ${at(row, col)} needs effort ${e}, but <code>effort[${row}][${col}]</code> is already ${effort[row][col]}. It was pushed before the better route was found. Skip it.</p><div class="calc">${e} &gt; ${effort[row][col]} → continue</div>`,
+          lines: [12, 13, 15], views: views({ polled: ent(top), hot: [POLLED] }),
+          html: `<p>${Poll} the smallest entry: <code>${ent(top)}</code>.</p><p><span class="no">This entry is stale${staleSaid ? '' : ', which means it is an old, worse entry for its cell'}.</span> It says ${at(row, col)} needs effort ${e}, but <code>effort[${row}][${col}]</code> is already ${effort[row][col]}. It was pushed before the better route was found. Skip it.</p><div class="calc">${e} &gt; ${effort[row][col]} → continue</div>`,
         });
         staleSaid = true;
         continue;
       }
       const nbrs = dirs.map(d => [row + d[0], col + d[1]]).filter(([a, b]) => a >= 0 && b >= 0 && a < m && b < n);
       r.step({
-        lines: [12, 13, 14, 15, 16], views: views({ marks: { [k]: 'cur' }, polled: ent(top), hot: ['polled'] }),
+        lines: [12, 13, 14, 15, 16], views: views({ marks: { [k]: 'cur' }, polled: ent(top), hot: [POLLED] }),
         html: firstPoll
-          ? `<p>Poll (take out) the smallest entry: <code>${ent(top)}</code>. It is not the bottom-right cell, so try a move to each of its neighbours. <code>dirs</code> lists the four moves: right, down, left, up. ${nbrs.length < 4 ? `Only ${nbrs.length} of them stay inside the grid here.` : ''}</p>`
+          ? `<p>${Poll} (take out) the smallest entry: <code>${ent(top)}</code>. It is not the bottom-right cell, so try a move to each of its neighbours. <code>dirs</code> lists the four moves: right, down, left, up. ${nbrs.length < 4 ? `Only ${nbrs.length} of them stay inside the grid here.` : ''}</p>`
             + `<p>Trying a move is called <b>relaxing</b> that edge: checking whether going through it gives the neighbour a smaller effort than the one written down.</p>`
-          : `<p>Poll the smallest entry: <code>${ent(top)}</code>. Nothing waiting is smaller, and a longer route can only keep or raise its largest step, so <b>${e}</b> is the final effort for ${at(row, col)}. It is not the bottom-right cell, so relax the edges to its ${nbrs.length} neighbour${nbrs.length === 1 ? '' : 's'} inside the grid.</p>`,
+          : `<p>${Poll} the smallest entry: <code>${ent(top)}</code>. Nothing waiting is smaller, and a longer route can only keep or raise its largest step, so <b>${e}</b> is the final effort for ${at(row, col)}. It is not the bottom-right cell, so relax the edges to its ${nbrs.length} neighbour${nbrs.length === 1 ? '' : 's'} inside the grid.</p>`,
       });
       firstPoll = false;
       for (const [nr, nc] of nbrs) {
@@ -91,9 +93,9 @@
             views: views({ marks: { [k]: 'cur', [nk]: 'read' }, qMarks: { [qi]: 'read' }, polled: ent(top), step, ne, hot: ['step', 'ne'] }),
             html: `<p>Move ${at(row, col)} → ${at(nr, nc)}: the heights are ${h1} and ${h2}.</p>${calc}`
               + (firstImprove
-                ? `<p><code>Math.abs</code> drops the minus sign, so the step is the size of the height change. The route so far had a largest step of ${e}; adding this move, the largest step is the bigger of ${e} and ${step}, which is what <code>Math.max</code> picks.</p>`
+                ? `<p><code>${L('Math.abs', 'abs')}</code> drops the minus sign, so the step is the size of the height change. The route so far had a largest step of ${e}; adding this move, the largest step is the bigger of ${e} and ${step}, which is what <code>${L('Math.max', 'max')}</code> picks.</p>`
                 : '')
-              + `<p><span class="eq">Improved: ${ne} &lt; ${show(old)}.</span> <code>effort[${nr}][${nc}]</code> drops from ${show(old)} to <b>${ne}</b> and <code>${at(nr, nc)}:${ne}</code> is pushed${firstImprove ? ' (<code>offer</code> in Java)' : ''} into the heap.${old !== INF ? ` The old entry <code>${at(nr, nc)}:${old}</code> stays in the heap; if it is ever polled, it will be skipped.` : ''}</p>`,
+              + `<p><span class="eq">Improved: ${ne} &lt; ${show(old)}.</span> <code>effort[${nr}][${nc}]</code> drops from ${show(old)} to <b>${ne}</b> and <code>${ent({ e: ne, r: nr, c: nc })}</code> is pushed${firstImprove ? L(' (<code>offer</code> in Java)', ' (with <code>heapq.heappush</code>)') : ''} ${L('into', 'onto')} the heap.${old !== INF ? ` The old entry <code>${ent({ e: old, r: nr, c: nc })}</code> stays in the heap; if it is ever ${polled}, it will be skipped.` : ''}</p>`,
           });
           firstImprove = false;
         } else {
@@ -105,7 +107,7 @@
             views: views({ marks: { [k]: 'cur', [nk]: 'read' }, polled: ent(top), step, ne, hot: ['step', 'ne'] }),
             html: `<p>Move ${at(row, col)} → ${at(nr, nc)}: the heights are ${h1} and ${h2}.</p>${calc}`
               + `<p><span class="rd">No improvement: ${ne} is not smaller than ${show(old)}.</span> ${fin
-                ? `${at(nr, nc)} was polled earlier, so its effort ${show(old)} is already final.`
+                ? `${at(nr, nc)} was ${polled} earlier, so its effort ${show(old)} is already final.`
                 : `The route already found to ${at(nr, nc)} is at least as good, so nothing changes.`}</p>`,
           });
         }
@@ -120,9 +122,9 @@
     const steps = route.slice(1).map(([a, b], i) => Math.abs(heights[a][b] - heights[route[i][0]][route[i][1]]));
     r.step({
       lines: [12, 13, 14], done: true,
-      views: views({ marks: green, polled: `${at(m - 1, n - 1)}:${answer}`, hot: ['polled'] }),
+      views: views({ marks: green, polled: ent({ e: answer, r: m - 1, c: n - 1 }), hot: [POLLED] }),
       answer: { label: 'Minimum effort', text: answer },
-      html: `<p>Poll the smallest entry: <code>${at(m - 1, n - 1)}:${answer}</code>. <span class="eq">That is the bottom-right cell, so return ${answer}.</span></p>`
+      html: `<p>${Poll} the smallest entry: <code>${ent({ e: answer, r: m - 1, c: n - 1 })}</code>. <span class="eq">That is the bottom-right cell, so return ${answer}.</span></p>`
         + (route.length > 1
           ? `<p>The green cells are one route with that effort: ${route.map(([a, b]) => heights[a][b]).join(' → ')}.</p><div class="calc">steps ${steps.join(', ')} → largest = <b>${answer}</b></div>`
           : `<p>The grid has a single cell, so the walk has no moves at all.</p>`)
@@ -130,6 +132,12 @@
     });
     return r.finish();
   }
+
+  const insight = polled => `<span class="k">relax the move (r,c) → (nr,nc):</span>
+step = |heights[nr][nc] - heights[r][c]|
+ne   = max(effort so far, step)        <span class="k">← largest step, not a sum</span>
+if ne &lt; effort[nr][nc]: write it and push the cell
+<span class="k">the first time the bottom-right cell is ${polled}, its effort is the answer</span>`;
 
   AlgoLab.register({
     id: 'path-with-minimum-effort',
@@ -139,11 +147,7 @@
     goal: 'Cross a grid of heights from the top-left to the bottom-right so that the biggest single climb or drop on the way is as small as possible.',
     complexity: 'O(m·n·log(m·n)) time · O(m·n) space',
     idea: 'A hiker crosses a grid of heights; the effort of a route is the largest height difference between two cells in a row on it. Trying every route is exponential. Instead keep the best effort known for each cell and always continue from the waiting cell with the smallest effort, taken from a min-heap: its effort is final, so use it to improve its neighbours.',
-    insight: `<span class="k">relax the move (r,c) → (nr,nc):</span>
-step = |heights[nr][nc] - heights[r][c]|
-ne   = max(effort so far, step)        <span class="k">← largest step, not a sum</span>
-if ne &lt; effort[nr][nc]: write it and push the cell
-<span class="k">the first time the bottom-right cell is polled, its effort is the answer</span>`,
+    insight: both(insight('polled'), insight('popped')),
     code: {
       lang: 'Java',
       lines: [
@@ -182,17 +186,17 @@ if ne &lt; effort[nr][nc]: write it and push the cell
     presets: [
       { label: 'classic (3 × 3)', values: { heights: [[1, 2, 2], [3, 8, 2], [5, 3, 5]] } },
       { label: 'outdated heap entry (2 × 3)', values: { heights: [[2, 5, 1], [4, 4, 7]] } },
-      { label: 'long flat way round (3 × 4)', values: { heights: [[1, 9, 1, 1], [1, 9, 1, 9], [1, 1, 1, 1]] } },
+      { label: 'long flat way round (3 × 4)', values: { heights: [[1, 9, 1, 1], [1, 9, 2, 9], [1, 1, 1, 1]] } },   /* the 2 keeps the pop order free of ties, so the Java and the Python heap take the same entries in the same order */
       { label: 'single cell', values: { heights: [[7]] } },
     ],
     legend: [
-      { tone: 'cur', label: 'working on: the cell just polled from the heap' },
+      { tone: 'cur', label: both('working on: the cell just polled from the heap', 'working on: the cell just popped from the heap') },
       { tone: 'read', label: 'comparing: the neighbour being relaxed' },
       { tone: 'match', label: 'accepted: one route with the smallest effort' },
       { tone: 'done', label: 'finished: effort is final' },
       { label: '∞ = no route found yet' },
     ],
-    answerHint: 'The effort of the bottom-right cell when it is polled',
+    answerHint: both('The effort of the bottom-right cell when it is polled', 'The effort of the bottom-right cell when it is popped'),
     openAt: 4,
     build,
   });

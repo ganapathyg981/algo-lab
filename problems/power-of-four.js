@@ -9,7 +9,8 @@
   const BLANK = Array(W).fill('');
   const NM1 = 'n − 1', AND1 = 'n & (n − 1)', AND2 = 'n & mask';
 
-  function build({ n }) {
+  function build({ n }, L) {
+    const FALSE = L('false', 'False'), TRUE = L('true', 'True'), fn = L('method', 'function');
     const r = recorder(['One 1 bit?', 'In an even column?']);
     const neg = n < 0;
     const views = (minus, out, hit, marks, hot) => [
@@ -39,8 +40,8 @@
 
     if (n <= 0) {
       r.step({
-        lines: [2, 3], views: views(null, null, null, {}, ['n']), done: true, answer: { label: 'Power of four', text: 'false' },
-        html: `<p><code>n &lt;= 0</code> is true for n = ${n}, so the method returns <code>false</code> at once. <span class="no">${n} is not a power of four.</span></p>`
+        lines: [2, 3], views: views(null, null, null, {}, ['n']), done: true, answer: { label: 'Power of four', text: FALSE },
+        html: `<p><code>n &lt;= 0</code> is true for n = ${n}, so the ${fn} returns <code>${FALSE}</code> at once. <span class="no">${n} is not a power of four.</span></p>`
           + `<p>Why it is correct: the powers of four are 1, 4, 16, 64, ..., all positive, so ${n === 0 ? 'zero' : 'a negative number'} can never be one of them.</p>`,
       });
       return r.finish();
@@ -73,8 +74,8 @@
       bits(n).forEach((b, c) => { if (b === '1') mC['1,' + c] = 'bad'; });
       bits(out).forEach((b, c) => { if (b === '1') mC['3,' + c] = 'bad'; });
       r.step({
-        lines: [5, 6], views: views(minus, out, null, mC), done: true, answer: { label: 'Power of four', text: 'false' },
-        html: `<p><code>(n & (n - 1)) != 0</code> is true: the result is ${out}, so the method returns <code>false</code> without needing the mask. <span class="no">${n} = ${bs(n)} has ${onesOf(n)} one-bits (${sumOf(n)}), so it is not a power of four.</span></p>`
+        lines: [5, 6], views: views(minus, out, null, mC), done: true, answer: { label: 'Power of four', text: FALSE },
+        html: `<p><code>(n & (n - 1)) != 0</code> is true: the result is ${out}, so the ${fn} returns <code>${FALSE}</code> without needing the mask. <span class="no">${n} = ${bs(n)} has ${onesOf(n)} one-bits (${sumOf(n)}), so it is not a power of four.</span></p>`
           + `<p>Why it is correct: every power of four is a single column's worth, so it has exactly one 1. <code>n & (n - 1)</code> removes only the lowest 1, and something was still left.</p>`,
       });
       return r.finish();
@@ -91,10 +92,10 @@
 
     const mE = { ['1,' + p]: ok ? 'match' : 'bad', ['5,' + p]: ok ? 'match' : 'bad' };
     r.step({
-      lines: [8], views: views(minus, out, hit, mE), done: true, answer: { label: 'Power of four', text: String(ok) },
+      lines: [8], views: views(minus, out, hit, mE), done: true, answer: { label: 'Power of four', text: ok ? TRUE : FALSE },
       html: (ok
-        ? `<p><code>(n & 0x55555555) != 0</code> is true, so the method returns <code>true</code>. <span class="eq">${n} = ${bs(n)} is a power of four: ${col === 0 ? 'it is 1, the starting value before any multiplying' : `1 multiplied by 4 ${col / 2 === 1 ? 'once' : col / 2 + ' times'}`}.</span></p>`
-        : `<p><code>(n & 0x55555555) != 0</code> is false: the result is 0, so the method returns <code>false</code>. <span class="no">${n} = ${bs(n)} is a power of two, but its 1 is in odd column ${col}, so it is not a power of four.</span> It lies between ${n / 2} and ${n * 2}, which are.</p>`)
+        ? `<p><code>(n & 0x55555555) != 0</code> is true, so the ${fn} returns <code>${TRUE}</code>. <span class="eq">${n} = ${bs(n)} is a power of four: ${col === 0 ? 'it is 1, the starting value before any multiplying' : `1 multiplied by 4 ${col / 2 === 1 ? 'once' : col / 2 + ' times'}`}.</span></p>`
+        : `<p><code>(n & 0x55555555) != 0</code> is false: the result is 0, so the ${fn} returns <code>${FALSE}</code>. <span class="no">${n} = ${bs(n)} is a power of two, but its 1 is in odd column ${col}, so it is not a power of four.</span> It lies between ${n / 2} and ${n * 2}, which are.</p>`)
         + `<p>Why it is correct: multiplying by 4 moves a 1 two columns to the left, so starting from column 0 the powers of four are the numbers with one 1 in an even column. The first test checks "one 1", the mask checks "even column".</p>`,
     });
     return r.finish();

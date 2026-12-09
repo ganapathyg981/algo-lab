@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ senate }) {
+  function build({ senate }, L) {
     const s = String(senate).toUpperCase();
     if (!/^[RD]+$/.test(s)) throw new Error('Senate: use only the letters R and D.');
     const n = s.length;
@@ -32,7 +32,7 @@
     });
     r.step({
       lines: [2, 3, 4], views: views(),
-      html: `<p><b>Reading the picture:</b> the row <code>senate</code> shows the senators with their seat numbers, counted from 0. <code>radiant</code> and <code>dire</code> are <b>queues</b>: waiting lines where you join at the back and leave from the front. Each holds turn numbers: a smaller number acts sooner. The chips show <code>n</code> (the number of senators) and <code>r</code> and <code>d</code>, the two turn numbers being compared, which also appear as pointers under their seats.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>senate</code> shows the senators with their seat numbers, counted from 0. <code>radiant</code> and <code>dire</code> are <b>queues</b>: waiting lines where you join at the back and leave from the front${L('', ' (each is a <code>deque</code>, a list that is fast at both ends)')}. Each holds turn numbers: a smaller number acts sooner. The chips show <code>n</code> (the number of senators) and <code>r</code> and <code>d</code>, the two turn numbers being compared, which also appear as pointers under their seats.</p>`,
     });
 
     /* ---- phase 1 ---- */
@@ -46,7 +46,7 @@
       r.step({
         phase: 0, routine, recap: `seat ${i} (${c}) joined the ${q} queue`,
         lines: c === 'R' ? [5, 6] : [5, 6, 7], views: views({ i, seats: { [i]: 'cur' }, [c === 'R' ? 'rq' : 'dq']: { [(c === 'R' ? radiant : dire).length - 1]: 'cur' } }),
-        html: `<p>Seat ${i} holds ${c === 'R' ? 'an R' : 'a D'}, so the number ${i} joins the back of <code>${q}</code>.${i === 0 ? ' <code>senate.charAt(i)</code> reads the letter at seat <code>i</code>. In the first round a senator\'s turn number is simply his seat number.' : ''}</p>`,
+        html: `<p>Seat ${i} holds ${c === 'R' ? 'an R' : 'a D'}, so the number ${i} joins the back of <code>${q}</code>.${i === 0 ? ` <code>${L('senate.charAt(i)', 'senate[i]')}</code> reads the letter at seat <code>i</code>. In the first round a senator's turn number is simply his seat number.` : ''}</p>`,
       });
     }
 
@@ -61,7 +61,7 @@
       r.step({
         phase: 1, lines: [9, 10, 11], views: views({ r: rr, d: dd, seats: { [seat(rr)]: 'read', [seat(dd)]: 'read' }, rq: { 0: 'read' }, dq: { 0: 'read' }, hot: ['r', 'd'] }),
         html: `<p>Both queues still have senators, so the fight goes on. Look at the two fronts: Radiant's next senator acts at turn ${turn(rr)}, Dire's at turn ${turn(dd)}.</p>`
-          + (fight === 1 ? `<p><code>poll()</code> takes the front number out of a queue. Both fronts are taken out, and only the winner will be put back.</p>` : ''),
+          + (fight === 1 ? `<p><code>${L('poll()', 'popleft()')}</code> takes the front number out of a queue. Both fronts are taken out, and only the winner will be put back.</p>` : ''),
       });
       radiant.shift(); dire.shift();
       const rWins = rr < dd;
@@ -86,7 +86,7 @@
       phase: 1, lines: [9, 15], views: views({ seats, [rad ? 'rq' : 'dq']: qm }), done: true,
       answer: { label: 'Winner', text: rad ? 'Radiant' : 'Dire' },
       html: `<p>The <code>${rad ? 'dire' : 'radiant'}</code> queue is empty${fight === 0 ? ' from the start' : ''}, so the loop ends: no ${rad ? 'Dire' : 'Radiant'} senator is left to vote. <span class="eq">${rad ? 'Radiant' : 'Dire'} wins.</span></p>`
-        + `<p>The last line reads: if <code>radiant</code> is empty answer "Dire", otherwise "Radiant" (<code>x ? a : b</code> is a short if/else).</p>`
+        + `<p>The last line reads: if <code>radiant</code> is empty answer "Dire", otherwise "Radiant" (<code>${L('x ? a : b', 'a if x else b')}</code> is a short if/else).</p>`
         + `<p>This is a <b>greedy</b> method: each senator takes the move that looks best right now and never goes back. Banning the opponent who would act <i>soonest</i> is safe because that opponent is the nearest threat: sparing him to ban a later one would only let him ban one of your own side first.</p>`,
     });
     return r.finish();

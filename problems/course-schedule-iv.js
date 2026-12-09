@@ -1,8 +1,10 @@
 /* Course Schedule IV: prerequisite closure with a Floyd–Warshall style reach table. Graphs come from presets. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ n, nodes, pre, queries }) {
+  function build({ n, nodes, pre, queries }, L) {
+    const T = L('true', 'True'), F = L('false', 'False'), AND = L('&&', 'and');
+    const tf = x => (x ? T : F);
     const r = recorder(['Direct arrows', 'Join through each course', 'Answer the queries']);
     const edges = pre.map(([a, b]) => ({ a, b, directed: true }));     /* pair [a, b]: a before b, arrow a -> b */
     const reach = Array.from({ length: n }, () => new Array(n).fill(false));
@@ -20,7 +22,7 @@
       { type: 'array', label: 'queries ("u → v ?" asks: must u come before v?)', items: queries.map(([u, v]) => `${u} → ${v} ?`),
         marks: { ...Object.fromEntries(ans.map((x, k) => [k, x ? 'match' : 'bad'])), ...(o.q != null ? { [o.q]: 'cur' } : {}) },
         pointers: { q: o.q ?? null }, showIndex: false, emptyText: '(no queries)' },
-      { type: 'array', label: 'ans', items: ans.map(String), marks: Object.fromEntries(ans.map((x, k) => [k, x ? 'match' : 'bad'])),
+      { type: 'array', label: 'ans', items: ans.map(tf), marks: Object.fromEntries(ans.map((x, k) => [k, x ? 'match' : 'bad'])),
         showIndex: false, emptyText: '(empty)' },
       { type: 'vars', items: { k: o.k ?? '–', i: o.i ?? '–', j: o.j ?? '–' }, hot: o.hot || [] },
     ];
@@ -33,14 +35,14 @@
     r.step({
       lines: [3], views: views(),
       html: `<p><b>Reading the picture:</b> this is a <b>graph</b>: circles called nodes (one per course) joined by lines called edges. Each edge is <b>directed</b>, an arrow with one-way meaning: <code>a → b</code> says a is a prerequisite of b. The input never contains a <b>cycle</b>, a loop of arrows that returns to its start.</p>`
-        + `<p>The table <code>reach</code> has one row and one column per course. A ✓ in row i, column j will mean "i leads to j"; a dot means "not known to". <code>queries</code> are the questions and <code>ans</code> collects one true or false per question. The chips <code>k</code>, <code>i</code>, <code>j</code> are the three loop counters.</p>`,
+        + `<p>The table <code>reach</code> has one row and one column per course. A ✓ in row i, column j will mean "i leads to j"; a dot means "not known to". <code>queries</code> are the questions and <code>ans</code> collects one ${T} or ${F} per question. The chips <code>k</code>, <code>i</code>, <code>j</code> are the three loop counters.</p>`,
     });
 
     pre.forEach(([a, b]) => { reach[a][b] = true; });
     r.step({
       lines: [4], views: views({ cells: Object.fromEntries(pre.map(([a, b]) => [a + ',' + b, 'cur'])) }),
       html: pre.length
-        ? `<p>Start with what is given. Each pair <code>[a, b]</code> is one arrow a → b, so tick row a, column b.</p><div class="calc">${pre.map(([a, b]) => `[${a}, ${b}]: reach[${a}][${b}] = true`).join('<br>')}</div><p>The table now knows every one-arrow route. Longer chains are still missing.</p>`
+        ? `<p>Start with what is given. Each pair <code>[a, b]</code> is one arrow a → b, so tick row a, column b.</p><div class="calc">${pre.map(([a, b]) => `[${a}, ${b}]: reach[${a}][${b}] = ${T}`).join('<br>')}</div><p>The table now knows every one-arrow route. Longer chains are still missing.</p>`
         : `<p>There are no pairs, so there are no arrows and nothing is ticked. No course leads to any other.</p>`,
     });
 
@@ -58,7 +60,7 @@
         recap: quiet ? `k = ${k}: no route passes through course ${k}` : undefined,
         html: `<p>Round <code>k = ${k}</code>: use course <b>${k}</b> as a stop in the middle. ${saidWhy ? '' : 'If i leads to k and k leads to j, then i leads to j. '}Column ${k} shows who leads to ${k}: <b>${into.length ? list(into) : 'nobody'}</b>. Row ${k} shows where ${k} leads: <b>${out.length ? list(out) : 'nowhere'}</b>.</p>`
           + (none
-            ? `<p>${!into.length ? `Nothing leads to ${k}` : `${k} leads nowhere`}, so no route can pass through it. The test on line 8 fails for every i and j, and the table does not change.</p>`
+            ? `<p>${!into.length ? `Nothing leads to ${k}` : `${k} leads nowhere`}, so no route can pass through it. ${L('The test on line 8', 'The <code>if</code> test')} fails for every i and j, and the table does not change.</p>`
             : `<p>So ${into.length === 1 ? `course ${into[0]}` : `each of ${list(into)}`} can reach ${out.length === 1 ? `course ${out[0]}` : `each of ${list(out)}`} by passing through ${k}.</p>`)
           + (saidWhy ? '' : `<p>The rounds go through k = 0, 1, 2… in turn. After round k the table knows every chain whose middle stops are all numbered k or less, so after the last round it knows every chain.</p>`),
       });
@@ -70,13 +72,13 @@
         if (!had) shownNew++;
         r.step({
           lines: [6, 7, 8, 9], routine: quietOld || undefined,
-          recap: quietOld ? `${i} → ${k} → ${j}: reach[${i}][${j}] was already true` : undefined,
+          recap: quietOld ? `${i} → ${k} → ${j}: reach[${i}][${j}] was already ${T}` : undefined,
           views: views({ k, i, j, hot: ['i', 'j'], marks: { [i]: 'cur', [j]: 'cur', [k]: 'read' },
             cells: { [i + ',' + k]: 'read', [k + ',' + j]: 'read', [i + ',' + j]: 'cur' } }),
           html: `<p><code>i = ${i}</code>, <code>j = ${j}</code>: ${i} leads to ${k}, and ${k} leads to ${j}.</p>`
-            + `<div class="calc">reach[${i}][${k}] && reach[${k}][${j}] = true && true → reach[${i}][${j}] = <b>true</b></div>`
+            + `<div class="calc">reach[${i}][${k}] ${AND} reach[${k}][${j}] = ${T} ${AND} ${T} → reach[${i}][${j}] = <b>${T}</b></div>`
             + (had
-              ? `<p><span class="rd">Row ${i}, column ${j} was already ticked</span>, so writing true again changes nothing.</p>`
+              ? `<p><span class="rd">Row ${i}, column ${j} was already ticked</span>, so writing ${T} again changes nothing.</p>`
               : `<p><span class="eq">New.</span> Row ${i}, column ${j} gets its tick: course ${i} is an indirect prerequisite of course ${j}${shownNew === 1 ? ' (indirect means through other courses, not by one arrow)' : ''}.</p>`),
         });
       }
@@ -87,7 +89,7 @@
       r.step({
         phase: 2, lines: [10, 11], views: views({ q, marks: { [u]: 'read', [v]: 'read' }, cells: { [u + ',' + v]: 'read' } }),
         html: `<p>Query ${q}: must course <b>${u}</b> come before course <b>${v}</b>? ${q === 0 ? 'The table is finished, so just read ' : 'Read '}row ${u}, column ${v}.</p>`
-          + `<div class="calc">reach[${u}][${v}] = <b>${yes}</b></div>`
+          + `<div class="calc">reach[${u}][${v}] = <b>${tf(yes)}</b></div>`
           + (yes
             ? `<p><span class="eq">Yes.</span> ${pre.some(([a, b]) => a === u && b === v) ? `There is a direct arrow ${u} → ${v}.` : `A chain of arrows leads from ${u} to ${v}.`}</p>`
             : `<p><span class="no">No.</span> No chain of arrows leads from ${u} to ${v}${reach[v][u] ? `; the arrows run the other way, from ${v} to ${u}` : ''}.</p>`),
@@ -97,11 +99,16 @@
 
     r.step({
       phase: 2, lines: [12], done: true, views: views(),
-      answer: queries.length ? { label: 'Answers', slots: ans.map(String) } : { label: 'Answers', text: '[] (no queries)' },
-      html: `<p><span class="eq">Return [${list(ans)}].</span></p><p>This is correct because the table ticks a pair exactly when some chain of arrows joins it: every chain was built by joining two shorter routes at one of its middle courses, and every course had its turn as the middle.</p>`,
+      answer: queries.length ? { label: 'Answers', slots: ans.map(tf) } : { label: 'Answers', text: '[] (no queries)' },
+      html: `<p><span class="eq">Return [${list(ans.map(tf))}].</span></p><p>This is correct because the table ticks a pair exactly when some chain of arrows joins it: every chain was built by joining two shorter routes at one of its middle courses, and every course had its turn as the middle.</p>`,
     });
     return r.finish();
   }
+
+  const insight = (yes, and) => `<span class="k">start: reach[a][b] = ${yes} for every pair [a, b]</span>
+reach[i][k] ${and} reach[k][j]   <span class="k">→ reach[i][j] = ${yes}</span>
+<span class="k">k is the outer loop: after round k, every chain whose middle</span>
+<span class="k">courses are all ≤ k is in the table (Floyd–Warshall)</span>`;
 
   AlgoLab.register({
     id: 'course-schedule-iv',
@@ -111,10 +118,7 @@
     goal: 'For each pair of courses asked about, say whether the first must be taken before the second, directly or through other courses.',
     complexity: 'O(n³ + q) time · O(n²) space',
     idea: 'Here each pair [a, b] says course a is a prerequisite of course b, and prerequisites chain: if a comes before b and b before c, then a comes before c. Searching the graph afresh for every query repeats work. Instead fill a table reach[i][j] once, by letting every course k take a turn as the stop in the middle of a route, and answer each query with one look-up.',
-    insight: `<span class="k">start: reach[a][b] = true for every pair [a, b]</span>
-reach[i][k] &amp;&amp; reach[k][j]   <span class="k">→ reach[i][j] = true</span>
-<span class="k">k is the outer loop: after round k, every chain whose middle</span>
-<span class="k">courses are all ≤ k is in the table (Floyd–Warshall)</span>`,
+    insight: both(insight('true', '&amp;&amp;'), insight('True', 'and')),
     code: { lang: 'Java', lines: [
       'List<Boolean> checkIfPrerequisite(int n,',
       '        int[][] prerequisites, int[][] queries) {',
@@ -143,10 +147,10 @@ reach[i][k] &amp;&amp; reach[k][j]   <span class="k">→ reach[i][j] = true</spa
     legend: [
       { tone: 'cur', label: 'working on: the pair i, j and its table cell being written' },
       { tone: 'read', label: 'comparing: the middle course k and the two cells being read; a query being looked up' },
-      { tone: 'match', label: 'accepted: query answered true' },
-      { tone: 'bad', label: 'rejected: query answered false' },
+      { tone: 'match', label: both('accepted: query answered true', 'accepted: query answered True') },
+      { tone: 'bad', label: both('rejected: query answered false', 'rejected: query answered False') },
     ],
-    answerHint: 'One true or false per query, read from the finished table.',
+    answerHint: both('One true or false per query, read from the finished table.', 'One True or False per query, read from the finished table.'),
     openAt: 5,
     build,
   });

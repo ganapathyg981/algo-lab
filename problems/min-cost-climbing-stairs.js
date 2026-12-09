@@ -1,20 +1,21 @@
 /* Min Cost Climbing Stairs: dp[i] = cheapest total paid to arrive on step i. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ cost }) {
+  function build({ cost }, L) {
     const c = cost.slice(), n = c.length;
     if (n < 2) throw new Error('The staircase needs at least 2 steps.');
     const r = recorder(['Start values', 'Fill the table']);
     const dp = Array(n + 1).fill('?');              /* '?' = not computed yet */
     const costRow = [...c, 'top'];                  /* a last cell for the top, so both rows line up */
     let viaOne = '–', viaTwo = '–';
+    const one = L('viaOne', 'via_one'), two = L('viaTwo', 'via_two');   /* the two totals, as each language names them */
 
     const views = (i, o = {}) => [
       { type: 'array', label: 'cost (price to pay when you step off that step)', items: costRow, marks: o.cost || {} },
       { type: 'array', label: 'dp (dp[i] = cheapest total paid to arrive on step i)', items: dp, marks: o.dp || {},
         pointers: { i: i ?? null } },
-      { type: 'vars', items: { i: i ?? '–', viaOne, viaTwo }, hot: o.hot || [] },
+      { type: 'vars', items: { i: i ?? '–', [one]: viaOne, [two]: viaTwo }, hot: o.hot || [] },
     ];
 
     r.step({
@@ -24,12 +25,12 @@
     });
     r.step({
       lines: [1, 2], views: views(null),
-      html: `<p><b>Reading the picture:</b> the row <code>cost</code> shows the price of each step, with positions (indices) counted from 0, and its last cell marks the <b>top</b>, the floor above step ${n - 1}, which has no price. The row <code>dp</code> is the table: <code>dp[i]</code> will hold the cheapest total paid to arrive on step <code>i</code>, and a <b>?</b> means "not computed yet" (Java really stores 0 there until we write). The pointer and chip <code>i</code> show the cell being filled. The chips <code>viaOne</code> and <code>viaTwo</code> will show the two totals being compared.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>cost</code> shows the price of each step, with positions (indices) counted from 0, and its last cell marks the <b>top</b>, the floor above step ${n - 1}, which has no price. The row <code>dp</code> is the table: <code>dp[i]</code> will hold the cheapest total paid to arrive on step <code>i</code>, and a <b>?</b> means "not computed yet" (${L('Java', 'the list')} really stores 0 there until we write). The pointer and chip <code>i</code> show the cell being filled. The chips <code>${one}</code> and <code>${two}</code> will show the two totals being compared.</p>`,
     });
 
     r.step({
       lines: [2, 3], views: views(null),
-      html: `<p><code>cost.length</code> is the number of steps, so <code>n = ${n}</code>. Line 3 makes the table: <code>new int[n + 1]</code> is a row of ${n} + 1 = ${n + 1} whole numbers, one for each step and one more for the top, which is position ${n}.</p>`
+      html: `<p><code>${L('cost.length', 'len(cost)')}</code> is the number of steps, so <code>n = ${n}</code>. Line 3 makes the table: ${L(`<code>new int[n + 1]</code> is a row of ${n} + 1 = ${n + 1} whole numbers`, `<code>[0] * (n + 1)</code> is a list of ${n} + 1 = ${n + 1} zeros`)}, one for each step and one more for the top, which is position ${n}.</p>`
         + `<p>Solving small cases first and reusing their answers from a table is called <b>dynamic programming</b>, or DP. That is why the table is named <code>dp</code>.</p>`,
     });
 
@@ -48,8 +49,8 @@
       const kind = viaOne < viaTwo ? 'one' : viaTwo < viaOne ? 'two' : 'tie';
       seen[kind] = (seen[kind] || 0) + 1;
       const where = i === n ? 'the top' : `step ${i}`;
-      const calc = `<div class="calc">viaOne = dp[${i - 1}] + cost[${i - 1}] = ${dp[i - 1]} + ${c[i - 1]} = <b>${viaOne}</b></div>`
-        + `<div class="calc">viaTwo = dp[${i - 2}] + cost[${i - 2}] = ${dp[i - 2]} + ${c[i - 2]} = <b>${viaTwo}</b></div>`
+      const calc = `<div class="calc">${one} = dp[${i - 1}] + cost[${i - 1}] = ${dp[i - 1]} + ${c[i - 1]} = <b>${viaOne}</b></div>`
+        + `<div class="calc">${two} = dp[${i - 2}] + cost[${i - 2}] = ${dp[i - 2]} + ${c[i - 2]} = <b>${viaTwo}</b></div>`
         + `<div class="calc">dp[${i}] = min(${viaOne}, ${viaTwo}) = <b>${dp[i]}</b></div>`;
       const verdict = kind === 'one' ? `Coming from step ${i - 1} is cheaper, so <code>dp[${i}]</code> is ${dp[i]}.`
         : kind === 'two' ? `Coming from step ${i - 2} is cheaper, so <code>dp[${i}]</code> is ${dp[i]}.`
@@ -57,7 +58,7 @@
       let html;
       if (i === 2) {
         html = `<p>The loop starts at <code>i = 2</code>, the first cell without a value. What is the cheapest way to arrive on ${where}?</p>`
-          + `<p>Think about the <b>last move</b>. It is either a 1-step up from step 1 or a 2-step up from step 0. To leave a step you must first arrive on it as cheaply as possible, which the table already knows, and then pay that step's price. So each choice costs "cheapest arrival there" plus "price of that step", and we keep the smaller of the two. <code>Math.min(a, b)</code> gives the smaller of two numbers.</p>`
+          + `<p>Think about the <b>last move</b>. It is either a 1-step up from step 1 or a 2-step up from step 0. To leave a step you must first arrive on it as cheaply as possible, which the table already knows, and then pay that step's price. So each choice costs "cheapest arrival there" plus "price of that step", and we keep the smaller of the two. <code>${L('Math.min(a, b)', 'min(a, b)')}</code> gives the smaller of two numbers.</p>`
           + calc
           + `<p>${verdict} A rule like this, which builds a new answer from earlier answers, is called a <b>recurrence</b>. Amber cells are read, the blue cell is written.</p>`;
       } else {
@@ -68,7 +69,7 @@
       r.step({
         phase: 1, lines: [6, 7, 8, 9], routine: i >= 4 && i < n && seen[kind] > 2,
         recap: `dp[${i}] = min(${dp[i - 1]} + ${c[i - 1]}, ${dp[i - 2]} + ${c[i - 2]}) = ${dp[i]}`,
-        views: views(i, { cost: { [i - 1]: 'read', [i - 2]: 'read' }, dp: { [i - 1]: 'read', [i - 2]: 'read', [i]: 'cur' }, hot: ['i', 'viaOne', 'viaTwo'] }),
+        views: views(i, { cost: { [i - 1]: 'read', [i - 2]: 'read' }, dp: { [i - 1]: 'read', [i - 2]: 'read', [i]: 'cur' }, hot: ['i', one, two] }),
         html,
       });
     }
@@ -76,7 +77,7 @@
     r.step({
       lines: [6, 11], views: views(null, { cost: { [n]: 'match' }, dp: { [n]: 'match' } }), done: true,
       answer: { label: 'Cheapest climb', text: dp[n] },
-      html: `<p><code>i</code> would now be ${n + 1}, which is no longer <code>&lt;= n</code>, so the loop ends and line 11 returns <code>dp[${n}]</code>, the cell for the top.</p>`
+      html: `<p>${L(`<code>i</code> would now be ${n + 1}, which is no longer <code>&lt;= n</code>, so the loop ends and line 11`, `<code>range(2, n + 1)</code> stops after ${n}, so there is no next <code>i</code>. The loop ends and line 10`)} returns <code>dp[${n}]</code>, the cell for the top.</p>`
         + `<p><span class="eq">The cheapest climb costs ${dp[n]}.</span> This is correct because any climb must reach the top from one of the two steps below it, and for each of those the table already held the cheapest possible total, so the smaller of the two choices cannot be beaten.</p>`,
     });
     return r.finish();

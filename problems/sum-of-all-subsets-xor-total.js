@@ -14,10 +14,10 @@
     '    return with + without;',
     '}',
   ];
-  const L = s => CODE.findIndex(l => l.includes(s)) + 1;
+  const ln = s => CODE.findIndex(l => l.includes(s)) + 1;
   const fmt = a => '[' + a.join(', ') + ']';
 
-  function build({ nums }) {
+  function build({ nums }, L) {
     const n = nums.length;
     if (n < 1 || n > 3) throw new Error('Give 1 to 3 numbers, so the tree fits on the page.');
     if (nums.some(x => x < 1 || x > 20)) throw new Error('Each number must be between 1 and 20.');
@@ -64,13 +64,13 @@
 
     const a0 = nums[0], b0 = n > 1 ? nums[1] : nums[0];
     r.step({
-      lines: [L('subsetXORSum'), L('return dfs')], views: views(0), answer: ans(),
+      lines: [ln('subsetXORSum'), ln('return dfs')], views: views(0), answer: ans(),
       html: `<p>Goal: for every subset of ${fmt(nums)} (every way of picking some of the numbers, including none of them), work out the subset's XOR total, then add all those totals together.</p>`
-        + `<p>XOR, written <code>^</code> in Java, compares two numbers bit by bit in binary (the 0-and-1 form a computer stores): the result has a 1 where the two bits differ and a 0 where they are the same. A subset's XOR total is all its numbers XOR-ed together; the empty subset has total 0.</p><div class="calc">${a0} ^ ${b0}:  ${bin(a0)} ^ ${bin(b0)} = ${bin(a0 ^ b0)} = <b>${a0 ^ b0}</b></div>`
+        + `<p>XOR, written <code>^</code> in ${L('Java', 'Python')}, compares two numbers bit by bit in binary (the 0-and-1 form a computer stores): the result has a 1 where the two bits differ and a 0 where they are the same. A subset's XOR total is all its numbers XOR-ed together; the empty subset has total 0.</p><div class="calc">${a0} ^ ${b0}:  ${bin(a0)} ^ ${bin(b0)} = ${bin(a0 ^ b0)} = <b>${a0 ^ b0}</b></div>`
         + `<p>Plan: go through the numbers one at a time and make a decision for each: take it or skip it. Try one choice, explore everything that follows from it, then come back and try the other. That pattern, <b>choose, explore, come back</b>, is called backtracking. ${n} numbers with 2 choices each give ${2 ** n} subsets, and every one must be visited.</p>`,
     });
     r.step({
-      lines: [L('subsetXORSum'), L('return dfs')], views: views(0), answer: ans(),
+      lines: [ln('subsetXORSum'), ln('return dfs')], views: views(0), answer: ans(),
       html: `<p>Reading the picture: the <b>decision tree</b> grows as the code runs. The dot is the start, with nothing decided. Each level below decides one number: a node on the left showing the number means "take it", a node on the right showing ✗ means "skip it". The small number under a node is <code>total</code>, the XOR of everything taken on the way down to it.</p><p>In <b>nums</b>, the pointer <code>i</code> marks the number being decided next. The next row lists the numbers taken on the current path, and the last row collects each finished subset with its total.</p>`,
     });
 
@@ -82,9 +82,9 @@
         leaves.push({ taken: taken(), total });
         sum += total;
         r.step({
-          lines: [L('i == nums.length')], views: views(total, ['sum of finished totals']), answer: ans(),
+          lines: [ln('i == nums.length')], views: views(total, ['sum of finished totals']), answer: ans(),
           html: firstLeaf
-            ? `<p><code>i = ${n}</code> equals <code>nums.length</code>: every number has a decision, so there is nothing left to choose. This stopping point of a recursion is called the <b>base case</b>.</p><p><span class="eq">The subset ${fmt(taken())} is finished and its XOR total is ${total}.</span> Return ${total} to the caller. The node turns green: a finished subset.</p>`
+            ? `<p><code>i = ${n}</code> equals <code>${L('nums.length', 'len(nums)')}</code>: every number has a decision, so there is nothing left to choose. This stopping point of a recursion is called the <b>base case</b>.</p><p><span class="eq">The subset ${fmt(taken())} is finished and its XOR total is ${total}.</span> Return ${total} to the caller. The node turns green: a finished subset.</p>`
             : `<p><code>i = ${n}</code>: every number is decided. <span class="eq">The ${taken().length ? '' : 'empty '}subset ${fmt(taken())} has XOR total ${total}.</span> Return ${total}.</p>`,
         });
         firstLeaf = false;
@@ -98,13 +98,13 @@
       notes[lc] = String(t2);
       stack.push(lc); dec.push(true);
       r.step({
-        lines: [L('int with =')], views: views(t2, ['total']), answer: ans(),
+        lines: [ln('int with =')], views: views(t2, ['total']), answer: ans(),
         html: (firstTake
           ? `<p><b>Choose.</b> The first decision is about <code>nums[${i}] = ${v}</code>: take it. A node "${v}" appears on the left, and the total carried down becomes <code>total ^ ${v}</code>.</p>`
           : `<p>Decide <code>nums[${i}] = ${v}</code>, with ${taken().length > 1 ? fmt(taken().slice(0, -1)) : 'nothing'} taken so far and total ${total}. First choice: take it.</p>`)
           + `<div class="calc">${total} ^ ${v}:  ${bin(total)} ^ ${bin(v)} = ${bin(t2)} = <b>${t2}</b></div>`
           + (firstTake
-            ? `<p><b>Explore.</b> <code>dfs(nums, ${i + 1}, ${t2})</code>: the method calls itself to decide the next number. That is recursion: a method calling itself, and when the inner call finishes, the code comes back to this exact line with the inner call's answer.</p>`
+            ? `<p><b>Explore.</b> <code>dfs(nums, ${i + 1}, ${t2})</code>: the ${L('method', 'function')} calls itself to decide the next number. That is recursion: a ${L('method', 'function')} calling itself, and when the inner call finishes, the code comes back to this exact line with the inner call's answer.</p>`
             : ''),
       });
       firstTake = false;
@@ -116,7 +116,7 @@
       notes[rc] = String(total);
       stack.push(rc); dec.push(false);
       r.step({
-        lines: [L('int without =')], views: views(total, []), answer: ans(),
+        lines: [ln('int without =')], views: views(total, []), answer: ans(),
         html: firstSkip
           ? `<p><b>Come back.</b> The "take ${v}" branch returned ${withV}, and the code is back in the call that decides <code>nums[${i}] = ${v}</code>. Nothing has to be cleaned up: <code>total ^ ${v}</code> was handed down as a new value, so this call's own <code>total</code> is still ${total}.</p><p>Now the other choice: skip ${v}. A node ✗ appears on the right and the total stays ${total}.</p>`
           : `<p>Back at the decision for <code>nums[${i}] = ${v}</code>, where total is ${total}. The "take ${v}" branch returned <b>${withV}</b>. Now the other choice: skip ${v}, so the total stays ${total}.</p>`,
@@ -130,8 +130,8 @@
       notes[id] = (id === 0 ? '' : total + ' ') + '↑' + ret;
       if (id !== 0) {
         r.step({
-          lines: [L('return with + without')], views: views(total, []), answer: ans(),
-          html: `<p>Both choices for <code>nums[${i}] = ${v}</code> are explored${taken().length ? `, with ${fmt(taken())} taken above` : ', with nothing taken above'}. Add the two answers and pass the sum up.</p><div class="calc">with ${v} = ${withV}, without ${v} = ${withoutV} → return ${withV} + ${withoutV} = <b>${ret}</b></div>`
+          lines: [ln('return with + without')], views: views(total, []), answer: ans(),
+          html: `<p>Both choices for <code>nums[${i}] = ${v}</code> are explored${taken().length ? `, with ${fmt(taken())} taken above` : ', with nothing taken above'}. Add the two answers and pass the sum up.</p><div class="calc">${L(`with ${v} = ${withV}, without ${v} = ${withoutV}`, `with_it = ${withV}, without = ${withoutV}`)} → return ${withV} + ${withoutV} = <b>${ret}</b></div>`
             + (firstRet ? `<p>The ↑${ret} under the node is what it sent back: the sum of every green leaf below it.</p>` : ''),
         });
         firstRet = false;
@@ -141,9 +141,9 @@
         stack.length = 0;
         const list = leaves.map(l => l.total).join(' + ');
         r.step({
-          lines: [L('return with + without'), L('return dfs')], views: views(total, ['sum of finished totals']), done: true,
+          lines: [ln('return with + without'), ln('return dfs')], views: views(total, ['sum of finished totals']), done: true,
           answer: { label: 'Sum of all XOR totals', text: ret },
-          html: `<p>Both choices for <code>nums[0] = ${v}</code> are explored, so the whole tree is finished.</p><div class="calc">with ${v} = ${withV}, without ${v} = ${withoutV} → ${withV} + ${withoutV} = <b>${ret}</b></div><p><span class="eq">The answer is ${ret}</span> (${list}). It is correct because each of the ${2 ** n} leaves is a different set of take-or-skip decisions, so every subset was counted exactly once.</p>`,
+          html: `<p>Both choices for <code>nums[0] = ${v}</code> are explored, so the whole tree is finished.</p><div class="calc">${L(`with ${v} = ${withV}, without ${v} = ${withoutV}`, `with_it = ${withV}, without = ${withoutV}`)} → ${withV} + ${withoutV} = <b>${ret}</b></div><p><span class="eq">The answer is ${ret}</span> (${list}). It is correct because each of the ${2 ** n} leaves is a different set of take-or-skip decisions, so every subset was counted exactly once.</p>`,
         });
       }
       return ret;

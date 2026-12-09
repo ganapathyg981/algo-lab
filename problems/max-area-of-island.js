@@ -30,7 +30,7 @@
   ];
   const DIRS = [['down', 1, 0, 19], ['up', -1, 0, 20], ['right', 0, 1, 21], ['left', 0, -1, 22]];
 
-  function build({ grid }) {
+  function build({ grid }, L) {
     if (!Array.isArray(grid) || !grid.length || !Array.isArray(grid[0]) || !grid[0].length) throw new Error('The grid needs at least one cell.');
     const m = grid.length, n = grid[0].length;
     if (m > 5 || n > 6) throw new Error('The grid can have at most 5 rows and 6 columns.');
@@ -160,7 +160,7 @@
           html: `<p>The main loop reaches ${at(row, col)}, which holds 1: land that nobody has visited, so a new island starts here. The loop calls <code>dfs${at(row, col)}</code> to measure it.</p>`
             + (first
               ? `<p>The call first marks the cell as <b>visited</b>, meaning "already counted, do not count again". The code does that by overwriting the 1 with 0, as if the land sank; the picture shows sunk land in grey. Then it sets <code>area = 1</code> for this one cell.</p>`
-                + `<p>Spreading from one cell to everything joined to it is called a <b>flood fill</b>. Here it is done by <b>depth-first search (DFS)</b>: keep stepping to a neighbour as far as possible, and only then come back and try the other directions. <code>dfs</code> does this with <b>recursion</b>: the method calls itself for a neighbour and comes back here when that call has finished. It will look down, up, right and left, in that order, and <code>area += ...</code> adds whatever each of those calls returns.</p>`
+                + `<p>Spreading from one cell to everything joined to it is called a <b>flood fill</b>. Here it is done by <b>depth-first search (DFS)</b>: keep stepping to a neighbour as far as possible, and only then come back and try the other directions. <code>dfs</code> does this with <b>recursion</b>: the ${L('method', 'function')} calls itself for a neighbour and comes back here when that call has finished. It will look down, up, right and left, in that order, and <code>area += ...</code> adds whatever each of those calls returns.</p>`
               : `<p>The call sinks this cell, sets <code>area = 1</code>, and flood-fills the rest of island ${islands} in the same way: down, up, right, left.</p>`),
         });
         const k = dfs(row, col, first);
@@ -169,7 +169,7 @@
         if (k > best) { best = k; bestIsland = islands; }
         r.step({
           lines: [23, 6], views: views({}, ['best']), answer: ans(),
-          html: `<p><code>dfs${at(row, col)}</code> has tried all four directions and returns ${k} to the main loop: <span class="eq">island ${islands} has an area of ${cells(k)}.</span> <code>Math.max</code> picks the larger of two numbers, so <code>best</code> ${k > before ? 'takes the new area' : 'keeps its value'}.</p><div class="calc">best = max(${before}, ${k}) = <b>${best}</b></div>`,
+          html: `<p><code>dfs${at(row, col)}</code> has tried all four directions and returns ${k} to the main loop: <span class="eq">island ${islands} has an area of ${cells(k)}.</span> <code>${L('Math.max', 'max')}</code> picks the larger of two numbers, so <code>best</code> ${k > before ? 'takes the new area' : 'keeps its value'}.</p><div class="calc">best = max(${before}, ${k}) = <b>${best}</b></div>`,
         });
       }
     }

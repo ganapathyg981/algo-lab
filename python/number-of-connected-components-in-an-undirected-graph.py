@@ -1,9 +1,11 @@
-parent: list[int] = []  #@1
-
-
 def count_components(n: int, edges: list[list[int]]) -> int:  #@3
-    global parent
     parent = list(range(n))  # every node starts as its own root  #@4,5
+
+    def find(x: int) -> int:  #@18
+        while parent[x] != x:  #@19
+            x = parent[x]  #@19
+        return x  #@20
+
     count = n  #@6
     for e in edges:  #@7
         root_a = find(e[0])  #@8
@@ -12,12 +14,6 @@ def count_components(n: int, edges: list[list[int]]) -> int:  #@3
             parent[root_a] = root_b  # union  #@11
             count -= 1  #@12
     return count  #@15
-
-
-def find(x: int) -> int:  #@18
-    while parent[x] != x:  #@19
-        x = parent[x]  #@19
-    return x  #@20
 
 # ---- tests (not shown in the app) ----
 assert count_components(7, [[0, 1], [1, 2], [3, 4], [0, 2], [5, 3]]) == 3

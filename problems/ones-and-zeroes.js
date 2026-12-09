@@ -2,7 +2,7 @@
 (function () {
   const { recorder, esc } = AlgoLab;
 
-  function build({ strs, m, n }) {
+  function build({ strs, m, n }, L) {
     const list = String(strs).split(',').filter(Boolean);
     if (!list.length || list.length > 5) throw new Error('Enter 1 to 5 strings separated by commas.');
     if (list.some(w => !/^[01]{1,5}$/.test(w))) throw new Error('Each string needs 1 to 5 characters, only 0 and 1.');
@@ -38,7 +38,7 @@
     r.step({
       lines: [2], views: views(),
       html: `<p>What a cell means: <code>dp[i][j]</code> is the largest number of strings, chosen only from the strings looked at so far, that together use at most i zeros and at most j ones.</p>`
-        + `<p>No string has been looked at yet, so nothing can be picked whatever the budget: every cell is 0. This is the <b>base case</b>, the part known without any work, and Java fills a new <code>int</code> table with 0 for us. The bottom-right cell <code>dp[${m}][${n}]</code> is the full budget, so it will hold the answer at the end.</p>`,
+        + `<p>No string has been looked at yet, so nothing can be picked whatever the budget: every cell is 0. This is the <b>base case</b>, the part known without any work, and ${L('Java fills a new <code>int</code> table with 0 for us', 'the code builds the table already full of 0')}. The bottom-right cell <code>dp[${m}][${n}]</code> is the full budget, so it will hold the answer at the end.</p>`,
     });
 
     const shown = {};
@@ -50,7 +50,7 @@
       const cellsHit = fits ? (m - zeros + 1) * (n - ones + 1) : 0;
       r.step({
         phase: 1, lines: [3, 4, 5, 6, 7], views: views({ k, zeros, ones, hot: ['zeros', 'ones'] }),
-        html: `<p>${saidCount ? `Next string: ${qs(w)}.` : `Take the first string, ${qs(w)}. <code>for (String s : strs)</code> means "do this for each string in turn", and the inner loop walks over its characters, adding 1 to <code>zeros</code> or to <code>ones</code> (<code>++</code> means "add 1").`}</p>`
+        html: `<p>${saidCount ? `Next string: ${qs(w)}.` : `Take the first string, ${qs(w)}. <code>${L('for (String s : strs)', 'for s in strs')}</code> means "do this for each string in turn", and the inner loop walks over its characters, adding 1 to <code>zeros</code> or to <code>ones</code> (<code>${L('++', '+= 1')}</code> means "add 1").`}</p>`
           + `<div class="calc">${qs(w)}: zeros = <b>${zeros}</b>, ones = <b>${ones}</b></div>`
           + (fits
             ? `<p>Only budgets of at least ${plural(zeros, 'zero')} and ${plural(ones, 'one')} can afford it: ${zeros === m ? `row i = ${m}` : `rows i = ${zeros} to ${m}`}, ${ones === n ? `column j = ${n}` : `columns j = ${ones} to ${n}`}, ${cellsHit} cell${cellsHit === 1 ? '' : 's'}. The loops visit just those; every other cell keeps its value.</p>`
@@ -71,7 +71,7 @@
             recap: better ? `dp[${i}][${j}] = ${take} by taking ${qs(w)}` : `taking ${qs(w)} did not beat a cell's current value`,
             views: views({ k, zeros, ones, i, j, gm: { [si + ',' + sj]: 'read', [i + ',' + j]: 'cur' }, hot: ['i', 'j'] }),
             html: (explainRule
-              ? `<p>Budget i = ${i} zeros, j = ${j} ones, with ${qs(w)} in hand. There are two choices. <b>Leave it out:</b> the cell keeps what it had, <code>dp[${i}][${j}]</code> = ${skip}. <b>Take it:</b> it uses up ${plural(zeros, 'zero')} and ${plural(ones, 'one')}, which leaves a budget of ${si} and ${sj} for the earlier strings. The best they can do with that is <code>dp[${si}][${sj}]</code> = ${dp[si][sj]}, and this string adds 1.</p><p>Keep the larger. <code>Math.max(a, b)</code> gives the larger of two numbers. The rule is right because any choice of strings either contains this string or does not, and both cases are covered.</p>`
+              ? `<p>Budget i = ${i} zeros, j = ${j} ones, with ${qs(w)} in hand. There are two choices. <b>Leave it out:</b> the cell keeps what it had, <code>dp[${i}][${j}]</code> = ${skip}. <b>Take it:</b> it uses up ${plural(zeros, 'zero')} and ${plural(ones, 'one')}, which leaves a budget of ${si} and ${sj} for the earlier strings. The best they can do with that is <code>dp[${si}][${sj}]</code> = ${dp[si][sj]}, and this string adds 1.</p><p>Keep the larger. <code>${L('Math.max(a, b)', 'max(a, b)')}</code> gives the larger of two numbers. The rule is right because any choice of strings either contains this string or does not, and both cases are covered.</p>`
               : `<p>${firstCell ? `${qs(w)} needs ${plural(zeros, 'zero')} and ${plural(ones, 'one')}. Start at the full budget. ` : ''}Budget i = ${i}, j = ${j}: leave ${qs(w)} out and keep ${skip}, or take it and add 1 to <code>dp[${i} - ${zeros}][${j} - ${ones}]</code> = <code>dp[${si}][${sj}]</code> = ${dp[si][sj]}.</p>`)
               + `<div class="calc">dp[${i}][${j}] = max(${skip}, dp[${si}][${sj}] + 1) = max(${skip}, ${take}) = <b>${dp[i][j]}</b>  ${better ? '<span class="eq">take it</span>' : '<span class="rd">no gain, cell unchanged</span>'}</div>`
               + (explainOrder ? `<p>Notice the order: <code>i</code> and <code>j</code> count <i>down</i> from the largest budget. The cell that is read lies up and to the left of the cell being written, so it has not been visited yet for ${qs(w)} and still describes the earlier strings only. Counting upwards would read cells that already include ${qs(w)}, and the same string could be taken twice.</p>` : ''),

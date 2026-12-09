@@ -1,7 +1,7 @@
 /* Sudoku Solver: fill the first empty cell with the first digit that fits, recurse, undo on a dead end.
    The code shown is the real 9 x 9 solver; the picture runs the same logic on a 4 x 4 board with 2 x 2 boxes. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const CODE = [
     'static boolean solve(char[][] b) {',
@@ -31,14 +31,14 @@
     '    return true;',
     '}',
   ];
-  const L = s => CODE.findIndex(l => l.includes(s)) + 1;
+  const ln = s => CODE.findIndex(l => l.includes(s)) + 1;
   const N = 4, B = 2;
   const IDX = ['0', '1', '2', '3'];
   const BOXMAP = [['A', 'A', 'B', 'B'], ['A', 'A', 'B', 'B'], ['C', 'C', 'D', 'D'], ['C', 'C', 'D', 'D']];
   const at = (r, c) => `(${r}, ${c})`;
   const list = xs => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1] : String(xs[0]));
 
-  function build({ board }) {
+  function build({ board }, L) {
     if (!Array.isArray(board) || board.length !== N || board.some(row => !/^[1-4.]{4}$/.test(row))) throw new Error('The board must be 4 rows of 4 characters, each 1 to 4 or a dot.');
     const b = board.map(row => row.split(''));
     const given = b.map(row => row.map(ch => ch !== '.'));
@@ -122,15 +122,15 @@
           let note = '';
           if (hit.kind === 'box' && firstBox) {
             firstBox = false;
-            note = `<p>The code finds the box from the cell: <code>3 * (r / 3)</code> is the top row of the box (integer division drops the fraction), and <code>i / 3</code>, <code>i % 3</code> walk through its cells. On this small board that is 2 × (${row} / 2) = ${B * Math.floor(row / B)} and 2 × (${col} / 2) = ${B * Math.floor(col / B)}: the box whose top-left corner is ${at(B * Math.floor(row / B), B * Math.floor(col / B))}, box ${BOXMAP[row][col]}.</p>`;
+            note = `<p>The code finds the box from the cell: <code>${L('3 * (r / 3)', '3 * (r // 3)')}</code> is the top row of the box (${L('integer division drops the fraction', '<code>//</code> is integer division: it drops the fraction')}), and <code>${L('i / 3', 'i // 3')}</code>, <code>i % 3</code> walk through its cells. On this small board that is 2 × (${row} ${L('/', '//')} 2) = ${B * Math.floor(row / B)} and 2 × (${col} ${L('/', '//')} 2) = ${B * Math.floor(col / B)}: the box whose top-left corner is ${at(B * Math.floor(row / B), B * Math.floor(col / B))}, box ${BOXMAP[row][col]}.</p>`;
           }
           const where = hit.kind === 'box' ? `in the same box (box ${BOXMAP[row][col]})` : `in the same ${hit.kind}`;
           r.step({
             routine, recap: `${d} cannot go in ${at(row, col)}: already in its ${hit.kind}`,
-            lines: [L('for (char d'), L('!valid(b, r, c, d)'), L(hit.kind === 'row' ? 'same row' : hit.kind === 'column' ? 'same column' : 'same 3×3 box')],
+            lines: [ln('for (char d'), ln('!valid(b, r, c, d)'), ln(hit.kind === 'row' ? 'same row' : hit.kind === 'column' ? 'same column' : 'same 3×3 box')],
             views: views({ r: row, c: col, d, cellText: String(d), dTone: 'bad', extra: { [k]: 'bad', [key(hit.r, hit.c)]: 'read' }, hot: ['d'] }), answer: ans(),
             html: scan + `<p>Cell ${at(row, col)}: try <b>${d}</b>. <span class="no">Rejected.</span> There is already a ${d} ${where}, at ${at(hit.r, hit.c)}.</p>`
-              + (firstReject ? `<p><code>valid</code> looks along the row, down the column and through the box of the cell, and answers false as soon as it meets the same digit. <code>continue</code> then jumps to the next digit.</p>` : '')
+              + (firstReject ? `<p><code>valid</code> looks along the row, down the column and through the box of the cell, and answers ${L('false', '<code>False</code>')} as soon as it meets the same digit. <code>continue</code> then jumps to the next digit.</p>` : '')
               + note + (d === N ? `<p>4 was the last digit, so no digit fits here.</p>` : ''),
           });
           firstReject = false;
@@ -141,11 +141,11 @@
         b[row][col] = String(d);
         const left = b.flat().filter(ch => ch === '.').length;
         r.step({
-          lines: [L('for (char d'), L('!valid(b, r, c, d)'), L('// place'), L('// explore')],
+          lines: [ln('for (char d'), ln('!valid(b, r, c, d)'), ln('// place'), ln('// explore')],
           views: views({ r: row, c: col, d, dTone: 'match', extra: { [k]: 'match' }, hot: ['d', 'empty cells'] }), answer: ans(),
           html: scan + `<p>Cell ${at(row, col)}: try <b>${d}</b>. <span class="eq">It fits:</span> no ${d} in row ${row}, in column ${col} or in box ${BOXMAP[row][col]}. Write it in.</p>`
             + (firstPlace
-              ? `<p>This ${d} is a guess that only fits so far; a later cell may prove it wrong. To find out, <code>solve(b)</code> calls itself on the board as it is now. That is recursion: a method calling itself, and when the inner call finishes, the code comes back to this exact line. The inner call answers <code>true</code> if it managed to fill everything else.</p>`
+              ? `<p>This ${d} is a guess that only fits so far; a later cell may prove it wrong. To find out, <code>solve(b)</code> calls itself on the board as it is now. That is recursion: a ${L('method', 'function')} calling itself, and when the inner call finishes, the code comes back to this exact line. The inner call answers <code>${L('true', 'True')}</code> if it managed to fill everything else.</p>`
               : `<p>${left ? `Call <code>solve</code> again for the ${left} cell${left === 1 ? '' : 's'} still empty.` : 'No cell is empty any more; one more call to <code>solve</code> will confirm it.'}</p>`),
         });
         firstPlace = false;
@@ -160,11 +160,11 @@
         b[row][col] = '.';
         tried[k][tried[k].length - 1].why = 'undone';
         r.step({
-          lines: [L('// no digit fits'), L('// explore'), L('// undo')],
+          lines: [ln('// no digit fits'), ln('// explore'), ln('// undo')],
           views: views({ r: row, c: col, d, cellText: '·', dTone: 'bad', extra: { [k]: 'bad' }, hot: ['empty cells'] }), answer: ans(),
-          html: `<p><span class="no">Dead end.</span> Cell ${at(fr, fc)} has no digit that fits: ${why}. Its call returns <code>false</code>.</p>`
+          html: `<p><span class="no">Dead end.</span> Cell ${at(fr, fc)} has no digit that fits: ${why}. Its call returns <code>${L('false', 'False')}</code>.</p>`
             + (firstUndo
-              ? `<p><span class="no">Undo.</span> Back in the call for cell ${at(row, col)}: the ${d} written here is what made that happen, so erase it (<code>b[r][c] = '.'</code>). The board is now exactly as it was before the guess, which is what lets the next digit be tried cleanly.</p>`
+              ? `<p><span class="no">Undo.</span> Back in the call for cell ${at(row, col)}: the ${d} written here is what made that happen, so erase it (<code>${L("b[r][c] = '.'", 'b[r][c] = "."')}</code>). The board is now exactly as it was before the guess, which is what lets the next digit be tried cleanly.</p>`
               : `<p><span class="no">Undo.</span> Erase the ${d} at ${at(row, col)}, so the board is as it was before that guess.</p>`)
             + `<p>${d < N ? `Cell ${at(row, col)} continues with digit ${d + 1}.` : `4 was the last digit for ${at(row, col)}, so this cell has no digit either.`}</p>`,
         });
@@ -177,19 +177,25 @@
 
     if (solved) {
       r.step({
-        lines: [L('// no empty cell left'), L('// explore')], views: views(), done: true,
+        lines: [ln('// no empty cell left'), ln('// explore')], views: views(), done: true,
         answer: { label: 'Solved board, row by row', text: rows() },
-        html: `<p>The scan reaches the end of the board without finding an empty cell, so <code>solve</code> returns <code>true</code>. Every call that was waiting sees that <code>true</code> and returns it at once, so nothing is erased.</p><p><span class="eq">Solved: ${rows()}.</span> The board is correct because every digit was checked against its row, its column and its box at the moment it was written, and any digit that led to a dead end was taken back out.</p><p>The 9 × 9 code does exactly this, with 9 digits per cell and 3 × 3 boxes.</p>`,
+        html: `<p>The scan reaches the end of the board without finding an empty cell, so <code>solve</code> returns <code>${L('true', 'True')}</code>. Every call that was waiting sees that <code>${L('true', 'True')}</code> and returns it at once, so nothing is erased.</p><p><span class="eq">Solved: ${rows()}.</span> The board is correct because every digit was checked against its row, its column and its box at the moment it was written, and any digit that led to a dead end was taken back out.</p><p>The 9 × 9 code does exactly this, with 9 digits per cell and 3 × 3 boxes.</p>`,
       });
     } else {
       r.step({
-        lines: [L('// no digit fits')], views: views(), done: true,
+        lines: [ln('// no digit fits')], views: views(), done: true,
         answer: { label: 'Result', text: 'no solution' },
-        html: `<p><span class="no">Every digit in the first empty cell led to a dead end</span>, so this board has no solution and <code>solve</code> returns <code>false</code>. That is certain because every digit that fits was tried in every cell.</p>`,
+        html: `<p><span class="no">Every digit in the first empty cell led to a dead end</span>, so this board has no solution and <code>solve</code> returns <code>${L('false', 'False')}</code>. That is certain because every digit that fits was tried in every cell.</p>`,
       });
     }
     return r.finish();
   }
+
+  const insight = (div, next) => `d fits cell (r, c) when d is not in row r,
+not in column c and not in the box of (r, c)
+<span class="k">box top-left corner = (3 * (r ${div} 3), 3 * (c ${div} 3))</span>
+place → solve the rest → <span class="k">if that fails, erase and try ${next}</span>
+<span class="k">picture: 4 × 4 board, so read 9 as 4 and 3 as 2</span>`;
 
   AlgoLab.register({
     id: 'sudoku-solver',
@@ -199,11 +205,7 @@
     goal: 'Fill the empty cells of a sudoku so that every row, column and box holds each digit exactly once.',
     complexity: 'O(9ᵐ) time worst case, m = empty cells · O(m) space',
     idea: 'Fill a sudoku so each digit appears once in every row, column and box. Trying every combination of digits for the empty cells is hopeless. Take the first empty cell, write the first digit that breaks no rule, and recurse; when a later cell has no digit left, come back, erase and try the next digit. <b>The code is the real 9 × 9 solver. The picture runs it on a 4 × 4 board with 2 × 2 boxes</b>, so the run is short enough to follow.',
-    insight: `d fits cell (r, c) when d is not in row r,
-not in column c and not in the box of (r, c)
-<span class="k">box top-left corner = (3 * (r / 3), 3 * (c / 3))</span>
-place → solve the rest → <span class="k">if that fails, erase and try d + 1</span>
-<span class="k">picture: 4 × 4 board, so read 9 as 4 and 3 as 2</span>`,
+    insight: both(insight('/', 'd + 1'), insight('//', 'the next d')),
     code: { lang: 'Java', lines: CODE },
     presets: [
       { label: 'two wrong guesses', values: { board: ['..23', '...4', '.341', '.4.2'] } },

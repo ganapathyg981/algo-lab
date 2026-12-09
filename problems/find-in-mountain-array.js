@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ nums, target }) {
+  function build({ nums, target }, L) {
     const a = nums.slice(), n = a.length;
     let p = 0;
     while (p + 1 < n && a[p] < a[p + 1]) p++;
@@ -20,6 +20,7 @@
         pointers: { lo, hi, mid, peak }, window: lo <= hi ? [lo, hi] : undefined },
       { type: 'vars', items: { target, lo, hi, mid: mid ?? '–', peak: peak ?? '–', 'get() calls': calls }, hot: mid == null ? [] : ['mid'] },
     ];
+    const B = x => L(String(x), x ? 'True' : 'False');   /* a boolean as this language writes it */
     const range = (x, y) => x === y ? `position ${x}` : `positions ${x} to ${y}`;
 
     r.step({
@@ -41,8 +42,8 @@
       r.step({
         lines: [4, 5, 6], views: views(mid, { [mid]: 'read', [mid + 1]: 'read' }),
         html: `<p>The peak is somewhere in ${range(lo, hi)}. Read the middle number and its right neighbour to see which way the ground slopes there.</p>`
-          + `<div class="calc">mid = ${lo} + (${hi} - ${lo}) / 2 = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}, arr.get(${mid}) = <b>${a[mid]}</b>, arr.get(${mid + 1}) = <b>${a[mid + 1]}</b></div>`
-          + (rounds ? `<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>` : ''),
+          + `<div class="calc">mid = ${L(`${lo} + (${hi} - ${lo}) / 2`, `(${lo} + ${hi}) // 2`)} = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}, arr.get(${mid}) = <b>${a[mid]}</b>, arr.get(${mid + 1}) = <b>${a[mid + 1]}</b></div>`
+          + (rounds ? L(`<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>`, `<p>${lo + hi} / 2 is ${(lo + hi) / 2}, but <code>//</code> is Python's integer division: it drops the fraction, so the result is ${Math.floor((lo + hi) / 2)}.</p>`) : ''),
       });
       if (a[mid] < a[mid + 1]) {
         upSeen++;
@@ -85,8 +86,8 @@
       r.step({
         phase, lines: [callLine, 15], views: views(null),
         html: rising
-          ? `<p><b>Search the rising side first</b>, ${range(from, to)}, peak included. The problem wants the smallest position, and every position on this side is smaller than every position on the falling side. The helper <code>search</code> is an ordinary binary search; <code>rising = true</code> tells it the numbers go up from left to right.</p>`
-          : `<p>The window on the rising side became empty, so ${target} is not there and <code>i</code> is -1. Now <b>search the falling side</b>, ${range(from, to)}. The same helper is used with <code>rising = false</code>: here the numbers go <b>down</b> from left to right, so every decision is mirrored.</p>`,
+          ? `<p><b>Search the rising side first</b>, ${range(from, to)}, peak included. The problem wants the smallest position, and every position on this side is smaller than every position on the falling side. The helper <code>search</code> is an ordinary binary search; <code>rising = ${L('true', 'True')}</code> tells it the numbers go up from left to right.</p>`
+          : `<p>The window on the rising side became empty, so ${target} is not there and <code>i</code> is -1. Now <b>search the falling side</b>, ${range(from, to)}. The same helper is used with <code>rising = ${L('false', 'False')}</code>: here the numbers go <b>down</b> from left to right, so every decision is mirrored.</p>`,
       });
       let seen = 0;
       while (lo <= hi) {
@@ -99,7 +100,7 @@
         if (v === target) {
           r.step({
             lines: [16, 17, 18, 19], views: views(mid, { [mid]: 'match' }), done: true, answer: { label: 'Found at index', text: mid },
-            html: `<div class="calc">mid = ${lo} + (${hi} - ${lo}) / 2 = <b>${mid}</b>, v = arr.get(${mid}) = <b>${v}</b></div>`
+            html: `<div class="calc">mid = ${L(`${lo} + (${hi} - ${lo}) / 2`, `(${lo} + ${hi}) // 2`)} = <b>${mid}</b>, v = arr.get(${mid}) = <b>${v}</b></div>`
               + `<p><span class="eq">${v} is the target, so the answer is index ${mid}.</span> `
               + (rising ? `It is the smallest such index because numbers on the rising side are all different and this side comes first.` : `It is the smallest such index because the rising side was searched first and did not contain ${target}.`)
               + ` The run used ${calls} calls to <code>arr.get</code>.</p>`,
@@ -108,8 +109,8 @@
         }
         r.step({
           lines: [16, 17, 18, 19], views: views(mid, { [mid]: 'read' }),
-          html: `<p>Look at the middle of the window (${range(lo, hi)}).</p><div class="calc">mid = ${lo} + (${hi} - ${lo}) / 2 = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}, v = arr.get(${mid}) = <b>${v}</b></div><p>${v} is not ${target}.</p>`
-            + (rounds ? `<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>` : ''),
+          html: `<p>Look at the middle of the window (${range(lo, hi)}).</p><div class="calc">mid = ${L(`${lo} + (${hi} - ${lo}) / 2`, `(${lo} + ${hi}) // 2`)} = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}, v = arr.get(${mid}) = <b>${v}</b></div><p>${v} is not ${target}.</p>`
+            + (rounds ? L(`<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>`, `<p>${lo + hi} / 2 is ${(lo + hi) / 2}, but <code>//</code> is Python's integer division: it drops the fraction, so the result is ${Math.floor((lo + hi) / 2)}.</p>`) : ''),
         });
         const goRight = (v < target) === rising;
         const flipNote = !explainedFlip
@@ -126,7 +127,7 @@
           r.step({
             lines: [20], views: views(mid, { [mid]: 'read' }),
             html: `<p>${why}. Drop <code>mid</code> and everything left of it (${range(oldLo, mid)}): <code>lo = ${mid} + 1 = ${lo}</code>.</p>`
-              + `<div class="calc">(v &lt; target) == rising → (${v} &lt; ${target}) == ${rising} → ${v < target} == ${rising} → <b>true</b></div>` + flipNote,
+              + `<div class="calc">(v &lt; target) == rising → (${v} &lt; ${target}) == ${B(rising)} → ${B(v < target)} == ${B(rising)} → <b>${B(true)}</b></div>` + flipNote,
           });
         } else {
           for (let k = mid; k <= hi; k++) if (marks[k] !== 'path') marks[k] = 'dim';
@@ -135,7 +136,7 @@
           r.step({
             lines: [20, 21], views: views(mid, { [mid]: 'read' }),
             html: `<p>${why}. Drop <code>mid</code> and everything right of it (${range(mid, oldHi)}): <code>hi = ${mid} - 1 = ${hi}</code>.</p>`
-              + `<div class="calc">(v &lt; target) == rising → (${v} &lt; ${target}) == ${rising} → ${v < target} == ${rising} → <b>false</b></div>` + flipNote,
+              + `<div class="calc">(v &lt; target) == rising → (${v} &lt; ${target}) == ${B(rising)} → ${B(v < target)} == ${B(rising)} → <b>${B(false)}</b></div>` + flipNote,
           });
         }
       }

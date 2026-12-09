@@ -1,6 +1,6 @@
 /* Invert Binary Tree, recursive: swap a node's two children, then do the same inside each child's subtree. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const FN = 'invertTree';
   const CODE = [
@@ -15,9 +15,9 @@
     '    return root;',
     '}',
   ];
-  const L = s => CODE.findIndex(l => l.includes(s)) + 1;
-  const LINE = { left: L('invertTree(root.left)'), right: L('invertTree(root.right)'), head: L('static TreeNode'), base: L('root == null'), ret: L('return root') };
-  const SWAP = [L('tmp = root.left'), L('root.left = root.right'), L('root.right = tmp')];
+  const ln = s => CODE.findIndex(l => l.includes(s)) + 1;
+  const LINE = { left: ln('invertTree(root.left)'), right: ln('invertTree(root.right)'), head: ln('static TreeNode'), base: ln('root == null'), ret: ln('return root') };
+  const SWAP = [ln('tmp = root.left'), ln('root.left = root.right'), ln('root.right = tmp')];
 
   /* Level-order array with nulls (children of a null are not listed) -> view nodes. */
   function toNodes(arr) {
@@ -39,28 +39,29 @@
   }
 
   /* Tree -> level-order list with nulls, trailing nulls dropped (the way LeetCode prints a tree). */
-  function toList(nodes) {
+  function toList(nodes, NIL) {
     const out = [], q = [0];
     while (q.length) {
       const id = q.shift();
-      if (id == null) { out.push('null'); continue; }
+      if (id == null) { out.push(NIL); continue; }
       out.push(String(nodes[id].val));
       q.push(nodes[id].left ?? null, nodes[id].right ?? null);
     }
-    while (out[out.length - 1] === 'null') out.pop();
+    while (out[out.length - 1] === NIL) out.pop();
     return '[' + out.join(', ') + ']';
   }
 
-  const F = v => `<code>${FN}(${v})</code>`;
-
-  function build({ tree }) {
+  function build({ tree }, L) {
+    const FN = L('invertTree', 'invert_tree'), NIL = L('null', 'None'), METHOD = L('method', 'function'), RET = L('return root;', 'return root');
+    const F = v => `<code>${FN}(${v})</code>`;
+    const callLine = side => L(`invertTree(root.${side});`, `invert_tree(root.${side})`);
     const nodes = toNodes(tree);
     const before = toNodes(tree);     /* untouched copy, drawn for comparison */
     const r = recorder(['Invert']);
     const marks = {};
     let edgeMarks = {};
-    const stack = [];                 /* values of the nodes whose calls are open; 'null' for a call on a missing child */
-    const val = id => id == null ? 'null' : nodes[id].val;
+    const stack = [];                 /* values of the nodes whose calls are open; null (None in Python) for a call on a missing child */
+    const val = id => id == null ? NIL : nodes[id].val;
 
     const views = () => [
       { type: 'tree', label: 'tree, as it is now', root: 0, nodes, marks, edgeMarks },
@@ -71,7 +72,7 @@
 
     r.step({
       lines: [LINE.head], views: views(),
-      html: `<p>Goal: turn this ${nodes.length}-node tree into its mirror image: at every node, the left child and the right child change places. The top node <b>${nodes[0].val}</b> is called the root.</p><p>Plan: swap the two children of one node, then do the very same job inside each child's subtree (a child together with everything below it). The method does that by <b>calling itself</b> for each child, which is called <b>recursion</b>. A swap moves a whole subtree at once, so one swap per node is enough and no node is handled twice.</p>`,
+      html: `<p>Goal: turn this ${nodes.length}-node tree into its mirror image: at every node, the left child and the right child change places. The top node <b>${nodes[0].val}</b> is called the root.</p><p>Plan: swap the two children of one node, then do the very same job inside each child's subtree (a child together with everything below it). The ${METHOD} does that by <b>calling itself</b> for each child, which is called <b>recursion</b>. A swap moves a whole subtree at once, so one swap per node is enough and no node is handled twice.</p>`,
     });
     r.step({
       lines: [LINE.head], views: views(),
@@ -85,9 +86,9 @@
 
     const lead = v => {
       let t = back; back = '';
-      if (popped) { t += `${F('null')} has returned. `; popped = false; }
-      if (pend.length === 2) t += `${v} has no children, so both of its calls meet <code>null</code> and return at once. `;
-      else if (pend.length === 1) t += `${v} has no ${pend[0]} child now, so its ${pend[0]} call meets <code>null</code> and returns at once. `;
+      if (popped) { t += `${F(NIL)} has returned. `; popped = false; }
+      if (pend.length === 2) t += `${v} has no children, so both of its calls meet <code>${NIL}</code> and return at once. `;
+      else if (pend.length === 1) t += `${v} has no ${pend[0]} child now, so its ${pend[0]} call meets <code>${NIL}</code> and returns at once. `;
       pend = [];
       return t;
     };
@@ -97,21 +98,21 @@
       nullsSeen++;
       if (nullsSeen > 2) { pend.push(side); return; }
       const t = lead(v);
-      marks[id] = 'path'; stack.push('null');
+      marks[id] = 'path'; stack.push(NIL);
       if (nullsSeen === 1) {
         r.step({
           lines: [LINE[side]], views: views(),
-          html: `<p>${t}${F(v)} calls itself for ${v}'s ${side} child. But ${v} has no ${side} child: <code>root.${side}</code> is <code>null</code>, Java's word for "nothing here". The call ${F('null')} starts all the same, and ${F(v)} waits for it.</p>`,
+          html: `<p>${t}${F(v)} calls itself for ${v}'s ${side} child. But ${v} has no ${side} child: <code>root.${side}</code> is <code>${NIL}</code>, ${L('Java', 'Python')}'s word for "nothing here". The call ${F(NIL)} starts all the same, and ${F(v)} waits for it.</p>`,
         });
         stack.pop(); marks[id] = 'cur';
         r.step({
           lines: [LINE.base], views: views(),
-          html: `<p>Inside ${F('null')}, the first line <code>if (root == null) return null;</code> is true, so the call returns at once: there is nothing to swap. This is the <b>base case</b>: the situation in which the method does not call itself. Without it the calls would never stop.</p><p>${F('null')} has left the call stack and ${F(v)} is running again, on the line after the one where it waited.</p>`,
+          html: `<p>Inside ${F(NIL)}, the first line <code>${L('if (root == null) return null;', 'if root is None:')}</code> is true, so the call returns at once: there is nothing to swap. This is the <b>base case</b>: the situation in which the ${METHOD} does not call itself. Without it the calls would never stop.</p><p>${F(NIL)} has left the call stack and ${F(v)} is running again, on the line after the one where it waited.</p>`,
         });
       } else {
         r.step({
           lines: [LINE[side], LINE.base], views: views(),
-          html: `<p>${t}${F(v)} calls itself for its ${side} child, but ${v} has no ${side} child, so <code>root</code> is <code>null</code> again. The base case: ${F('null')} returns at once and changes nothing.</p>`,
+          html: `<p>${t}${F(v)} calls itself for its ${side} child, but ${v} has no ${side} child, so <code>root</code> is <code>${NIL}</code> again. The base case: ${F(NIL)} returns at once and changes nothing.</p>`,
         });
         stack.pop(); marks[id] = 'cur'; popped = true;
       }
@@ -122,12 +123,12 @@
       const pv = parent == null ? null : nodes[parent].val;
       const leaf = n.left == null && n.right == null;
       const t0 = parent == null ? '' : lead(pv);
-      const leafNote = leaf ? ` ${v} has no children, so its three swap lines exchange <code>null</code> with <code>null</code> and change nothing.` : '';
+      const leafNote = leaf ? ` ${v} has no children, so its three swap lines exchange <code>${NIL}</code> with <code>${NIL}</code> and change nothing.` : '';
       stack.push(v); marks[id] = 'cur';
       if (parent == null) {
         r.step({
           lines: leaf ? [LINE.head, LINE.base, ...SWAP] : [LINE.head, LINE.base], views: views(),
-          html: `<p>The first call gets <code>root</code> = ${v}. The picture writes that call as ${F(v)}, and it goes on the call stack.</p><p>Node ${v} is not <code>null</code> (it exists), so the call carries on to the next line.${leafNote}</p>`,
+          html: `<p>The first call gets <code>root</code> = ${v}. The picture writes that call as ${F(v)}, and it goes on the call stack.</p><p>Node ${v} is not <code>${NIL}</code> (it exists), so the call carries on to the next line.${leafNote}</p>`,
         });
       } else {
         marks[parent] = 'path';
@@ -135,7 +136,7 @@
         r.step({
           lines: leaf ? [LINE[side], LINE.head, LINE.base, ...SWAP] : [LINE[side], LINE.head, LINE.base], views: views(),
           html: enters === 1
-            ? `<p>${t0}${F(pv)} reaches the line <code>${CODE[LINE[side] - 1].trim()}</code>. Here the method calls itself, this time for ${pv}'s ${side} child, which is now <b>${v}</b>.</p><p>A new call ${F(v)} starts at the top of the method with its own <code>root</code> = ${v}, and goes on top of the call stack. ${F(pv)} is not finished: it <b>waits</b> on that line (purple) until ${F(v)} has completely finished, and then carries on from there.${leafNote}</p>`
+            ? `<p>${t0}${F(pv)} reaches the line <code>${callLine(side)}</code>. Here the ${METHOD} calls itself, this time for ${pv}'s ${side} child, which is now <b>${v}</b>.</p><p>A new call ${F(v)} starts at the top of the ${METHOD} with its own <code>root</code> = ${v}, and goes on top of the call stack. ${F(pv)} is not finished: it <b>waits</b> on that line (purple) until ${F(v)} has completely finished, and then carries on from there.${leafNote}</p>`
             : `<p>${t0}${F(pv)} calls itself for its ${side} child, which is now <b>${v}</b>. ${F(v)} starts on top of the call stack and ${F(pv)} waits (purple) until it comes back.${leafNote}</p>`,
         });
       }
@@ -173,8 +174,8 @@
         lines: [LINE.ret, LINE[side]], views: views(), routine: quiet,
         recap: `${FN}(${v}) finished and left the call stack; ${FN}(${pv}) carries on after its ${side} call`,
         html: returns === 1
-          ? `<p>${t}${F(v)} reaches its last line, <code>return root;</code>. It is finished: it leaves the call stack and hands its node ${v} back to the call under it. That caller does not use the value (only whoever made the very first call does). What matters is that everything under ${v} is now mirrored.</p><p>${F(pv)} wakes up (blue again) exactly where it waited, just after its ${side} call. Call, wait, come back: that is all recursion is.</p>`
-          : `<p>${t}${F(v)} reaches <code>return root;</code>, so it returns and leaves the call stack: everything under ${v} is mirrored. ${F(pv)} wakes up (blue again) exactly where it waited, just after its ${side} call.</p>`,
+          ? `<p>${t}${F(v)} reaches its last line, <code>${RET}</code>. It is finished: it leaves the call stack and hands its node ${v} back to the call under it. That caller does not use the value (only whoever made the very first call does). What matters is that everything under ${v} is now mirrored.</p><p>${F(pv)} wakes up (blue again) exactly where it waited, just after its ${side} call. Call, wait, come back: that is all recursion is.</p>`
+          : `<p>${t}${F(v)} reaches <code>${RET}</code>, so it returns and leaves the call stack: everything under ${v} is mirrored. ${F(pv)} wakes up (blue again) exactly where it waited, just after its ${side} call.</p>`,
       });
       if (quiet) back = `${F(pv)} is running again: its ${side} call, ${F(v)}, has finished. `;
     }
@@ -183,13 +184,19 @@
     const rootVal = nodes[0].val;
     const t = lead(rootVal);
     stack.pop(); marks[0] = 'done';
-    const out = toList(nodes);
+    const out = toList(nodes, NIL);
     r.step({
       lines: [LINE.ret], views: views(), done: true, answer: { label: 'Inverted', text: out },
-      html: `<p>${t}${F(rootVal)}, the first call, reaches <code>return root;</code> too, so the call stack is empty and the root ${rootVal} is handed back.</p><div class="calc">${toList(before)} → <b>${out}</b></div><p><span class="eq">The tree is the mirror image of the input.</span> Every node got exactly one call, and that call swapped the node's two children, so left and right have changed places at every level.</p>`,
+      html: `<p>${t}${F(rootVal)}, the first call, reaches <code>${RET}</code> too, so the call stack is empty and the root ${rootVal} is handed back.</p><div class="calc">${toList(before, NIL)} → <b>${out}</b></div><p><span class="eq">The tree is the mirror image of the input.</span> Every node got exactly one call, and that call swapped the node's two children, so left and right have changed places at every level.</p>`,
     });
     return r.finish();
   }
+
+  const idea = method => `Mirror a binary tree: every node's left and right children change places. Trying to work out the final position of each node by hand gets confusing quickly. Recursion makes it small: swap the two children of one node, then let the ${method} call itself to do the same inside each child's subtree.`;
+  const insight = (fn, nil) => `${fn}(root):  <span class="k">${nil} → return (base case)</span>
+  swap root.left and root.right   <span class="k">two whole subtrees change sides</span>
+  ${fn}(root.left)           <span class="k">mirror the inside of one</span>
+  ${fn}(root.right)          <span class="k">mirror the inside of the other</span>`;
 
   AlgoLab.register({
     id: 'invert-binary-tree',
@@ -198,11 +205,8 @@
     subtitle: 'Recursion: swap the two children, then do the same below',
     goal: 'Turn a tree into its mirror image by exchanging left and right at every node.',
     complexity: 'O(n) time · O(h) space, h = height of the tree',
-    idea: 'Mirror a binary tree: every node\'s left and right children change places. Trying to work out the final position of each node by hand gets confusing quickly. Recursion makes it small: swap the two children of one node, then let the method call itself to do the same inside each child\'s subtree.',
-    insight: `invertTree(root):  <span class="k">null → return (base case)</span>
-  swap root.left and root.right   <span class="k">two whole subtrees change sides</span>
-  invertTree(root.left)           <span class="k">mirror the inside of one</span>
-  invertTree(root.right)          <span class="k">mirror the inside of the other</span>`,
+    idea: both(idea('method'), idea('function')),
+    insight: both(insight('invertTree', 'null'), insight('invert_tree', 'None')),
     code: { lang: 'Java', lines: CODE },
     inputs: [],
     presets: [

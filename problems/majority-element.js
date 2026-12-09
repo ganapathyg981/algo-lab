@@ -1,6 +1,6 @@
 /* Majority Element: Boyer-Moore voting. Different values cancel in pairs; the majority survives. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   function build({ nums }) {
     const a = nums.slice(), n = a.length;
@@ -83,6 +83,11 @@
     return r.finish();
   }
 
+  const insight = (up, down) => `count == 0          <span class="k">→ candidate = num (start over with this value)</span>
+num == candidate    <span class="k">→ ${up}</span>
+num != candidate    <span class="k">→ ${down} (one pair of different values cancelled)</span>
+<span class="k">the majority outnumbers everything else, so it cannot be cancelled away</span>`;
+
   AlgoLab.register({
     id: 'majority-element',
     category: 'Arrays & Hashing',
@@ -91,10 +96,7 @@
     goal: 'Find the value that fills more than half of a list.',
     complexity: 'O(n) time · O(1) space',
     idea: 'Find the value that appears more than n / 2 times; the problem promises there is one. Counting every value in a hash map (a table from value to count) works but uses extra memory. Boyer–Moore voting keeps just one candidate and one counter: equal values add a vote, different values cancel one, and the majority always survives.',
-    insight: `count == 0          <span class="k">→ candidate = num (start over with this value)</span>
-num == candidate    <span class="k">→ count++</span>
-num != candidate    <span class="k">→ count-- (one pair of different values cancelled)</span>
-<span class="k">the majority outnumbers everything else, so it cannot be cancelled away</span>`,
+    insight: both(insight('count++', 'count--'), insight('count += 1', 'count -= 1')),
     code: {
       lang: 'Java',
       lines: [

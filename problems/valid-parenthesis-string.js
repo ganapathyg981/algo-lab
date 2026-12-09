@@ -1,8 +1,9 @@
 /* Valid Parenthesis String: track the range [lo, hi] of possible counts of open brackets. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ s }) {
+  function build({ s }, L) {
+    const T = L('true', 'True'), F = L('false', 'False');
     const str = String(s);
     if (!/^[()*]+$/.test(str)) throw new Error('String: use only ( ) and * characters.');
     const n = str.length;
@@ -44,15 +45,15 @@
       seen[c]++;
       const was = oLo === oHi ? `exactly ${oLo}` : `${oLo} to ${oHi}`;
       const say = c === '('
-        ? `<p>Character ${i} is <code>(</code>. It opens one more bracket whatever the stars are, so both ends of the range go up by 1.${first ? ' <code>lo++</code> means "add 1 to lo".' : ''}</p>`
+        ? `<p>Character ${i} is <code>(</code>. It opens one more bracket whatever the stars are, so both ends of the range go up by 1.${first ? ` <code>${L('lo++', 'lo += 1')}</code> means "add 1 to lo".` : ''}</p>`
         : c === ')'
-          ? `<p>Character ${i} is <code>)</code>. It closes one bracket whatever the stars are, so both ends of the range go down by 1.${first ? ' <code>lo--</code> means "take 1 from lo".' : ''}</p>`
+          ? `<p>Character ${i} is <code>)</code>. It closes one bracket whatever the stars are, so both ends of the range go down by 1.${first ? ` <code>${L('lo--', 'lo -= 1')}</code> means "take 1 from lo".` : ''}</p>`
           : `<p>Character ${i} is <code>*</code>. ${first ? 'We do not decide what it is. If it acts as <code>)</code> the count drops by 1, if it acts as <code>(</code> the count rises by 1, and if it is nothing the count stays. So the range simply widens by 1 on each side.' : 'It could close, open or do nothing, so the range widens by 1 on each side.'}</p>`;
       r.step({
         routine, recap: `'${c}' moved the range to lo = ${lo}, hi = ${hi}`,
         lines: c === '(' ? [3, 4, 5] : c === ')' ? [3, 6, 7] : [3, 8, 9],
         views: views(i, { cells: { [i]: 'cur' }, hot: ['lo', 'hi'], noBand: lo < 0 && hi < 0 }),
-        html: (i === 0 ? `<p><code>for (char c : s.toCharArray())</code> walks over the characters of the string one at a time, calling the current one <code>c</code>.</p>` : '')
+        html: (i === 0 ? `<p><code>${L('for (char c : s.toCharArray())', 'for c in s')}</code> walks over the characters of the string one at a time, calling the current one <code>c</code>.</p>` : '')
           + say + `<div class="calc">open count was ${was}  →  lo = ${oLo} ${c === '(' ? '+' : '-'} 1 = <b>${lo}</b>,  hi = ${oHi} ${c === ')' ? '-' : '+'} 1 = <b>${hi}</b></div>`
           + (lo < 0 && hi >= 0 ? `<p>The band cannot show ${lo}, so it starts at 0 for now. The next step deals with that.</p>` : ''),
       });
@@ -60,8 +61,8 @@
         failed = true;
         r.step({
           lines: [11], views: views(i, { cells: { [i]: 'bad' }, hot: ['hi'] }), done: true,
-          answer: { label: 'Valid', text: 'false' },
-          html: `<p><span class="no"><code>hi</code> = ${hi} is below 0.</span> <code>hi</code> is the count in the most generous reading, with every star so far acting as <code>(</code>. Even then, this <code>)</code> at index ${i} has no open bracket to close. No reading of the stars can save it. Return <code>false</code>.</p>`,
+          answer: { label: 'Valid', text: F },
+          html: `<p><span class="no"><code>hi</code> = ${hi} is below 0.</span> <code>hi</code> is the count in the most generous reading, with every star so far acting as <code>(</code>. Even then, this <code>)</code> at index ${i} has no open bracket to close. No reading of the stars can save it. Return <code>${F}</code>.</p>`,
         });
         break;
       }
@@ -81,16 +82,21 @@
       const ok = lo === 0;
       r.step({
         lines: [14], views: views(n, { line: { [lo]: ok ? 'match' : 'bad' }, hot: ['lo'] }), done: true,
-        answer: { label: 'Valid', text: String(ok) },
+        answer: { label: 'Valid', text: ok ? T : F },
         html: `<p>Every character is read. The open count at the end is ${range()}.</p><div class="calc">lo == 0 ?  ${lo} == 0  ${ok ? '<span class="eq">yes</span>' : '<span class="no">no</span>'}</div>`
           + (ok
-            ? `<p><span class="eq">0 is a possible count,</span> so some reading of the stars closes every bracket. Return <code>true</code>.</p>`
-            : `<p><span class="no">Even in the best case ${lo} bracket${lo > 1 ? 's stay' : ' stays'} open,</span> with every star that could help acting as <code>)</code>. Return <code>false</code>.</p>`)
+            ? `<p><span class="eq">0 is a possible count,</span> so some reading of the stars closes every bracket. Return <code>${T}</code>.</p>`
+            : `<p><span class="no">Even in the best case ${lo} bracket${lo > 1 ? 's stay' : ' stays'} open,</span> with every star that could help acting as <code>)</code>. Return <code>${F}</code>.</p>`)
           + `<p>This is a <b>greedy</b> method: it makes one pass, keeps only the two extreme counts, and never goes back to try a different reading of a star. That is safe because every count between <code>lo</code> and <code>hi</code> can really be reached by some reading, so the two ends describe all readings at once, and a reading that dips below 0 is dead for good, so dropping it loses nothing.</p>`,
       });
     }
     return r.finish();
   }
+
+  const insight = no => `<span class="k">[lo, hi] = every possible number of open brackets so far</span>
+(  <span class="k">→ lo+1, hi+1</span>      )  <span class="k">→ lo-1, hi-1</span>      *  <span class="k">→ lo-1, hi+1</span>
+hi &lt; 0  <span class="k">→ too many ')' even in the best case: ${no}</span>
+lo &lt; 0  <span class="k">→ that reading is broken: lo = 0</span>`;
 
   AlgoLab.register({
     id: 'valid-parenthesis-string',
@@ -100,10 +106,7 @@
     goal: 'Decide whether a string of brackets and wildcard stars can be read as correctly matched brackets.',
     complexity: 'O(n) time · O(1) space',
     idea: 'Each <code>*</code> may be <code>(</code>, <code>)</code> or nothing. Trying every meaning costs 3 to the power of the number of stars. All that matters is how many brackets are open, and stars only make that number a range. Keep the lowest and highest possible open count: the string is valid if the highest never drops below 0 and the lowest can end at 0.',
-    insight: `<span class="k">[lo, hi] = every possible number of open brackets so far</span>
-(  <span class="k">→ lo+1, hi+1</span>      )  <span class="k">→ lo-1, hi-1</span>      *  <span class="k">→ lo-1, hi+1</span>
-hi &lt; 0  <span class="k">→ too many ')' even in the best case: false</span>
-lo &lt; 0  <span class="k">→ that reading is broken: lo = 0</span>`,
+    insight: both(insight('false'), insight('False')),
     code: {
       lang: 'Java',
       lines: [

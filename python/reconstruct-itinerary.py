@@ -1,31 +1,26 @@
 import heapq
 from collections import deque
 
-adj: dict[str, list[str]] = {}  # airport -> min-heap of destinations  #@1
-route: deque[str] = deque()  #@2
-
 
 def find_itinerary(tickets: list[list[str]]) -> list[str]:  #@4
+    adj: dict[str, list[str]] = {}  # airport -> min-heap of destinations  #@1
+    route: deque[str] = deque()  #@2
     for t in tickets:  # t = [from, to]  #@5
         if t[0] not in adj:  #@6
             adj[t[0]] = []  #@7
         heapq.heappush(adj[t[0]], t[1])  #@8
+
+    def dfs(airport: str) -> None:  #@13
+        nxt = adj.get(airport)  #@14
+        while nxt:  # not None and not empty  #@15
+            dfs(heapq.heappop(nxt))  # smallest ticket  #@16
+        route.appendleft(airport)  # stuck here  #@17
+
     dfs("JFK")  #@9
     return list(route)  #@10
 
-
-def dfs(airport: str) -> None:  #@13
-    nxt = adj.get(airport)  #@14
-    while nxt:  # not None and not empty  #@15
-        dfs(heapq.heappop(nxt))  # smallest ticket  #@16
-    route.appendleft(airport)  # stuck here  #@17
-
 # ---- tests (not shown in the app) ----
-def _run(tickets):
-    # adj and route are module-level (like the Java fields), so start each run clean
-    adj.clear()
-    route.clear()
-    return find_itinerary(tickets)
+_run = find_itinerary
 
 
 assert _run([["JFK", "SFO"], ["JFK", "ATL"], ["SFO", "LAX"], ["LAX", "JFK"]]) == [

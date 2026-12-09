@@ -1,8 +1,8 @@
 /* Count of Smaller Numbers After Self: merge sort over indices. While merging, each left-half value learns how many right-half values were taken before it. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums }) {
+  function build({ nums }, L) {
     const n = nums.length;
     const order = nums.map((_, i) => i);         /* the Java idx array: indices of nums, being sorted by value */
     const count = nums.map(() => 0);
@@ -51,9 +51,9 @@
       saidRec = true;
       r.step({
         phase: 1, lines: [11, 13, 14, 15, 16], views: views({ ...base, hot: ['lo', 'mid', 'hi'] }),
-        html: `<p>Sort ${pos(lo, hi)} of <code>idx</code>, the values ${list(order.slice(lo, hi + 1))}. Split in the middle:</p><div class="calc">mid = (${lo} + ${hi}) / 2 = <b>${mid}</b>${(lo + hi) % 2 ? ' (integer division rounds down)' : ''}</div>`
+        html: `<p>Sort ${pos(lo, hi)} of <code>idx</code>, the values ${list(order.slice(lo, hi + 1))}. Split in the middle:</p><div class="calc">mid = (${lo} + ${hi}) ${L('/', '//')} 2 = <b>${mid}</b>${(lo + hi) % 2 ? L(' (integer division rounds down)', ' (// divides and rounds down)') : ''}</div>`
           + `<p>Left half: ${one(lo, mid)}. Right half: ${one(mid + 1, hi)}. Each half is sorted first${lo === mid && mid + 1 === hi ? ', and a single value is already sorted' : ''}; then the two are merged.</p>`
-          + (firstRec ? `<p><code>sort</code> sorts a half by calling <code>sort</code> again on that smaller stretch. A method that calls itself is called <b>recursion</b>: the inner call runs to its end and then the code comes back here and carries on. A stretch with one value has nothing to sort, so line 13 returns at once. That is the <b>base case</b>, the place where the calls stop getting deeper.</p>` : ''),
+          + (firstRec ? `<p><code>sort</code> sorts a half by calling <code>sort</code> again on that smaller stretch. A ${L('method', 'function')} that calls itself is called <b>recursion</b>: the inner call runs to its end and then the code comes back here and carries on. A stretch with one value has nothing to sort, so ${L('line 13 returns', 'the check <code>if lo &gt;= hi</code> returns')} at once. That is the <b>base case</b>, the place where the calls stop getting deeper.</p>` : ''),
       });
       sort(lo, mid);
       sort(mid + 1, hi);
@@ -115,7 +115,7 @@
               : `<p><code>j</code> has not moved past any right-half value, so this merge found nothing smaller than ${u} to its right.</p>`)
             + `<div class="calc">count[${a}] = ${before} + (${j} - (${mid} + 1)) = ${before} + ${passed} = <b>${count[a]}</b></div>`
             + (firstCount ? `<p>Why is <code>j - (mid + 1)</code> the right amount? The right half starts at position ${mid + 1}, so that is how many of its values are already in <code>tmp</code>. They were all taken before ${u}, so they are smaller; the ones <code>j</code> has not reached are not smaller. Numbers from ${u}'s own half were handled by earlier, smaller merges, and numbers further right will be handled by later, bigger ones, which is why the code uses <code>+=</code>.</p>` : '')
-            + (firstTie ? `<p>The test on line 20 uses <code>&lt;</code>, not <code>&lt;=</code>, so an equal value on the right is never counted as smaller.</p>` : ''),
+            + (firstTie ? `<p>The test ${L('on line 20', 'of the inner <code>while</code>')} uses <code>&lt;</code>, not <code>&lt;=</code>, so an equal value on the right is never counted as smaller.</p>` : ''),
         });
       }
 
@@ -127,7 +127,7 @@
       r.step({
         phase: 1, lines: [26, 27], views: views({ ...base, tmp: tmpItems() }),
         html: `<p>The left half is used up. ${rest.length ? `The right value${rest.length > 1 ? 's' : ''} still waiting, ${rest.map(x => nums[x]).join(', ')}, ${rest.length > 1 ? 'are' : 'is'} at least as large as everything taken, so ${rest.length > 1 ? 'they go' : 'it goes'} to the end of <code>tmp</code> and nothing more is counted.` : 'The right half is used up too.'}</p>`
-          + `<p><code>System.arraycopy</code> copies <code>tmp</code> back over ${pos(lo, hi)} of <code>idx</code>. That stretch is now sorted by value: ${list(order.slice(lo, hi + 1))}.</p>`
+          + `<p>${L('<code>System.arraycopy</code> copies', 'The slice assignment <code>idx[lo:hi + 1] = tmp</code> copies')} <code>tmp</code> back over ${pos(lo, hi)} of <code>idx</code>. That stretch is now sorted by value: ${list(order.slice(lo, hi + 1))}.</p>`
           + (firstCopy ? `<p>The next, bigger merge needs exactly this: a half whose values are in order, each still carrying its original index.</p>` : ''),
       });
     };
@@ -148,6 +148,11 @@
     return r.finish();
   }
 
+  const insight = inc => `<span class="k">merging sorted left half (positions lo..mid) with sorted right half (mid+1..hi):</span>
+right value &lt; left value  <span class="k">→ take the right one, ${inc}</span>
+otherwise                 <span class="k">→ take the left one, and</span> count[its index] += j - (mid + 1)
+<span class="k">j - (mid + 1) = right-half values already taken = smaller and to the right</span>`;
+
   AlgoLab.register({
     id: 'count-of-smaller-numbers-after-self',
     category: 'Arrays & Hashing',
@@ -156,10 +161,7 @@
     goal: 'For every number in a list, count how many numbers to its right are smaller than it.',
     complexity: 'O(n log n) time · O(n) space',
     idea: 'For each number, count the smaller numbers to its right. Comparing every pair is O(n²). Merge sort the indices instead: when two sorted halves are merged, each left-half number is taken after exactly those right-half numbers that are smaller than it, so one subtraction counts them all.',
-    insight: `<span class="k">merging sorted left half (positions lo..mid) with sorted right half (mid+1..hi):</span>
-right value &lt; left value  <span class="k">→ take the right one, j++</span>
-otherwise                 <span class="k">→ take the left one, and</span> count[its index] += j - (mid + 1)
-<span class="k">j - (mid + 1) = right-half values already taken = smaller and to the right</span>`,
+    insight: both(insight('j++'), insight('j += 1')),
     code: {
       lang: 'Java',
       lines: [

@@ -3,7 +3,7 @@
   const { recorder } = AlgoLab;
   const INF = '∞';
 
-  function build({ coins, amount }) {
+  function build({ coins, amount }, L) {
     const cs = coins.slice();
     const big = amount + 1;                           /* the code's stand-in for "infinity" */
     const dp = Array(amount + 1).fill(0);
@@ -43,7 +43,7 @@
     r.step({
       lines: [2], views: views({ marks: { 0: 'cur' } }),
       html: `<p>Create the table <code>dp</code> with ${amount + 1} cell${amount === 0 ? '' : 's'}, one for each amount ${amount === 0 ? '(only 0 here)' : `0 to ${amount}`}. <b><code>dp[i]</code> means: the fewest coins that add up to exactly <code>i</code>.</b> This way of solving a problem, by storing answers to smaller versions of it in a table, is called dynamic programming (DP).</p>`
-        + `<p>A new <code>int</code> array in Java starts full of zeros. That is already right for <code>dp[0]</code>: amount 0 needs 0 coins. A cell whose answer we know without any calculation is called a <b>base case</b>, and every other cell will be built on it.</p>`
+        + `<p>${L('A new <code>int</code> array in Java starts full of zeros.', '<code>[0] * (amount + 1)</code> makes a list full of zeros.')} That is already right for <code>dp[0]</code>: amount 0 needs 0 coins. A cell whose answer we know without any calculation is called a <b>base case</b>, and every other cell will be built on it.</p>`
         + `<div class="calc">dp[0] = <b>0</b>  (base case)</div>`,
     });
     for (let i = 1; i <= amount; i++) dp[i] = big;
@@ -51,7 +51,7 @@
       r.step({
         lines: [3], views: views(),
         html: `<p>No other amount is solved yet. Each of those cells needs a placeholder meaning "no way found so far" that is bigger than any real answer, so that any real answer will beat it. Think of it as infinity, and the picture draws it as ${INF}.</p>`
-          + `<p>Java has no ${INF} for an <code>int</code>, so the code stores <code>amount + 1</code> instead. That is safe because a real answer never needs more than ${amount} coins (the smallest possible coin is worth 1).</p>`
+          + `<p>${L(`Java has no ${INF} for an <code>int</code>, so the code stores <code>amount + 1</code> instead.`, `The code stores <code>amount + 1</code> as that placeholder, so every cell stays a plain whole number.`)} That is safe because a real answer never needs more than ${amount} coins (the smallest possible coin is worth 1).</p>`
           + `<div class="calc">dp[1..${amount}] = amount + 1 = ${amount} + 1 = <b>${big}</b>, drawn as ${INF}</div>`,
       });
     }
@@ -66,14 +66,14 @@
       for (let c = 0; c < cs.length; c++) {
         const coin = cs[c], lastCoin = c === cs.length - 1;
         const head = c === 0
-          ? `<p><b>Amount ${i}.</b> Fill <code>dp[${i}]</code>, the fewest coins that make ${i}, by trying each coin as the last coin used.${saidEach ? '' : ` The line <code>for (int coin : coins)</code> takes the coins one at a time, in the order given.`}</p>` : '';
+          ? `<p><b>Amount ${i}.</b> Fill <code>dp[${i}]</code>, the fewest coins that make ${i}, by trying each coin as the last coin used.${saidEach ? '' : ` The line <code>${L('for (int coin : coins)', 'for coin in coins')}</code> takes the coins one at a time, in the order given.`}</p>` : '';
         if (c === 0) saidEach = true;
         let kind, html, marks = { [i]: 'cur' }, from = null, lines, recap, changed = false;
         if (coin > i) {
           kind = 'nofit'; lines = [5, 6];
           recap = 'a coin larger than the amount was skipped';
           html = `${head}<p>Amount ${i}, coin ${coin}: the coin is worth more than the amount, so it cannot be part of any way to make ${i}. Skip it.</p>`
-            + `<div class="calc">coin &lt;= i ?  ${coin} &lt;= ${i} is <span class="no">false</span>, dp[${i}] stays <b>${show(dp[i])}</b></div>`;
+            + `<div class="calc">coin &lt;= i ?  ${coin} &lt;= ${i} is <span class="no">${L('false', 'False')}</span>, dp[${i}] stays <b>${show(dp[i])}</b></div>`;
         } else {
           from = i - coin; lines = [5, 6, 7];
           const old = dp[i], src = dp[from], cand = src + 1;
@@ -131,10 +131,10 @@
       answer: { label: 'Fewest coins', text: ok ? dp[amount] : '-1 (cannot be made)' },
       html: ok
         ? `<p><span class="eq">dp[${amount}] = ${dp[amount]}</span>, so ${amount} needs ${dp[amount]} coin${dp[amount] === 1 ? '' : 's'}${amount > 0 ? `, for example ${parts.join(' + ')} = ${amount}` : ' (nothing to pay)'}. Return ${dp[amount]}.</p>`
-          + `<div class="calc">dp[${amount}] &gt; amount ?  ${dp[amount]} &gt; ${amount} is false → return <b>${dp[amount]}</b></div>`
+          + `<div class="calc">dp[${amount}] &gt; amount ?  ${dp[amount]} &gt; ${amount} is ${L('false', 'False')} → return <b>${dp[amount]}</b></div>`
           + (amount > 0 ? `<p>This is correct because every way to make ${amount} ends with some last coin, and the table tried each coin as that last one on top of the best way to make what is left.</p>` : `<p>This is correct because amount 0 is the base case: no coin is needed, so both loops had nothing to do.</p>`)
         : `<p><span class="no">dp[${amount}] is still ${INF}</span> (stored as ${big}, which is more than ${amount}), so no coin could finish a way to make ${amount}. Return -1.</p>`
-          + `<div class="calc">dp[${amount}] &gt; amount ?  ${big} &gt; ${amount} is true → return <b>-1</b></div>`
+          + `<div class="calc">dp[${amount}] &gt; amount ?  ${big} &gt; ${amount} is ${L('true', 'True')} → return <b>-1</b></div>`
           + `<p>This is correct because every way to make ${amount} would end with some last coin, and each coin was tried as that last one: none left an amount that can be made.</p>`,
     });
     return r.finish();

@@ -1,6 +1,6 @@
 /* Rebuild a binary tree from its preorder and inorder listings: preorder names the root, inorder splits left from right. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const CODE = [
     '// TreeNode has int val, TreeNode left, TreeNode right',
@@ -23,10 +23,11 @@
     '    return root;',
     '}',
   ];
-  const L = s => CODE.findIndex(l => l.includes(s)) + 1;
+  const LN = s => CODE.findIndex(l => l.includes(s)) + 1;
   const fmt = a => '[' + a.join(', ') + ']';
 
-  function build({ preorder, inorder }) {
+  function build({ preorder, inorder }, L) {
+    const NIL = L('null', 'None');
     const n = preorder.length;
     if (!n || inorder.length !== n) throw new Error('preorder and inorder need the same number of values, at least one.');
     if (new Set(preorder).size !== n) throw new Error('The values must all be different.');
@@ -50,17 +51,17 @@
     };
 
     r.step({
-      lines: [L('static TreeNode buildTree')], views: views(),
+      lines: [LN('static TreeNode buildTree')], views: views(),
       html: `<p>Goal: a tree of ${n} node${n > 1 ? 's' : ''} was written down in two orders, <code>preorder</code> = ${fmt(preorder)} and <code>inorder</code> = ${fmt(inorder)}. Rebuild the tree from these two lists.</p><p>Plan: preorder lists a node before everything below it, so its first unused value is always the next root. Inorder lists a node between its left side and its right side, so finding that root there splits the values into "left of it" and "right of it". Repeat on each side.</p><p>Searching inorder for every root by walking along it would be slow, so a lookup table remembers where each value sits.</p>`,
     });
     r.step({
-      lines: [L('static TreeNode buildTree')], views: views(),
+      lines: [LN('static TreeNode buildTree')], views: views(),
       html: `<p>Reading the picture: the two rows are the inputs, with positions (indices) counted from 0. <code>pre</code> is a pointer, a marker on the next unused value of <code>preorder</code>. The shaded band on <code>inorder</code> will show the slice <code>lo..hi</code>, the values that belong to the subtree being built, and <code>mid</code> marks where its root sits. The <b>tree</b> at the bottom grows one node per step; a new node is drawn under its parent at once, although the code links it when the call returns.</p>`,
     });
     lo = 0; hi = n - 1;
     r.step({
-      lines: [L('at.put'), L('return build(preorder, 0')], views: views(),
-      html: `<p>First, fill <code>at</code>, a hash map: a table that gives back the stored index for a value in one step, without searching. It maps each value to its index in <code>inorder</code>, which is simply the small number printed under each inorder cell.</p><div class="calc">${inorder.map((v, i) => `at[${v}] = ${i}`).join(', ')}</div><p>Then ask for the subtree of the whole slice, <code>lo = 0</code> to <code>hi = ${n - 1}</code>.</p>`,
+      lines: [LN('at.put'), LN('return build(preorder, 0')], views: views(),
+      html: `<p>First, fill <code>at</code>, ${L('a hash map', 'a dictionary (a <code>dict</code>, Python\'s hash map)')}: a table that gives back the stored index for a value in one step, without searching. It maps each value to its index in <code>inorder</code>, which is simply the small number printed under each inorder cell.</p><div class="calc">${inorder.map((v, i) => `at[${v}] = ${i}`).join(', ')}</div><p>Then ask for the subtree of the whole slice, <code>lo = 0</code> to <code>hi = ${n - 1}</code>.</p>`,
     });
 
     let saidRecursion = false, leavesShown = 0;
@@ -84,10 +85,10 @@
       let rec = '';
       if (!leaf && !saidRecursion) {
         saidRecursion = true;
-        rec = `<p>Each part is built by <code>build</code> calling itself on a smaller slice. This is recursion: the method calls itself and, when that call is finished, comes back to this exact line.</p>`;
+        rec = `<p>Each part is built by <code>build</code> calling itself on a smaller slice. This is recursion: the ${L('method', 'function')} calls itself and, when that call is finished, comes back to this exact line.</p>`;
       }
       r.step({
-        lines: [L('new TreeNode(preorder[pre++])'), L('int mid')], views: views(),
+        lines: [LN('new TreeNode(preorder[pre++])'), LN('int mid')], views: views(),
         html: `<p>${where} The next unused preorder value is <code>preorder[${took}]</code> = <b>${val}</b>, so ${val} is the root of this slice, and <code>pre</code> moves on to ${pre}.</p><div class="calc">mid = at[${val}] = <b>${m}</b> → left part ${slice(a, m - 1)}, right part ${slice(m + 1, b)}</div>${leaf ? `<p>The slice held only ${val}, so there is nothing on either side of it.</p>` : `<p>In inorder, everything before index ${m} inside the band lies to the left of ${val}, and everything after it lies to the right.</p>`}${rec}`,
       });
 
@@ -97,14 +98,14 @@
       marks[id] = 'match';
       if (parent != null) edgeMarks[parent + '>' + id] = 'match';
       lo = a; hi = b; mid = m; hot = [];
-      const part = (x, y, sd) => x > y ? `its ${sd} slice is empty (<code>lo &gt; hi</code>), so the ${sd} child is null` : `its ${sd} slice ${slice(x, y)} came back as the subtree under ${nodes[nd[sd]].val}`;
+      const part = (x, y, sd) => x > y ? `its ${sd} slice is empty (<code>lo &gt; hi</code>), so the ${sd} child is ${NIL}` : `its ${sd} slice ${slice(x, y)} came back as the subtree under ${nodes[nd[sd]].val}`;
       const quiet = leaf && leavesShown >= 2;
       if (leaf) leavesShown++;
       r.step({
-        lines: leaf ? [L('if (lo > hi)'), L('return root')] : [L('root.left ='), L('root.right ='), L('return root')], views: views(),
+        lines: leaf ? [LN('if (lo > hi)'), LN('return root')] : [LN('root.left ='), LN('root.right ='), LN('return root')], views: views(),
         routine: quiet, recap: `node ${val} had two empty sides and was returned as a finished leaf`,
         html: leaf
-          ? `<p>Back at node <b>${val}</b>, slice ${slice(a, b)}. Both sides are empty slices, where <code>lo &gt; hi</code>. That is the base case, the smallest input, answered at once without another call: it returns null, meaning "no child". <span class="eq">Node ${val} is finished</span>${parent != null ? ` and is returned to ${nodes[parent].val} as its ${side} child` : ''}.</p>`
+          ? `<p>Back at node <b>${val}</b>, slice ${slice(a, b)}. Both sides are empty slices, where <code>lo &gt; hi</code>. That is the base case, the smallest input, answered at once without another call: it returns ${NIL}, meaning "no child". <span class="eq">Node ${val} is finished</span>${parent != null ? ` and is returned to ${nodes[parent].val} as its ${side} child` : ''}.</p>`
           : `<p>Back at node <b>${val}</b>, slice ${slice(a, b)}: ${part(a, m - 1, 'left')}, and ${part(m + 1, b, 'right')}. <span class="eq">The subtree under ${val} is finished</span>${parent != null ? ` and is returned to ${nodes[parent].val} as its ${side} child` : ''}.</p>`,
       });
       return id;
@@ -116,17 +117,23 @@
     const out = [], q = [0];
     while (q.length) {
       const id = q.shift();
-      if (id == null) { out.push('null'); continue; }
+      if (id == null) { out.push(NIL); continue; }
       out.push(nodes[id].val); q.push(nodes[id].left ?? null, nodes[id].right ?? null);
     }
-    while (out[out.length - 1] === 'null') out.pop();
+    while (out[out.length - 1] === NIL) out.pop();
     lo = null; hi = null; mid = null; hot = [];
     r.step({
-      lines: [L('return build(preorder, 0')], views: views(), done: true, answer: { label: 'Tree, level by level', text: '[' + out.join(', ') + ']' },
+      lines: [LN('return build(preorder, 0')], views: views(), done: true, answer: { label: 'Tree, level by level', text: '[' + out.join(', ') + ']' },
       html: `<p><span class="eq">All ${n} preorder value${n > 1 ? 's are' : ' is'} used and the tree is complete.</span> It is correct because preorder always names the root of the current slice first, and inorder then shows exactly which values go left of that root and which go right.</p>`,
     });
     return r.finish();
   }
+
+  const idea = table => `Given the preorder and inorder listings of a binary tree with distinct values, rebuild the tree. The first preorder value is the root. Finding it in inorder shows which values belong to its left side and which to its right side, and the same step repeats on each side. Searching inorder by hand for each root would take n steps every time, so ${table} stores every value's inorder index up front.`;
+  const insight = (take, note) => `root        = ${take}        <span class="k">${note}</span>
+mid         = at[root]               <span class="k">its index in inorder</span>
+left side   = inorder[lo .. mid-1]   <span class="k">built first</span>
+right side  = inorder[mid+1 .. hi]`;
 
   AlgoLab.register({
     id: 'construct-binary-tree-from-preorder-and-inorder-traversal',
@@ -135,11 +142,8 @@
     subtitle: 'Preorder names the root, inorder splits left from right',
     goal: 'Rebuild a tree from two lists of its values written in two different visiting orders.',
     complexity: 'O(n) time · O(n) space',
-    idea: 'Given the preorder and inorder listings of a binary tree with distinct values, rebuild the tree. The first preorder value is the root. Finding it in inorder shows which values belong to its left side and which to its right side, and the same step repeats on each side. Searching inorder by hand for each root would take n steps every time, so a hash map stores every value\'s inorder index up front.',
-    insight: `root        = preorder[pre++]        <span class="k">next unused value</span>
-mid         = at[root]               <span class="k">its index in inorder</span>
-left side   = inorder[lo .. mid-1]   <span class="k">built first</span>
-right side  = inorder[mid+1 .. hi]`,
+    idea: both(idea('a hash map'), idea('a dictionary (Python\'s hash map)')),
+    insight: both(insight('preorder[pre++]', 'next unused value'), insight('preorder[pre]  ', 'next unused value, then pre += 1')),
     code: { lang: 'Java', lines: CODE },
     inputs: [],
     presets: [

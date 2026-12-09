@@ -43,7 +43,8 @@
   RAW.reduce((at, x) => { const k = Array.isArray(x) ? x.length : 1; LMAP.push(Array.from({ length: k }, (_, j) => at + j)); return at + k; }, 1);
   const wrap = r0 => ({ step: o => r0.step({ ...o, lines: o.lines.flatMap(l => LMAP[l - 1]) }), finish: () => r0.finish() });
 
-  function build({ accounts, pos }) {
+  function build({ accounts, pos }, L) {
+    const MAP = L('map', 'dictionary');
     const n = accounts.length;
     const ids = accounts.map((_, i) => i);
     const nodes = ids.map(i => ({ id: i, x: pos[i][0], y: pos[i][1] }));
@@ -88,7 +89,7 @@
     });
     r.step({
       lines: [2, 3, 4, 5], views: views(),
-      html: `<p><b>Reading the picture:</b> each circle is one account, a <b>node</b>, with its number inside and the name above. Arrows, called <b>edges</b>, will appear when accounts are joined; nodes plus edges make a graph. The <code>accounts</code> table is the input. <code>parent</code> holds one number per account, and <code>owner</code> is a hash map, a lookup table from an email to the account that first listed it. <code>groups</code> fills in near the end, one entry per person. The chips show the account <code>i</code> and <code>email</code> being read.</p>`,
+      html: `<p><b>Reading the picture:</b> each circle is one account, a <b>node</b>, with its number inside and the name above. Arrows, called <b>edges</b>, will appear when accounts are joined; nodes plus edges make a graph. The <code>accounts</code> table is the input. <code>parent</code> holds one number per account, and <code>owner</code> is ${L('a hash map', 'a dictionary (a <code>dict</code>, Python\'s hash map)')}, a lookup table from an email to the account that first listed it. <code>groups</code> fills in near the end, one entry per person. The chips show the account <code>i</code> and <code>email</code> being read.</p>`,
     });
     r.step({
       lines: [3, 4, 5], views: views({ pm: Object.fromEntries(ids.map(i => [i, 'cur'])) }),
@@ -110,7 +111,7 @@
           r.step({
             routine: j > 1 && rep('new'), recap: `${email} first seen: owner[${email}] = ${i}`,
             lines: [8, 9, 11], views: views({ nodeMarks: { [i]: 'cur' }, row: [i, j, 'cur'], om: { [owner.length - 1]: 'cur' }, hot: ['i', 'email'] }),
-            html: `<p>Account ${i} (${esc(accounts[i][0])}) lists <b>${esc(email)}</b>. The map has no entry for it, so this is the first time the email appears. Record account ${i} as its owner.</p><div class="calc">owner[${esc(email)}] = <b>${i}</b></div>`,
+            html: `<p>Account ${i} (${esc(accounts[i][0])}) lists <b>${esc(email)}</b>. The ${MAP} has no entry for it, so this is the first time the email appears. Record account ${i} as its owner.</p><div class="calc">owner[${esc(email)}] = <b>${i}</b></div>`,
           });
           continue;
         }
@@ -129,7 +130,7 @@
         const em = { [ra + '-' + rb]: 'cur' };
         r.step({
           lines: [8, 9, 10, 33, 29], views: views({ nodeMarks: { [i]: 'cur', [o]: 'read' }, edgeMarks: em, row: [i, j, 'cur'], om: { [k]: 'read' }, pm: { [ra]: 'cur' }, hot: ['i', 'email'] }),
-          html: `<p>Account ${i} (${esc(accounts[i][0])}) lists <b>${esc(email)}</b>, and <span class="eq">the map says account ${o} already has it.</span> Same email, same person: join ${i} and ${o} with <code>union(${i}, ${o})</code>.</p><div class="calc">${chain(pa)}</div><div class="calc">${chain(pb)}</div><div class="calc">parent[${ra}] = <b>${rb}</b></div><p>Root ${ra} now points to root ${rb}, so everything that was under ${ra} belongs to ${rb}'s group.</p>${findNote}`,
+          html: `<p>Account ${i} (${esc(accounts[i][0])}) lists <b>${esc(email)}</b>, and <span class="eq">the ${MAP} says account ${o} already has it.</span> Same email, same person: join ${i} and ${o} with <code>union(${i}, ${o})</code>.</p><div class="calc">${chain(pa)}</div><div class="calc">${chain(pb)}</div><div class="calc">parent[${ra}] = <b>${rb}</b></div><p>Root ${ra} now points to root ${rb}, so everything that was under ${ra} belongs to ${rb}'s group.</p>${findNote}`,
         });
       }
     }
@@ -153,7 +154,7 @@
         phase: 1, routine: !firstGroup && rep(kind), recap: `${email}: owner ${o}, root ${root}, added to group ${root}`,
         lines: [15, 16, 17], views: views({ nodeMarks: nm, edgeMarks: em, om: { [k]: 'cur' }, gm: { [groups.indexOf(g)]: 'cur' }, hot: ['email', 'root'] }),
         html: (firstGroup ? `<p>Every email has been read and every shared email has joined two accounts. Now sort the emails into groups: each email goes to the root of the account that owns it.</p>` : '')
-          + `<p><b>${esc(email)}</b> is owned by account ${o}.${saidFind ? '' : ' <code>find</code> follows parent arrows from an account until it reaches one that is its own parent, the root.'}</p><div class="calc">${chain(p)}</div><p>${fresh ? `Group ${root} does not exist yet${saidAbsent ? '' : '. <code>computeIfAbsent</code> creates an empty list for a key the first time it is asked for'}, so start it with ${esc(email)}.` : `Add it to group ${root}, which now holds ${g.list.map(esc).join(', ')}.`}</p>`,
+          + `<p><b>${esc(email)}</b> is owned by account ${o}.${saidFind ? '' : ' <code>find</code> follows parent arrows from an account until it reaches one that is its own parent, the root.'}</p><div class="calc">${chain(p)}</div><p>${fresh ? `Group ${root} does not exist yet${saidAbsent ? '' : L('. <code>computeIfAbsent</code> creates an empty list for a key the first time it is asked for', '. <code>root not in groups</code> finds that, and <code>groups[root] = []</code> makes an empty list for that key')}, so start it with ${esc(email)}.` : `Add it to group ${root}, which now holds ${g.list.map(esc).join(', ')}.`}</p>`,
       });
       if (fresh) saidAbsent = true;
       saidFind = true;
@@ -175,7 +176,7 @@
       r.step({
         phase: 2, routine: rep('name'), recap: `group ${g.root} sorted and named ${name}`,
         lines: [20, 21, 22, 23, 24], views: views({ nodeMarks: { [g.root]: 'cur' }, gm, hot: ['root'] }),
-        html: `<p>Group ${g.root}: sort its emails in alphabetical order, then put the name of account ${g.root}, <b>${esc(name)}</b>, in front (<code>list.add(0, …)</code> inserts at position 0).</p><div class="calc">${g.before.map(esc).join(', ')}  →  ${[name, ...g.list].map(esc).join(', ')}</div>${k === 0 ? '<p>The finished list replaces the group in the bottom row and goes into <code>res</code>, the answer.</p>' : ''}`,
+        html: `<p>Group ${g.root}: sort its emails in alphabetical order, then put the name of account ${g.root}, <b>${esc(name)}</b>, in front (<code>${L('list.add(0, …)', 'emails.insert(0, …)')}</code> inserts at position 0).</p><div class="calc">${g.before.map(esc).join(', ')}  →  ${[name, ...g.list].map(esc).join(', ')}</div>${k === 0 ? '<p>The finished list replaces the group in the bottom row and goes into <code>res</code>, the answer.</p>' : ''}`,
       });
     });
     vroot = '–';

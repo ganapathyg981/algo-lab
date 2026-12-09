@@ -1,8 +1,9 @@
 /* Longest Common Prefix: compare the words column by column (vertical scan). */
 (function () {
-  const { recorder, esc } = AlgoLab;
+  const { recorder, esc, both } = AlgoLab;
 
-  function build({ strs }) {
+  function build({ strs }, L) {
+    const at = (j, i) => L(`strs[${j}].charAt(${i})`, `strs[${j}][${i}]`);   /* how each language reads one letter */
     const m = strs.length, first = strs[0];
     const width = Math.max(...strs.map(w => w.length));
     const r = recorder(['Compare column by column']);
@@ -38,14 +39,14 @@
         routine: colRoutine, recap: `column ${i}: c = ${q(c)}`,
         lines: [2, 3], views: views(i, null, { marks: { [`0,${i}`]: 'cur' }, hot: ['i', 'c'] }),
         html: (i > 0 ? `<p>Column ${i - 1} agreed in every word, so it is part of the prefix and turns green.</p>` : '')
-          + `<p>Column ${i}: take the letter the first word has there. <code>charAt(${i})</code> means "the letter at index ${i}".${m === 1 ? ' There is no other word that could disagree.' : ` Every other word must have ${q(c)} at index ${i} too.`}</p><div class="calc">c = strs[0].charAt(${i}) = <b>${q(c)}</b></div>`,
+          + `<p>Column ${i}: take the letter the first word has there. ${L(`<code>charAt(${i})</code> means "the letter at index ${i}".`, `<code>strs[0][${i}]</code> means "the letter of the first word at index ${i}".`)}${m === 1 ? ' There is no other word that could disagree.' : ` Every other word must have ${q(c)} at index ${i} too.`}</p><div class="calc">c = ${at(0, i)} = <b>${q(c)}</b></div>`,
       });
       for (let j = 1; j < m; j++) {
         const w = strs[j];
         if (i === w.length) {
           r.step({
             lines: [4, 5], views: views(i, j, { marks: { [`0,${i}`]: 'cur', [`${j},${i}`]: 'bad' }, hot: ['j'] }),
-            html: `<p>Compare with <code>strs[${j}]</code> = "${esc(w)}". <span class="no">It has no letter at index ${i}:</span> it is only ${w.length} letter${w.length === 1 ? '' : 's'} long. A common prefix cannot be longer than the shortest word, so the prefix stops here.</p><div class="calc">i == strs[${j}].length(): ${i} == ${w.length}</div>`,
+            html: `<p>Compare with <code>strs[${j}]</code> = "${esc(w)}". <span class="no">It has no letter at index ${i}:</span> it is only ${w.length} letter${w.length === 1 ? '' : 's'} long. A common prefix cannot be longer than the shortest word, so the prefix stops here.</p><div class="calc">i == ${L(`strs[${j}].length()`, `len(strs[${j}])`)}: ${i} == ${w.length}</div>`,
           });
           stop = { i, j, ranOut: true };
           break;
@@ -53,7 +54,7 @@
         if (w[i] !== c) {
           r.step({
             lines: [4, 5], views: views(i, j, { marks: { [`0,${i}`]: 'cur', [`${j},${i}`]: 'bad' }, hot: ['j'] }),
-            html: `<p>Compare with <code>strs[${j}]</code> = "${esc(w)}". <span class="no">Its letter at index ${i} is ${q(w[i])}, not ${q(c)}.</span> The words stop agreeing in this column, so the prefix cannot include it.</p><div class="calc">strs[${j}].charAt(${i}) = ${q(w[i])} != ${q(c)}</div>`,
+            html: `<p>Compare with <code>strs[${j}]</code> = "${esc(w)}". <span class="no">Its letter at index ${i} is ${q(w[i])}, not ${q(c)}.</span> The words stop agreeing in this column, so the prefix cannot include it.</p><div class="calc">${at(j, i)} = ${q(w[i])} != ${q(c)}</div>`,
           });
           stop = { i, j, ranOut: false };
           break;
@@ -63,7 +64,7 @@
         r.step({
           routine, recap: `strs[${j}] also has ${q(c)} at index ${i}`,
           lines: [4, 5], views: views(i, j, { marks: { [`0,${i}`]: 'cur', [`${j},${i}`]: 'read' }, hot: ['j'] }),
-          html: `<p>Column ${i}, <code>c = ${q(c)}</code>. Compare with <code>strs[${j}]</code> = "${esc(w)}": it is long enough, and its letter at index ${i} is also ${q(c)}. No disagreement${j === m - 1 ? `, and that was the last word: every word has ${q(c)} in column ${i}` : ', so go on to the next word'}.</p><div class="calc">strs[${j}].charAt(${i}) = ${q(w[i])} == ${q(c)}</div>`,
+          html: `<p>Column ${i}, <code>c = ${q(c)}</code>. Compare with <code>strs[${j}]</code> = "${esc(w)}": it is long enough, and its letter at index ${i} is also ${q(c)}. No disagreement${j === m - 1 ? `, and that was the last word: every word has ${q(c)} in column ${i}` : ', so go on to the next word'}.</p><div class="calc">${at(j, i)} = ${q(w[i])} == ${q(c)}</div>`,
         });
       }
       if (!stop) {
@@ -81,11 +82,15 @@
       lines: stop ? [6] : [10], views: views(stop ? stop.i : null, stop ? stop.j : null, { marks: fin, hot: ['prefix so far'] }), done: true,
       answer: { label: 'Longest common prefix', text: shownAns },
       html: stop
-        ? `<p><span class="eq">Return ${esc(shownAns)}.</span> <code>substring(0, ${stop.i})</code> means "the letters of <code>strs[0]</code> from index 0 up to, but not including, index ${stop.i}". ${agreed ? `Columns 0..${agreed - 1} matched in every word` : 'Not even the first column matched'}, and column ${stop.i} ${stop.ranOut ? `does not exist in "${esc(strs[stop.j])}"` : 'has two different letters'}, so no longer prefix is shared by all the words.</p>`
+        ? `<p><span class="eq">Return ${esc(shownAns)}.</span> ${L(`<code>substring(0, ${stop.i})</code> means "the letters of <code>strs[0]</code> from index 0 up to, but not including, index ${stop.i}".`, `The slice <code>strs[0][:${stop.i}]</code> means "the letters of <code>strs[0]</code> from the start up to, but not including, index ${stop.i}".`)} ${agreed ? `Columns 0..${agreed - 1} matched in every word` : 'Not even the first column matched'}, and column ${stop.i} ${stop.ranOut ? `does not exist in "${esc(strs[stop.j])}"` : 'has two different letters'}, so no longer prefix is shared by all the words.</p>`
         : `<p><span class="eq">Return ${esc(shownAns)}.</span> ${m === 1 ? 'With a single word, the whole word is its own longest prefix.' : `Every column of the first word matched in every other word, so the whole first word is the common prefix. It cannot be longer than the first word itself.`}</p>`,
     });
     return r.finish();
   }
+
+  const insight = cut => `<span class="k">column i joins the prefix only if every word has strs[0][i] there</span>
+word j ends at i, or its letter differs   <span class="k">→ answer = ${cut}</span>
+all columns of strs[0] pass               <span class="k">→ answer = strs[0]</span>`;
 
   AlgoLab.register({
     id: 'longest-common-prefix',
@@ -95,9 +100,7 @@
     goal: 'Find the longest run of starting letters that every word in a list shares.',
     complexity: 'O(n · m) time · O(1) space, n words of length m',
     idea: 'Find the longest prefix (starting piece) shared by all the words. Comparing every word with every other word repeats a lot of work. It is enough to compare each word with the first one, one letter position at a time, and stop at the first position where any word differs or ends.',
-    insight: `<span class="k">column i joins the prefix only if every word has strs[0][i] there</span>
-word j ends at i, or its letter differs   <span class="k">→ answer = strs[0][0..i)</span>
-all columns of strs[0] pass               <span class="k">→ answer = strs[0]</span>`,
+    insight: both(insight('strs[0][0..i)'), insight('strs[0][:i]')),
     code: {
       lang: 'Java',
       lines: [

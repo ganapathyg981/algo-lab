@@ -1,10 +1,11 @@
 /* Pacific Atlantic Water Flow: flood uphill from each ocean (depth-first search), then keep the cells both floods reached. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const DIRS = [['down', 1, 0, 19], ['up', -1, 0, 20], ['right', 0, 1, 21], ['left', 0, -1, 22]];
 
-  function build({ heights }) {
+  function build({ heights }, L) {
+    const T = L('true', 'True');
     const h = heights;
     if (!Array.isArray(h) || !h.length || !h[0].length) throw new Error('The grid needs at least one cell.');
     const R = h.length, C = h[0].length;
@@ -52,7 +53,7 @@
     });
     r.step({
       lines: [1, 2, 3], views: views(),
-      html: `<p><b>Reading the picture:</b> the top grid is <code>h</code>, the heights. The Pacific lies along its top and left edges, the Atlantic along its bottom and right edges. The second grid combines the code's two true/false tables: a <b>P</b> means <code>pac</code> is true for that cell, an <b>A</b> means <code>atl</code> is true. The chips show which <code>ocean</code> is being flooded, the <code>cell</code> the search stands on, <code>prev</code> (the height it came from), and how many answers <code>res</code> holds.</p>`,
+      html: `<p><b>Reading the picture:</b> the top grid is <code>h</code>, the heights. The Pacific lies along its top and left edges, the Atlantic along its bottom and right edges. The second grid combines the code's two true/false tables: a <b>P</b> means <code>pac</code> is ${T} for that cell, an <b>A</b> means <code>atl</code> is ${T}. The chips show which <code>ocean</code> is being flooded, the <code>cell</code> the search stands on, <code>prev</code> (the height it came from), and how many answers <code>res</code> holds.</p>`,
     });
 
     const shown = {};
@@ -73,7 +74,7 @@
             r.step({
               phase, lines: [line, 17], views: views({ ocean, cur: [a, b], read: [na, nb], prev: h[a][b] }),
               routine: saidSeen, recap: `a neighbour already marked ${letter}: nothing to do`,
-              html: head + `<p><code>seen</code> is already true for ${at(na, nb)}: it carries ${aL}. The call returns at once.${saidSeen ? '' : ' A cell that is already marked is called <b>visited</b>, and skipping visited cells is what stops the search from walking in circles and keeps the work small: each cell is marked once per ocean.'}</p>`,
+              html: head + `<p><code>seen</code> is already ${T} for ${at(na, nb)}: it carries ${aL}. The call returns at once.${saidSeen ? '' : ' A cell that is already marked is called <b>visited</b>, and skipping visited cells is what stops the search from walking in circles and keeps the work small: each cell is marked once per ocean.'}</p>`,
             });
             saidSeen = true;
           } else if (h[na][nb] < h[a][b]) {
@@ -89,7 +90,7 @@
             r.step({
               phase, lines: [line, 17, 18], views: views({ ocean, cur: [na, nb], read: [a, b], wrote: [na, nb], prev: h[a][b] }),
               routine: repeat('climb-' + ocean, ocean === 'Pacific' ? 3 : 1), recap: `${cell(na, nb)} marked ${letter}: its water runs down to ${cell(a, b)}`,
-              html: head + `<div class="calc">h = ${h[na][nb]} ≥ prev = ${h[a][b]} → seen[${na}][${nb}] = true</div>`
+              html: head + `<div class="calc">h = ${h[na][nb]} ≥ prev = ${h[a][b]} → seen[${na}][${nb}] = ${T}</div>`
                 + `<p><span class="eq">Mark it ${letter}.</span> ${saidClimb ? `Water runs from ${at(na, nb)} down to ${at(a, b)} and on to the ${ocean}. The search continues from ${at(na, nb)}.` : `${cell(na, nb)} is at least as high as ${cell(a, b)}, so water runs from it to ${at(a, b)}, which already reaches the ${ocean}. The search now continues from ${at(na, nb)} before trying the other directions of ${at(a, b)}. Going deeper first like this is called <b>depth-first search</b> (DFS). It is written with <b>recursion</b>: <code>dfs</code> calls itself for the neighbour, and when that call finishes it comes back here.`}</p>`,
             });
             saidClimb = true;
@@ -122,7 +123,7 @@
           phase, lines: [line, 15, 17, 18], views: views({ ocean, cur: [a, b], wrote: [a, b], prev: 0, hot: firstOfPhase ? ['ocean'] : [] }),
           routine: !firstOfPhase && repeat('start'), recap: `${cell(a, b)} touches the ${ocean}: marked ${letter}`,
           html: lead + `<p>${cell(a, b)} lies on the ${edge} edge, so its water runs straight into the ${ocean}.</p>`
-            + `<div class="calc">prev = 0, h = ${h[a][b]} ≥ 0 → seen[${a}][${b}] = true</div>`
+            + `<div class="calc">prev = 0, h = ${h[a][b]} ≥ 0 → seen[${a}][${b}] = ${T}</div>`
             + (saidStart ? `<p>Mark it ${letter} and search on from it.</p>` : `<p>Mark it <b>P</b>. An edge cell is started with <code>prev = 0</code>, a height no cell is below, so it always passes the height test. Next, <code>dfs</code> tries its four neighbours: down, up, right, left. A move off the grid returns at once and is not drawn.</p>`),
         });
         saidStart = true;
@@ -144,7 +145,7 @@
       r.step({
         phase: 2, lines: [8, 9, 10, 11], views: v,
         answer: { label: 'Cells reaching both', text: res.length ? res.map(p => `[${p[0]},${p[1]}]`).join(' ') : 'none yet' },
-        html: (a === 0 ? `<p>Both floods are done. Now read the two tables together, row by row. A cell goes into the answer list <code>res</code> only if it has a P <b>and</b> an A (<code>&amp;&amp;</code> means "and").</p>` : `<p>Row ${a}:</p>`)
+        html: (a === 0 ? `<p>Both floods are done. Now read the two tables together, row by row. A cell goes into the answer list <code>res</code> only if it has a P <b>and</b> an A ${L('(<code>&amp;&amp;</code> means "and")', '(the code writes <code>and</code>)')}.</p>` : `<p>Row ${a}:</p>`)
           + (a === 0 ? '<p>Row 0:</p>' : '')
           + `<div class="calc">${parts.join(' · ')}</div>`
           + `<p>${both.length ? `<span class="eq">${both.length} ${both.length === 1 ? 'cell' : 'cells'} in row ${a} ${both.length === 1 ? 'reaches' : 'reach'} both oceans:</span> ${both.map(b => at(a, b)).join(', ')}.` : `<span class="rd">No cell in row ${a} has both letters.</span>`}</p>`,
@@ -169,11 +170,11 @@
     goal: 'On a grid of land heights, find every cell from which rain water can run down to both the Pacific and the Atlantic ocean.',
     complexity: 'O(rows × columns) time and space',
     idea: 'Water runs from a cell to a neighbour of equal or lower height; the Pacific touches the top and left edges and the Atlantic the bottom and right. Searching downhill from every cell repeats the same walks many times. Instead search <b>backwards</b>: start at each ocean\'s edge cells and climb to neighbours that are equal or higher, marking them. Two such floods, one per ocean, and the answer is every cell marked by both.',
-    insight: `water runs  high → low or equal
+    insight: both(...['&amp;&amp;', 'and'].map(and => `water runs  high → low or equal
 <span class="k">so walk it backwards, starting at an ocean:</span>
 step to a neighbour only if  h[neighbour] &gt;= h[here]
 pac / atl = cells the Pacific / Atlantic flood marks
-answer = cells with  pac &amp;&amp; atl`,
+answer = cells with  pac ${and} atl`)),
     code: {
       lang: 'Java',
       lines: [

@@ -1,13 +1,14 @@
 /* House Robber II: houses in a circle. Run the straight-street method twice: once without the last house, once without the first. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums }) {
+  function build({ nums }, L) {
     const a = nums.slice(), n = a.length;
     const r = recorder(['Pass 1: leave out the last house', 'Pass 2: leave out the first house', 'Compare']);
     /* one dp row per pass; '?' = not computed yet, '–' = the house this pass leaves out */
     const rows = [Array(n).fill('?'), Array(n).fill('?')];
     if (n > 1) { rows[0][n - 1] = '–'; rows[1][0] = '–'; }
+    const N0 = L('withoutLast', 'without_last'), N1 = L('withoutFirst', 'without_first');
     const res = ['–', '–'];                         /* withoutLast, withoutFirst */
     let lo = '–', hi = '–', skip = '–', take = '–';
     const span = (x, y) => (x === y ? `house ${x} alone` : `houses ${x} to ${y}`);
@@ -25,7 +26,7 @@
           marks: { ...dim[0], ...kept[0], ...(p === 0 ? o.dp : {}), ...o.dp0 }, pointers: { i: p === 0 ? i ?? null : null } },
         { type: 'array', label: `dp, pass 2 (houses ${Math.min(1, n - 1)} to ${n - 1} only)`, items: rows[1],
           marks: { ...dim[1], ...kept[1], ...(p === 1 ? o.dp : {}), ...o.dp1 }, pointers: { i: p === 1 ? i ?? null : null } },
-        { type: 'vars', items: { lo, hi, i: i ?? '–', skip, take, withoutLast: res[0], withoutFirst: res[1] }, hot: o.hot || [] },
+        { type: 'vars', items: { lo, hi, i: i ?? '–', skip, take, [N0]: res[0], [N1]: res[1] }, hot: o.hot || [] },
       ];
     };
 
@@ -36,13 +37,13 @@
     });
     r.step({
       lines: [1, 2], views: views(null),
-      html: `<p><b>Reading the picture:</b> the row <code>nums</code> shows the money in each house, with positions (indices) counted from 0. Below it are two tables, one per pass: in each, <code>dp[i]</code> will hold the most money possible using the houses of that pass up to house <code>i</code>. A <b>?</b> means "not computed yet" (Java really stores 0 there), a faded cell with <b>–</b> is the house that pass leaves out, and a shaded band on <code>nums</code> will show the houses the current pass may use. The chips show the range <code>lo</code> to <code>hi</code>, the loop position <code>i</code>, the two totals being compared (<code>skip</code>, <code>take</code>) and the result of each pass.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>nums</code> shows the money in each house, with positions (indices) counted from 0. Below it are two tables, one per pass: in each, <code>dp[i]</code> will hold the most money possible using the houses of that pass up to house <code>i</code>. A <b>?</b> means "not computed yet" (${L('Java really stores 0 there', 'the Python list really holds 0 there')}), a faded cell with <b>–</b> is the house that pass leaves out, and a shaded band on <code>nums</code> will show the houses the current pass may use. The chips show the range <code>lo</code> to <code>hi</code>, the loop position <code>i</code>, the two totals being compared (<code>skip</code>, <code>take</code>) and the result of each pass.</p>`,
     });
 
     if (n === 1) {
       r.step({
         phase: 2, lines: [2, 3], views: views(null, null, { nums: { 0: 'match' } }), done: true, answer: { label: 'Most money', text: a[0] },
-        html: `<p><code>nums.length</code> is the number of houses, so <code>n = 1</code> and the check <code>n == 1</code> is true. The method answers at once, and neither table is needed.</p>`
+        html: `<p><code>${L('nums.length', 'len(nums)')}</code> is the number of houses, so <code>n = 1</code> and the check <code>n == 1</code> is true. The ${L('method', 'function')} answers at once, and neither table is needed.</p>`
           + `<p><span class="eq">The most money is ${a[0]}.</span> A single house has no neighbour, so taking it is the best that can be done.</p>`,
       });
       return r.finish();
@@ -52,49 +53,49 @@
     let explained = false;                          /* the recurrence is explained in full the first time it runs */
 
     const pass = (p) => {
-      const L = p === 0 ? 0 : 1, H = p === 0 ? n - 2 : n - 1;
+      const Lo = p === 0 ? 0 : 1, H = p === 0 ? n - 2 : n - 1;
       const dp = rows[p];
       const callLine = p === 0 ? 4 : 5;
-      const name = p === 0 ? 'withoutLast' : 'withoutFirst';
-      lo = L; hi = H; skip = '–'; take = '–';
+      const name = p === 0 ? N0 : N1;
+      lo = Lo; hi = H; skip = '–'; take = '–';
 
       r.step({
         phase: p, lines: [callLine, 9], views: views(p, null, { hot: ['lo', 'hi'] }),
         html: p === 0
-          ? `<p><code>n = ${n}</code>, which is not 1, so line 3 is skipped. Now the key idea. House 0 and house ${n - 1} are neighbours, so no allowed plan takes both. That means every plan either does not use house ${n - 1}, or does not use house 0.</p>`
-            + `<p>Pass 1 covers the first group: line 4 calls the helper method <code>robLine</code> with <code>lo = 0</code> and <code>hi = n - 2 = ${H}</code>. Inside that range the houses form a plain straight street, shown by the shaded band, and house ${n - 1} is faded out.</p>`
-          : `<p>Pass 2 covers the other group of plans, the ones that do not use house 0. Line 5 calls <code>robLine</code> again with <code>lo = 1</code> and <code>hi = n - 1 = ${H}</code>. The shaded band moves to ${span(1, H)}, house 0 is faded out, and a fresh table is filled.</p>`,
+          ? `<p><code>n = ${n}</code>, which is not 1, so ${L('line 3 is skipped', 'the <code>return</code> on line 4 is skipped')}. Now the key idea. House 0 and house ${n - 1} are neighbours, so no allowed plan takes both. That means every plan either does not use house ${n - 1}, or does not use house 0.</p>`
+            + `<p>Pass 1 covers the first group: line ${L(4, 5)} calls the helper ${L('method <code>robLine</code>', 'function <code>rob_line</code>')} with <code>lo = 0</code> and <code>hi = n - 2 = ${H}</code>. Inside that range the houses form a plain straight street, shown by the shaded band, and house ${n - 1} is faded out.</p>`
+          : `<p>Pass 2 covers the other group of plans, the ones that do not use house 0. Line ${L(5, 6)} calls <code>${L('robLine', 'rob_line')}</code> again with <code>lo = 1</code> and <code>hi = n - 1 = ${H}</code>. The shaded band moves to ${span(1, H)}, house 0 is faded out, and a fresh table is filled.</p>`,
       });
 
-      if (L === H) {
-        dp[L] = a[L]; res[p] = a[L];
-        kept[p] = { [L]: 'path' };
+      if (Lo === H) {
+        dp[Lo] = a[Lo]; res[p] = a[Lo];
+        kept[p] = { [Lo]: 'path' };
         r.step({
-          lines: [10, callLine], views: views(p, null, { nums: { [L]: 'read' }, hot: [name] }),
-          html: `<p><code>lo</code> and <code>hi</code> are both ${L}, so this street is the single house ${L}. Line 10 returns its money at once.</p>`
-            + `<div class="calc">${name} = nums[${L}] = <b>${a[L]}</b></div>`
+          lines: [10, callLine], views: views(p, null, { nums: { [Lo]: 'read' }, hot: [name] }),
+          html: `<p><code>lo</code> and <code>hi</code> are both ${Lo}, so this street is the single house ${Lo}. Line ${L(10, 12)} returns its money at once.</p>`
+            + `<div class="calc">${name} = nums[${Lo}] = <b>${a[Lo]}</b></div>`
             + `<p>The purple cell is this pass's result, kept for the final comparison.</p>`,
         });
         return;
       }
 
-      dp[L] = a[L];
+      dp[Lo] = a[Lo];
       r.step({
-        lines: [10, 11, 12], views: views(p, null, { nums: { [L]: 'read' }, dp: { [L]: 'cur' } }),
+        lines: [10, 11, 12], views: views(p, null, { nums: { [Lo]: 'read' }, dp: { [Lo]: 'cur' } }),
         html: (p === 0
-          ? `<p><code>lo</code> (${L}) is not equal to <code>hi</code> (${H}), so line 10 is skipped and line 11 makes a table with one whole number per house. Solving small cases first and reusing their answers from a table is called <b>dynamic programming</b>, or DP.</p>`
-            + `<p>A <b>base case</b> is an answer we know without any calculation. First base case: if house ${L} were the only house of the street, the best is to take it.</p>`
-          : `<p>First base case of pass 2: if house ${L} were the only house of this street, the best is to take it.</p>`)
-          + `<div class="calc">dp[${L}] = nums[${L}] = <b>${a[L]}</b></div>`,
+          ? `<p><code>lo</code> (${Lo}) is not equal to <code>hi</code> (${H}), so ${L('line 10 is skipped and line 11 makes a table with one whole number per house', 'the <code>return</code> on line 12 is skipped and line 13 makes a table, a list with one whole number per house')}. Solving small cases first and reusing their answers from a table is called <b>dynamic programming</b>, or DP.</p>`
+            + `<p>A <b>base case</b> is an answer we know without any calculation. First base case: if house ${Lo} were the only house of the street, the best is to take it.</p>`
+          : `<p>First base case of pass 2: if house ${Lo} were the only house of this street, the best is to take it.</p>`)
+          + `<div class="calc">dp[${Lo}] = nums[${Lo}] = <b>${a[Lo]}</b></div>`,
       });
-      dp[L + 1] = Math.max(a[L], a[L + 1]);
+      dp[Lo + 1] = Math.max(a[Lo], a[Lo + 1]);
       r.step({
-        lines: [13], views: views(p, null, { nums: { [L]: 'read', [L + 1]: 'read' }, dp: { [L + 1]: 'cur' } }),
-        html: `<p>Second base case${p === 1 ? ' of pass 2' : ''}: houses ${L} and ${L + 1} are neighbours, so only one of them can be taken. Take the richer one.${p === 0 ? ' <code>Math.max(a, b)</code> gives the larger of two numbers.' : ''}</p>`
-          + `<div class="calc">dp[${L + 1}] = max(nums[${L}], nums[${L + 1}]) = max(${a[L]}, ${a[L + 1]}) = <b>${dp[L + 1]}</b></div>`,
+        lines: [13], views: views(p, null, { nums: { [Lo]: 'read', [Lo + 1]: 'read' }, dp: { [Lo + 1]: 'cur' } }),
+        html: `<p>Second base case${p === 1 ? ' of pass 2' : ''}: houses ${Lo} and ${Lo + 1} are neighbours, so only one of them can be taken. Take the richer one.${p === 0 ? ` <code>${L('Math.max(a, b)', 'max(a, b)')}</code> gives the larger of two numbers.` : ''}</p>`
+          + `<div class="calc">dp[${Lo + 1}] = max(nums[${Lo}], nums[${Lo + 1}]) = max(${a[Lo]}, ${a[Lo + 1]}) = <b>${dp[Lo + 1]}</b></div>`,
       });
 
-      for (let i = L + 2; i <= H; i++) {
+      for (let i = Lo + 2; i <= H; i++) {
         skip = dp[i - 1];
         take = dp[i - 2] + a[i];
         dp[i] = Math.max(skip, take);
@@ -108,12 +109,12 @@
             : `Both choices give ${dp[i]}, so it does not matter which one is used.`;
         let html;
         if (!explained) {
-          html = `<p>The loop starts at <code>i = lo + 2 = ${i}</code>, the first cell of this pass without a value. What is the most money possible using houses ${L} to ${i}?</p>`
-            + `<p>There are only two choices for house ${i}. <b>Leave it</b>: then the best is whatever ${span(L, i - 1)} can give, which is <code>dp[${i - 1}]</code>. <b>Take it</b>: then house ${i - 1} is forbidden, so add house ${i}'s money to the best of ${span(L, i - 2)}, which is <code>dp[${i - 2}]</code>. Every plan does one or the other, so the larger of the two is the best possible.</p>`
+          html = `<p>The loop starts at <code>i = lo + 2 = ${i}</code>, the first cell of this pass without a value. What is the most money possible using houses ${Lo} to ${i}?</p>`
+            + `<p>There are only two choices for house ${i}. <b>Leave it</b>: then the best is whatever ${span(Lo, i - 1)} can give, which is <code>dp[${i - 1}]</code>. <b>Take it</b>: then house ${i - 1} is forbidden, so add house ${i}'s money to the best of ${span(Lo, i - 2)}, which is <code>dp[${i - 2}]</code>. Every plan does one or the other, so the larger of the two is the best possible.</p>`
             + calc
             + `<p>${verdict} A rule like this, which builds a new answer from earlier answers, is called a <b>recurrence</b>. Amber cells are read, the blue cell is written.</p>`;
         } else {
-          html = `<p>Pass ${p + 1}, <code>i</code> is ${i}${i === H ? ', the last house of this pass' : ''}. Leave house ${i} and keep the best of ${span(L, i - 1)}, or take its ${a[i]} and add the best of ${span(L, i - 2)}, since house ${i - 1} is then forbidden.</p>`
+          html = `<p>Pass ${p + 1}, <code>i</code> is ${i}${i === H ? ', the last house of this pass' : ''}. Leave house ${i} and keep the best of ${span(Lo, i - 1)}, or take its ${a[i]} and add the best of ${span(Lo, i - 2)}, since house ${i - 1} is then forbidden.</p>`
             + calc + `<p>${verdict}</p>`;
         }
         const routine = explained && i < H && seen[kind] > 2;
@@ -132,7 +133,7 @@
       kept[p] = { [H]: 'path' };
       r.step({
         lines: [19, callLine], views: views(p, null, { hot: [name] }),
-        html: `<p>${H - L >= 2 ? `<code>i</code> would now be ${H + 1}, past <code>hi = ${H}</code>, so the loop ends.` : `This street has only 2 houses, so the loop, which starts at <code>i = lo + 2 = ${L + 2}</code>, has nothing to do.`} Line 19 returns <code>dp[${H}]</code>, the cell that covers the whole range, and line ${callLine} stores it.</p>`
+        html: `<p>${H - Lo >= 2 ? L(`<code>i</code> would now be ${H + 1}, past <code>hi = ${H}</code>, so the loop ends.`, `<code>range(lo + 2, hi + 1)</code> stops after <code>hi = ${H}</code>, so the loop ends.`) : `This street has only 2 houses, so the loop, which starts at <code>i = lo + 2 = ${Lo + 2}</code>, has nothing to do.`} Line ${L(19, 20)} returns <code>dp[${H}]</code>, the cell that covers the whole range, and line ${L(callLine, callLine + 1)} stores it.</p>`
           + `<div class="calc">${name} = dp[${H}] = <b>${dp[H]}</b></div>`
           + `<p>The purple cell is this pass's result, kept for the final comparison.${p === 0 ? ` It is the best plan that does not use house ${n - 1}.` : ' It is the best plan that does not use house 0.'}</p>`,
       });
@@ -147,13 +148,18 @@
     lo = '–'; hi = '–';
     r.step({
       phase: 2, lines: [6], done: true, answer: { label: 'Most money', text: best },
-      views: views(null, null, { dp0: w0 ? { [cell0]: 'match' } : {}, dp1: w1 ? { [cell1]: 'match' } : {}, hot: ['withoutLast', 'withoutFirst'] }),
-      html: `<p>Line 6 compares the two results and returns the larger one.</p>`
-        + `<div class="calc">max(withoutLast, withoutFirst) = max(${res[0]}, ${res[1]}) = <b>${best}</b></div>`
+      views: views(null, null, { dp0: w0 ? { [cell0]: 'match' } : {}, dp1: w1 ? { [cell1]: 'match' } : {}, hot: [N0, N1] }),
+      html: `<p>Line ${L(6, 7)} compares the two results and returns the larger one.</p>`
+        + `<div class="calc">max(${N0}, ${N1}) = max(${res[0]}, ${res[1]}) = <b>${best}</b></div>`
         + `<p><span class="eq">The most money is ${best}.</span> This is correct because no allowed plan takes both house 0 and house ${n - 1}, so every plan was covered by pass 1 or by pass 2, and each pass found the best plan of its group${res[0] === res[1] ? '. Here both passes reach the same total' : ''}.</p>`,
     });
     return r.finish();
   }
+
+  const insight = fn => `<span class="k">first and last are neighbours → no plan uses both</span>
+answer = max( ${fn}(0 .. n-2), ${fn}(1 .. n-1) )
+<span class="k">inside ${fn}, dp[i] = most money using houses lo..i</span>
+dp[i] = max(dp[i-1], dp[i-2] + nums[i])   <span class="k">leave house i, or take it</span>`;
 
   AlgoLab.register({
     id: 'house-robber-ii',
@@ -163,10 +169,7 @@
     goal: 'Pick houses standing in a circle to collect the most money, never picking two houses that stand next to each other.',
     complexity: 'O(n) time · O(n) space',
     idea: 'Same rule as House Robber, no two neighbouring houses, but now the street is a circle, so the first and last house are neighbours too. The straight-street table cannot remember whether house 0 was taken when it reaches the last house. The trick: no plan can use both the first and the last house, so solve two straight streets, one without the last house and one without the first, and take the better answer.',
-    insight: `<span class="k">first and last are neighbours → no plan uses both</span>
-answer = max( robLine(0 .. n-2), robLine(1 .. n-1) )
-<span class="k">inside robLine, dp[i] = most money using houses lo..i</span>
-dp[i] = max(dp[i-1], dp[i-2] + nums[i])   <span class="k">leave house i, or take it</span>`,
+    insight: both(insight('robLine'), insight('rob_line')),
     code: {
       lang: 'Java',
       lines: [

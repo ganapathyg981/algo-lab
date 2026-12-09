@@ -213,8 +213,14 @@ AlgoLab.TOPICS = {
      "fix": "Compute every new state into temporary variables, then assign them all together."
     },
     {
-     "slip": "Using Integer.MAX_VALUE as 'impossible' and then adding 1 to it",
-     "fix": "Use a safe large value such as target + 1, or check the cell is reachable before adding."
+     "slip": {
+      "Java": "Using Integer.MAX_VALUE as 'impossible' and then adding 1 to it",
+      "Python": "Using float('inf') as 'impossible' and then returning it as if it were a real answer"
+     },
+     "fix": {
+      "Java": "Use a safe large value such as target + 1, or check the cell is reachable before adding.",
+      "Python": "Check the final cell is not still float('inf') and return -1 (or what the problem asks) in that case. A safe large value such as target + 1 also works."
+     }
     },
     {
      "slip": "Each number may be used once, but the amount loop runs upwards and reuses it",
@@ -457,8 +463,14 @@ AlgoLab.TOPICS = {
    ],
    "mistakes": [
     {
-     "slip": "Mixing up table index and string index, reading s.charAt(i) for cell (i, j)",
-     "fix": "With a table of size m + 1 by n + 1, cell (i, j) looks at s.charAt(i - 1) and t.charAt(j - 1)."
+     "slip": {
+      "Java": "Mixing up table index and string index, reading s.charAt(i) for cell (i, j)",
+      "Python": "Mixing up table index and string index, reading s[i] for cell (i, j)"
+     },
+     "fix": {
+      "Java": "With a table of size m + 1 by n + 1, cell (i, j) looks at s.charAt(i - 1) and t.charAt(j - 1).",
+      "Python": "With a table of size m + 1 by n + 1, cell (i, j) looks at s[i - 1] and t[j - 1]."
+     }
     },
     {
      "slip": "Leaving the first row and column at 0 when the empty case is not 0",
@@ -473,8 +485,14 @@ AlgoLab.TOPICS = {
      "fix": "Loop the total from high to low so the row still holds values from before this item."
     },
     {
-     "slip": "Counts or sums overflow int on large inputs",
-     "fix": "Use long for the table, or apply the modulus the problem gives after every addition."
+     "slip": {
+      "Java": "Counts or sums overflow int on large inputs",
+      "Python": "Forgetting the modulus on large counts, so the numbers grow huge and slow"
+     },
+     "fix": {
+      "Java": "Use long for the table, or apply the modulus the problem gives after every addition.",
+      "Python": "Python integers never overflow, but they get slow when very large. Apply the modulus the problem gives after every addition."
+     }
     }
    ],
    "tips": [
@@ -1009,18 +1027,36 @@ AlgoLab.TOPICS = {
      "fix": "Make the prefix array one longer than the input. Range left..right is prefix[right + 1] - prefix[left]."
     },
     {
-     "slip": "Using Java's % on a negative running sum and getting a negative remainder",
-     "fix": "Normalise with ((sum % k) + k) % k before using the remainder as a map key."
+     "slip": {
+      "Java": "Using Java's % on a negative running sum and getting a negative remainder",
+      "Python": "Assuming % behaves the same in every language on a negative running sum"
+     },
+     "fix": {
+      "Java": "Normalise with ((sum % k) + k) % k before using the remainder as a map key.",
+      "Python": "Python's % already gives a remainder from 0 to k - 1 for a positive k, so total % k is safe as a dictionary key. Say so, because Java and C++ need an extra step."
+     }
     },
     {
-     "slip": "Using an int[] or char[] directly as a HashMap key",
-     "fix": "Arrays compare by identity in Java. Build a String key instead, such as the sorted letters."
+     "slip": {
+      "Java": "Using an int[] or char[] directly as a HashMap key",
+      "Python": "Using a list directly as a dictionary key"
+     },
+     "fix": {
+      "Java": "Arrays compare by identity in Java. Build a String key instead, such as the sorted letters.",
+      "Python": "A list is not hashable, so Python raises TypeError. Build a tuple or a string key instead, such as the sorted letters joined."
+     }
     }
    ],
    "tips": [
-    "Say the slow double-loop answer first, then name what the inner loop keeps re-searching. That is what the map stores.",
+    {
+     "Java": "Say the slow double-loop answer first, then name what the inner loop keeps re-searching. That is what the map stores.",
+     "Python": "Say the slow double-loop answer first, then name what the inner loop keeps re-searching. That is what the dictionary stores."
+    },
     "State the trade aloud: you spend O(n) extra memory to cut the time from O(n^2) to O(n).",
-    "For lowercase letters an int[26] counter is simpler and faster than a HashMap. Mention it."
+    {
+     "Java": "For lowercase letters an int[26] counter is simpler and faster than a HashMap. Mention it.",
+     "Python": "For lowercase letters a list of 26 counts is simple and fast, and collections.Counter is the shortest to write. Mention both."
+    }
    ],
    "related": [
     {
@@ -1268,7 +1304,10 @@ AlgoLab.TOPICS = {
    "mistakes": [
     {
      "slip": "Adding path itself to the results, so every saved answer ends up empty",
-     "fix": "Save a fresh copy of path (a new ArrayList). The same list object keeps changing after you add it."
+     "fix": {
+      "Java": "Save a fresh copy of path (a new ArrayList). The same list object keeps changing after you add it.",
+      "Python": "Save a fresh copy of path (path[:] or list(path)). The same list object keeps changing after you add it."
+     }
     },
     {
      "slip": "Forgetting to undo a choice after the recursive call returns",
@@ -1524,8 +1563,14 @@ AlgoLab.TOPICS = {
    ],
    "mistakes": [
     {
-     "slip": "Writing mid = (lo + hi) / 2, which overflows for large indexes",
-     "fix": "Use mid = lo + (hi - lo) / 2 so the sum never goes past the int limit."
+     "slip": {
+      "Java": "Writing mid = (lo + hi) / 2, which overflows for large indexes",
+      "Python": "Writing mid = (lo + hi) / 2, which gives a float and breaks indexing"
+     },
+     "fix": {
+      "Java": "Use mid = lo + (hi - lo) / 2 so the sum never goes past the int limit.",
+      "Python": "Use mid = (lo + hi) // 2. Python integers do not overflow, so the lo + (hi - lo) // 2 form is not needed, but know why other languages use it."
+     }
     },
     {
      "slip": "Mixing the two loop styles, such as a strict loop test with hi = mid - 1",
@@ -1761,16 +1806,34 @@ AlgoLab.TOPICS = {
      "fix": "Use >>> (shift right and fill with 0s) or loop a fixed 32 times."
     },
     {
-     "slip": "Writing n & 1 == 0, which Java reads as n & (1 == 0) and will not compile",
-     "fix": "Always put brackets around the bit part: (n & 1) == 0."
+     "slip": {
+      "Java": "Writing n & 1 == 0, which Java reads as n & (1 == 0) and will not compile",
+      "Python": "Writing n & 1 == 0, which Python reads as n & (1 == 0) and so is always 0"
+     },
+     "fix": {
+      "Java": "Always put brackets around the bit part: (n & 1) == 0.",
+      "Python": "Always put brackets around the bit part: (n & 1) == 0."
+     }
     },
     {
-     "slip": "Looping while (n > 0), which skips numbers whose top bit is set",
-     "fix": "Loop while (n != 0), because a set top bit makes an int negative in Java."
+     "slip": {
+      "Java": "Looping while (n > 0), which skips numbers whose top bit is set",
+      "Python": "Looping on a negative number, which never ends because Python integers have no top bit"
+     },
+     "fix": {
+      "Java": "Loop while (n != 0), because a set top bit makes an int negative in Java.",
+      "Python": "Mask first with n & 0xFFFFFFFF to get the 32-bit pattern, then loop while n != 0."
+     }
     },
     {
-     "slip": "Shifting 1 << bit when bit can be 32 or more and the answer is a long",
-     "fix": "Write 1L << bit. An int shift wraps round after 31."
+     "slip": {
+      "Java": "Shifting 1 << bit when bit can be 32 or more and the answer is a long",
+      "Python": "Expecting 1 << bit to wrap round at 32 bits as it does in Java or C++"
+     },
+     "fix": {
+      "Java": "Write 1L << bit. An int shift wraps round after 31.",
+      "Python": "Python shifts never wrap, so results can grow past 32 bits. Mask with & 0xFFFFFFFF when the problem means a 32-bit number, and convert back to a negative if the top bit is set."
+     }
     },
     {
      "slip": "Forgetting the power of two check fails for 0 and negative numbers",
@@ -2087,8 +2150,14 @@ AlgoLab.TOPICS = {
      "fix": "Loop over every node and start a new walk from each one not yet visited."
     },
     {
-     "slip": "Deep recursion on a huge grid causes a stack overflow",
-     "fix": "Switch the flood fill to a queue or an explicit stack when the grid can be very large."
+     "slip": {
+      "Java": "Deep recursion on a huge grid causes a stack overflow",
+      "Python": "Deep recursion on a huge grid raises RecursionError (the limit is about 1000 calls)"
+     },
+     "fix": {
+      "Java": "Switch the flood fill to a queue or an explicit stack when the grid can be very large.",
+      "Python": "Switch the flood fill to a deque or an explicit stack when the grid can be very large."
+     }
     }
    ],
    "tips": [
@@ -2569,20 +2638,44 @@ AlgoLab.TOPICS = {
      "fix": "Use a min-heap capped at k items. Its top is the kth largest and the worst one is cheap to drop."
     },
     {
-     "slip": "Writing the comparator as a - b, which overflows for large values",
-     "fix": "Use Integer.compare(a, b), or Long.compare when the values are long."
+     "slip": {
+      "Java": "Writing the comparator as a - b, which overflows for large values",
+      "Python": "Pushing objects that cannot be compared, so a tie on the priority crashes with TypeError"
+     },
+     "fix": {
+      "Java": "Use Integer.compare(a, b), or Long.compare when the values are long.",
+      "Python": "Push tuples such as (priority, counter, item). The counter breaks ties before Python ever compares the items."
+     }
     },
     {
-     "slip": "Forgetting that Java's PriorityQueue is a min-heap by default",
-     "fix": "Pass Collections.reverseOrder() or a reversed comparator when you need the largest on top."
+     "slip": {
+      "Java": "Forgetting that Java's PriorityQueue is a min-heap by default",
+      "Python": "Forgetting that heapq is always a min-heap"
+     },
+     "fix": {
+      "Java": "Pass Collections.reverseOrder() or a reversed comparator when you need the largest on top.",
+      "Python": "Push the negated value (or a tuple that starts with it) when you need the largest on top, and negate again when you pop."
+     }
     },
     {
-     "slip": "Calling peek or poll on an empty heap",
-     "fix": "Check isEmpty first. peek and poll return null on an empty heap, which crashes when unboxed to int."
+     "slip": {
+      "Java": "Calling peek or poll on an empty heap",
+      "Python": "Reading heap[0] or calling heappop on an empty heap"
+     },
+     "fix": {
+      "Java": "Check isEmpty first. peek and poll return null on an empty heap, which crashes when unboxed to int.",
+      "Python": "Check that the list is not empty first (if heap:). Both raise IndexError on an empty heap."
+     }
     },
     {
-     "slip": "Removing an arbitrary item with remove(x), which scans the whole heap",
-     "fix": "Mark items as stale and skip them when they reach the top, or use a TreeMap."
+     "slip": {
+      "Java": "Removing an arbitrary item with remove(x), which scans the whole heap",
+      "Python": "Removing an arbitrary item with heap.remove(x), which scans the whole list and breaks the heap order"
+     },
+     "fix": {
+      "Java": "Mark items as stale and skip them when they reach the top, or use a TreeMap.",
+      "Python": "Mark items as stale and skip them when they reach the top (lazy deletion)."
+     }
     }
    ],
    "tips": [
@@ -2803,7 +2896,10 @@ AlgoLab.TOPICS = {
     },
     {
      "slip": "Setting the merged end to the new end instead of the larger of the two",
-     "fix": "Use Math.max(last end, new end). A short range can sit fully inside a longer one."
+     "fix": {
+      "Java": "Use Math.max(last end, new end). A short range can sit fully inside a longer one.",
+      "Python": "Use max(last end, new end). A short range can sit fully inside a longer one."
+     }
     },
     {
      "slip": "Writing a long overlap test with many cases",
@@ -3010,7 +3106,10 @@ AlgoLab.TOPICS = {
     },
     {
      "slip": "Calling fast.next.next without checking fast and fast.next",
-     "fix": "Loop while fast != null && fast.next != null. Check in that order."
+     "fix": {
+      "Java": "Loop while fast != null && fast.next != null. Check in that order.",
+      "Python": "Loop while fast and fast.next. Check in that order."
+     }
     },
     {
      "slip": "Special code for removing or inserting at the head",
@@ -3018,7 +3117,10 @@ AlgoLab.TOPICS = {
     },
     {
      "slip": "Leaving an old link in place after reordering, which makes a loop",
-     "fix": "Set the last node's next to null when you cut or rejoin a list."
+     "fix": {
+      "Java": "Set the last node's next to null when you cut or rejoin a list.",
+      "Python": "Set the last node's next to None when you cut or rejoin a list."
+     }
     },
     {
      "slip": "Returning head after the head itself may have changed",
@@ -3264,8 +3366,14 @@ AlgoLab.TOPICS = {
      "fix": "Keep looping while a carry remains, or append it after the loop."
     },
     {
-     "slip": "Negating the exponent as an int, which overflows for the smallest int",
-     "fix": "Copy the exponent into a long before you flip its sign."
+     "slip": {
+      "Java": "Negating the exponent as an int, which overflows for the smallest int",
+      "Python": "Forgetting the negative exponent, or looping n times instead of halving it"
+     },
+     "fix": {
+      "Java": "Copy the exponent into a long before you flip its sign.",
+      "Python": "Python integers do not overflow, so -n is always safe. Flip the base to 1 / x, make n positive, then square and halve."
+     }
     },
     {
      "slip": "Walking a row or column twice in a spiral on a single row or column",
@@ -4080,8 +4188,14 @@ AlgoLab.TOPICS = {
      "fix": "Give them a default answer up front, or run one extra step with a value that pops everything."
     },
     {
-     "slip": "Using the old java.util.Stack class",
-     "fix": "Use an ArrayDeque through the Deque interface, with push, pop and peek. It is faster and preferred."
+     "slip": {
+      "Java": "Using the old java.util.Stack class",
+      "Python": "Using list.pop(0) or list.insert(0, x) when the problem needs a queue"
+     },
+     "fix": {
+      "Java": "Use an ArrayDeque through the Deque interface, with push, pop and peek. It is faster and preferred.",
+      "Python": "A plain list is the right stack: append and pop work at the end in O(1). For a queue use collections.deque, whose popleft is O(1)."
+     }
     },
     {
      "slip": "Counting equal values twice in span problems",
@@ -4324,8 +4438,14 @@ AlgoLab.TOPICS = {
    ],
    "mistakes": [
     {
-     "slip": "Forgetting the null check at the top of the recursive function",
-     "fix": "Start every tree function with if (node == null) and return the empty answer."
+     "slip": {
+      "Java": "Forgetting the null check at the top of the recursive function",
+      "Python": "Forgetting the None check at the top of the recursive function"
+     },
+     "fix": {
+      "Java": "Start every tree function with if (node == null) and return the empty answer.",
+      "Python": "Start every tree function with if not node: (or if node is None:) and return the empty answer."
+     }
     },
     {
      "slip": "Validating a BST by comparing a node only with its two children",
@@ -4337,7 +4457,10 @@ AlgoLab.TOPICS = {
     },
     {
      "slip": "Level order without saving the queue size before the inner loop",
-     "fix": "Read int size = q.size() first. The queue grows while you add children."
+     "fix": {
+      "Java": "Read int size = q.size() first. The queue grows while you add children.",
+      "Python": "Read size = len(q) first and loop for _ in range(size). The queue grows while you add children."
+     }
     },
     {
      "slip": "Assuming the tree is balanced when stating time or stack depth",
@@ -4519,7 +4642,10 @@ AlgoLab.TOPICS = {
     },
     {
      "slip": "Reporting the same word many times in a grid search",
-     "fix": "Clear the end flag, or store the word in the node and set it to null, once found."
+     "fix": {
+      "Java": "Clear the end flag, or store the word in the node and set it to null, once found.",
+      "Python": "Clear the end flag, or store the word in the node and set it to None, once found."
+     }
     },
     {
      "slip": "Using a trie when only whole word lookups are needed",
@@ -4528,7 +4654,10 @@ AlgoLab.TOPICS = {
    ],
    "tips": [
     "State the cost per word as O(L) for word length L. It does not depend on how many words.",
-    "Ask about the alphabet. Lowercase letters fit an array of 26, otherwise use a map.",
+    {
+     "Java": "Ask about the alphabet. Lowercase letters fit an array of 26, otherwise use a map.",
+     "Python": "Ask about the alphabet. A dictionary of children handles any alphabet; a list of 26 works for lowercase letters only."
+    },
     "For XOR questions, treat each number as a 32 letter word of bits, highest bit first."
    ],
    "related": [

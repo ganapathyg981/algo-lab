@@ -1,8 +1,8 @@
 /* Decode String: two stacks, one for repeat counts and one for the text written before each "[". */
 (function () {
-  const { recorder, esc } = AlgoLab;
+  const { recorder, esc, both } = AlgoLab;
 
-  function build({ s }) {
+  function build({ s }, L) {
     const chars = [...s];
     const isDigit = c => c >= '0' && c <= '9';
     let depth = 0;
@@ -26,13 +26,17 @@
     let cur = '', k = 0, numStart = -1;
     const q = t => `"${t}"`;
     const qb = t => `<b>"${esc(t)}"</b>`;
+    /* Python holds a text as a list of its letters (joined once, at the return), so that is what gets drawn */
+    const pl = t => '[' + [...t].map(ch => `"${ch}"`).join(', ') + ']';
+    const sh = t => L(q(t), pl(t));                       /* a text as the code in use stores it */
+    const shb = t => L(qb(t), `<b>${esc(pl(t))}</b>`);
     const check = () => { if (cur.length > 40) throw new Error('The decoded text grows past 40 characters. Use smaller counts.'); };
 
     const views = (i, o = {}) => [
       { type: 'array', label: 's', items: chars, marks: o.marks || {}, pointers: { i }, window: o.window },
-      { type: 'vars', items: [['c', i == null || i >= chars.length ? '–' : chars[i]], ['k', k], ['cur', q(cur)]], hot: o.hot || [] },
+      { type: 'vars', items: [['c', i == null || i >= chars.length ? '–' : chars[i]], ['k', k], ['cur', sh(cur)]], hot: o.hot || [] },
       { type: 'array', kind: 'stack', label: 'counts: how many times each open group repeats', items: counts.slice(), marks: o.countMarks || {}, emptyText: '(empty)' },
-      { type: 'array', kind: 'stack', label: 'texts: what was written before each open "["', items: texts.map(q), marks: o.textMarks || {}, emptyText: '(empty)' },
+      { type: 'array', kind: 'stack', label: 'texts: what was written before each open "["', items: texts.map(sh), marks: o.textMarks || {}, emptyText: '(empty)' },
     ];
 
     r.step({
@@ -42,7 +46,7 @@
     });
     r.step({
       lines: [2, 3, 4, 5], views: views(null),
-      html: `<p><b>Reading the picture:</b> the row <code>s</code> is the input, with the pointer <b>i</b> on the character being read, also shown in the chip <code>c</code>. <code>k</code> is the number being read, and <code>cur</code> is the text built so far for the group we are inside (a <code>StringBuilder</code> is a piece of text that can grow). Below are two stacks, newest on top: <code>counts</code> holds the repeat number of every group still open, and <code>texts</code> holds what had been written just before each of those groups began.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>s</code> is the input, with the pointer <b>i</b> on the character being read, also shown in the chip <code>c</code>. <code>k</code> is the number being read, and <code>cur</code> is the text built so far for the group we are inside (${L('a <code>StringBuilder</code> is a piece of text that can grow', 'a list of its letters, which starts empty as <code>[]</code>. A Python string cannot grow in place, so the code collects the letters in a list and joins them into one string at the very end')}). Below are two stacks, newest on top: <code>counts</code> holds the repeat number of every group still open, and <code>texts</code> holds what had been written just before each of those groups began.</p>`,
     });
 
     let saidDigit = false, saidOpen = false, saidClose = false, saidLetter = false;
@@ -56,7 +60,7 @@
         r.step({
           lines: [6, 7, 8], views: views(i, { marks: { [i]: 'cur' }, hot: ['c', 'k'] }),
           html: `<p><b>${c}</b> is a digit, so it is part of a repeat count.</p><div class="calc">k = ${before} × 10 + ${c} = <b>${k}</b></div>`
-            + (first ? `<p>Multiplying the old <code>k</code> by 10 makes room for the new digit, so a count with several digits, such as 12, is read one digit at a time. <code>c - '0'</code> turns the character <code>'${c}'</code> into the number ${c}.</p>` : (before ? `<p>The earlier digit moves one place to the left and ${c} takes the last place.</p>` : '')),
+            + (first ? `<p>Multiplying the old <code>k</code> by 10 makes room for the new digit, so a count with several digits, such as 12, is read one digit at a time. <code>${L("c - '0'", 'int(c)')}</code> turns the character <code>${L(`'${c}'`, `"${c}"`)}</code> into the number ${c}.</p>` : (before ? `<p>The earlier digit moves one place to the left and ${c} takes the last place.</p>` : '')),
         });
         return;
       }
@@ -70,8 +74,8 @@
         saidOpen = true;
         r.step({
           lines: [9, 10, 11, 12, 13], views: views(i, { marks: { [i]: 'cur' }, countMarks: { [counts.length - 1]: 'cur' }, textMarks: { [texts.length - 1]: 'cur' }, hot: ['k', 'cur'] }),
-          html: `<p><b>[</b> opens a group that will be repeated ${times} time${times === 1 ? '' : 's'}. Put aside what is needed later: push the count <b>${times}</b> on <code>counts</code> and the text so far, ${qb(kept)}, on <code>texts</code>. Then start the group with an empty <code>cur</code> and reset <code>k</code> to 0.</p>`
-            + (first ? `<p>${kept === '' ? 'Nothing had been written yet, so the saved text is empty, drawn as <code>""</code>. ' : ''}The two stacks always have the same height: one count and one saved text per open group.</p>` : ''),
+          html: `<p><b>[</b> opens a group that will be repeated ${times} time${times === 1 ? '' : 's'}. Put aside what is needed later: push the count <b>${times}</b> on <code>counts</code> and the text so far, ${shb(kept)}, on <code>texts</code>. Then start the group with an empty <code>cur</code> and reset <code>k</code> to 0.</p>`
+            + (first ? `<p>${kept === '' ? `Nothing had been written yet, so the saved text is empty, drawn as <code>${L('""', '[]')}</code>. ` : ''}The two stacks always have the same height: one count and one saved text per open group.</p>` : ''),
         });
         return;
       }
@@ -83,8 +87,8 @@
         saidClose = true;
         r.step({
           lines: [14, 15, 16, 17, 18], views: views(i, { marks: { [i]: 'cur' }, window: [from, i], hot: ['cur'] }),
-          html: `<p><b>]</b> closes the newest group, shaded in <code>s</code>. Its text is ${qb(inner)}. Pop its count, <b>${times}</b>, and the text saved before it, ${qb(before)}, then append the group to that text ${times} time${times === 1 ? '' : 's'}.</p><div class="calc">${esc(q(before))} + ${esc(q(inner))} × ${times} = <b>${esc(q(cur))}</b></div>`
-            + (first ? `<p>The result becomes the new <code>cur</code>: it is now the text of ${counts.length ? 'the group around this one, which is still open' : 'the whole answer so far'}.</p>` : `<p>${counts.length ? `One group is closed; ${counts.length} ${counts.length === 1 ? 'is' : 'are'} still open.` : 'No group is open now.'}</p>`),
+          html: `<p><b>]</b> closes the newest group, shaded in <code>s</code>. Its text is ${shb(inner)}. Pop its count, <b>${times}</b>, and the text saved before it, ${shb(before)}, then append the group to that text ${times} time${times === 1 ? '' : 's'}.</p><div class="calc">${esc(sh(before))} + ${esc(sh(inner))} × ${times} = <b>${esc(sh(cur))}</b></div>`
+            + (first ? `<p>${L('', 'In the code, <code>cur * times</code> is the list of letters repeated, and <code>before.extend(...)</code> adds those letters to the end of <code>before</code>. Then <code>cur = before</code>. ')}The result becomes the new <code>cur</code>: it is now the text of ${counts.length ? 'the group around this one, which is still open' : 'the whole answer so far'}.</p>` : `<p>${counts.length ? `One group is closed; ${counts.length} ${counts.length === 1 ? 'is' : 'are'} still open.` : 'No group is open now.'}</p>`),
         });
         return;
       }
@@ -94,13 +98,13 @@
       saidLetter = true;
       r.step({
         lines: [6, 19, 20], views: views(i, { marks: { [i]: 'cur' }, hot: ['c', 'cur'] }),
-        html: `<p><b>${c}</b> is a plain letter. Append it to <code>cur</code>, which is now ${qb(cur)}.${first ? (counts.length ? ' It belongs to the group that is open, and will be repeated when that group closes.' : ' No group is open, so it goes straight into the answer.') : ''}</p>`,
+        html: `<p><b>${c}</b> is a plain letter. Append it to <code>cur</code>, which is now ${shb(cur)}.${first ? (counts.length ? ' It belongs to the group that is open, and will be repeated when that group closes.' : ' No group is open, so it goes straight into the answer.') : ''}</p>`,
       });
     });
 
     r.step({
       lines: [23], views: views(chars.length, { hot: ['cur'] }), done: true, answer: { label: 'Decoded', text: cur },
-      html: `<p>The whole string is read and both stacks are empty, so every group has been closed. <span class="eq">Return ${esc(q(cur))}.</span></p><p>It is correct because each <code>]</code> repeated exactly the text written since its own <code>[</code> and attached it to exactly what came before that <code>[</code>.</p>`,
+      html: `<p>The whole string is read and both stacks are empty, so every group has been closed. ${L('', '<code>"".join(cur)</code> glues the letters of <code>cur</code> into one string. ')}<span class="eq">Return ${esc(q(cur))}.</span></p><p>It is correct because each <code>]</code> repeated exactly the text written since its own <code>[</code> and attached it to exactly what came before that <code>[</code>.</p>`,
     });
     return r.finish();
   }
@@ -159,7 +163,7 @@ letter  <span class="k">→ append to cur</span>`,
       { tone: 'cur', label: 'working on now: the character being read, and anything just pushed' },
       { label: 'shaded band = the group being closed by "]"' },
     ],
-    answerHint: 'The answer is cur after the last character.',
+    answerHint: both('The answer is cur after the last character.', 'The answer is the letters of cur, joined into one string, after the last character.'),
     openAt: 5,
     build,
   });

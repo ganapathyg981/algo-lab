@@ -1,7 +1,7 @@
 /* Minimum Interval to Include Each Query. Sort intervals by start and queries by value; a min-heap keyed by size
    holds every interval that has started. Intervals are drawn as rows of a grid whose columns are the numbers 0..11. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const T = 11, MAX = 5;   /* 12 columns is what fits the picture pane without scrolling */
   const COLS = Array.from({ length: T + 1 }, (_, c) => String(c));
   const show = iv => `[${iv[0]}, ${iv[1]}]`;
@@ -35,7 +35,8 @@
     return { type: 'grid', label, cells, marks, rowLabels, colLabels: COLS };
   }
 
-  function build({ intervals, queries }) {
+  function build({ intervals, queries }, L) {
+    const pr = (sz, e) => L(`{${sz}, ${e}}`, `(${sz}, ${e})`);   /* one heap entry: a Java int[] pair, a Python tuple */
     let a = parse(intervals);
     const n = a.length, size = iv => iv[1] - iv[0] + 1;
     const r = recorder(['Sort both lists', 'Answer each query', 'Restore the order']);
@@ -58,9 +59,9 @@
           q != null ? { name: 'q = ' + q, iv: [q, q], tone: 'cur', plain: true } : { name: 'q' },
         ]),
         { type: 'vars', items: { i: isSorted ? i : '–', q: q ?? '–' }, hot: o.hot || [] },
-        { type: 'array', label: isSorted ? 'sorted: the queries, smallest first' : 'queries, as given', items: sorted, marks: sm, pointers: { q: qi } },
+        { type: 'array', label: isSorted ? L('sorted: the queries, smallest first', 'sorted_queries: the queries, smallest first') : 'queries, as given', items: sorted, marks: sm, pointers: { q: qi } },
         { type: 'array', label: 'res: answer for the query above it', items: sorted.map(x => (isSorted && res.has(x) ? res.get(x) : '·')), marks: qi != null && o.answered ? { [qi]: res.get(q) === -1 ? 'bad' : 'match' } : {} },
-        { type: 'array', label: 'heap of {size, end}: smallest size comes out first', items: heap.map(k => `{${size(a[k])}, ${a[k][1]}}`),
+        { type: 'array', label: L('heap of {size, end}: smallest size comes out first', 'heap of (size, end) tuples: smallest size comes out first'), items: heap.map(k => pr(size(a[k]), a[k][1])),
           marks: Object.fromEntries(heap.map((k, j) => [j, tone(k)])), emptyText: '(empty)' },
         { type: 'array', label: `ans, for the queries in their original order [${queries.join(', ')}]`, items: ans || queries.map(() => '·'), marks: ans ? Object.fromEntries(ans.map((x, k) => [k, x === -1 ? 'bad' : 'match'])) : {} },
       ];
@@ -82,8 +83,9 @@
     isSorted = true;
     r.step({
       lines: [2, 3, 4, 6, 7, 8, 9], views: views(null),
-      html: `<p>Sort the intervals by start (the rule <code>(a, b) -&gt; a[0] - b[0]</code> tells <code>sort</code> to compare first numbers)${a.map(show).join(', ') === beforeA ? '; they were already in order' : `: ${a.map(show).join(', ')}`}. Sort a copy of the queries too: [${sorted.join(', ')}]. The original <code>queries</code> stays untouched because the answers must come back in that order.</p>`
-        + `<p>Two helpers are created. <code>heap</code> is a <code>PriorityQueue</code>, a store that always hands back its smallest item first; it will hold a pair {size, end} per interval, smallest size on top. <code>res</code> is a <code>HashMap</code>, a lookup table from a query to its answer.</p>`,
+      html: `<p>Sort the intervals by start (the rule <code>${L('(a, b) -&gt; a[0] - b[0]', 'key=lambda a: a[0]')}</code> tells <code>sort</code> to compare first numbers)${a.map(show).join(', ') === beforeA ? '; they were already in order' : `: ${a.map(show).join(', ')}`}. Sort a copy of the queries too: [${sorted.join(', ')}]. The original <code>queries</code> stays untouched because the answers must come back in that order.</p>`
+        + L(`<p>Two helpers are created. <code>heap</code> is a <code>PriorityQueue</code>, a store that always hands back its smallest item first; it will hold a pair {size, end} per interval, smallest size on top. <code>res</code> is a <code>HashMap</code>, a lookup table from a query to its answer.</p>`,
+          `<p>Two helpers are created. <code>heap</code> is a plain list that the <code>heapq</code> module keeps as a heap, a store that always hands back its smallest item first; it will hold a tuple (size, end) per interval, smallest size on top (<code>heap[0]</code>). <code>res</code> is a dictionary (a <code>dict</code>, Python's hash map), a lookup table from a query to its answer.</p>`),
     });
 
     let saidPush = false, saidPop = false, saidLazy = false, saidNone = false;
@@ -99,8 +101,8 @@
           phase: 1, lines: [10, 11, 12, 13, 14], views: views(qi, { cur: k, hot: ['i', 'q'] }),
           html: `<p>${intro}${saidPush ? '' : 'First add every interval that has started by now: an interval that starts after the query cannot contain it. '}Interval ${k} is ${show(iv)}.</p>`
             + `<div class="calc">intervals[${k}][0] &lt;= q → ${iv[0]} &lt;= ${q} → <b>yes</b>, it has started</div>`
-            + `<div class="calc">size = r - l + 1 = ${iv[1]} - ${iv[0]} + 1 = <b>${size(iv)}</b>  → heap.offer({${size(iv)}, ${iv[1]}})</div>`
-            + `<p>${saidPush ? '' : 'The pair keeps the size (what the heap sorts by, and the answer we want) and the end (to check later whether the interval still reaches the query). '}${heap[0] === k ? (heap.length === 1 ? 'It is the only item in the heap.' : `It is the smallest in the heap, so it sits on top.`) : `{${size(a[heap[0]])}, ${a[heap[0]][1]}} is smaller and stays on top.`}</p>`,
+            + `<div class="calc">size = r - l + 1 = ${iv[1]} - ${iv[0]} + 1 = <b>${size(iv)}</b>  → ${L(`heap.offer({${size(iv)}, ${iv[1]}})`, `heapq.heappush(heap, (${size(iv)}, ${iv[1]}))`)}</div>`
+            + `<p>${saidPush ? '' : L('The pair', 'The tuple') + ' keeps the size (what the heap sorts by, and the answer we want) and the end (to check later whether the interval still reaches the query). '}${heap[0] === k ? (heap.length === 1 ? 'It is the only item in the heap.' : `It is the smallest in the heap, so it sits on top.`) : `${pr(size(a[heap[0]]), a[heap[0]][1])} is smaller and stays on top.`}</p>`,
         });
         intro = ''; saidPush = true; moved = true;
       }
@@ -110,9 +112,9 @@
         state[k] = 'dim';
         r.step({
           phase: 1, lines: [16, 17], views: views(qi, { bad: k, hot: ['q'] }),
-          html: `<p>${intro}${moved || !intro ? '' : stopAdd + ' '}Now look at the top of the heap, {${size(iv)}, ${iv[1]}}, which is interval ${show(iv)}.</p>`
-            + `<div class="calc">heap.peek()[1] &lt; q → ${iv[1]} &lt; ${q} → <b>yes</b>, it ends before the query</div>`
-            + `<p><span class="no">${show(iv)} does not reach ${q}, so it cannot be the answer.</span> ${saidPop ? 'Throw it away.' : `Throw it away with <code>poll()</code>. That is safe for good: the queries only get larger from here, so an interval that ends before ${q} ends before all of them.`}</p>`,
+          html: `<p>${intro}${moved || !intro ? '' : stopAdd + ' '}Now look at the top of the heap, ${pr(size(iv), iv[1])}, which is interval ${show(iv)}.</p>`
+            + `<div class="calc">${L('heap.peek()[1]', 'heap[0][1]')} &lt; q → ${iv[1]} &lt; ${q} → <b>yes</b>, it ends before the query</div>`
+            + `<p><span class="no">${show(iv)} does not reach ${q}, so it cannot be the answer.</span> ${saidPop ? 'Throw it away.' : `Throw it away with <code>${L('poll()', 'heapq.heappop(heap)')}</code>. That is safe for good: the queries only get larger from here, so an interval that ends before ${q} ends before all of them.`}</p>`,
         });
         intro = ''; saidPop = true; moved = true;
       }
@@ -126,8 +128,8 @@
         answer: { label: 'Answers so far', text: sorted.filter((x, k) => k <= qi).map(x => `${x}→${res.get(x)}`).join(', ') },
         html: `<p>${intro}${intro ? (again ? 'Nothing new has started and the top of the heap is unchanged. ' : stopAdd + ' ') : ''}`
           + (top < 0
-            ? `<span class="no">The heap is empty: no interval that has started still reaches ${q}.</span> ${saidNone ? '' : 'The part <code>heap.isEmpty() ? -1 : ...</code> reads "if the heap is empty use -1, otherwise use the top". '}<code>res.put(${q}, -1)</code>.</p>`
-            : `The top of the heap is {${val}, ${a[top][1]}}, interval ${show(a[top])}. It started at or before ${q} (or it would not be in the heap) and it ends at ${a[top][1]}, not before ${q}, so it contains ${q}. <span class="eq">Being on top, it is the smallest such interval: <code>res.put(${q}, ${val})</code>.</span></p>`)
+            ? `<span class="no">The heap is empty: no interval that has started still reaches ${q}.</span> ${saidNone ? '' : L('The part <code>heap.isEmpty() ? -1 : ...</code> reads "if the heap is empty use -1, otherwise use the top". ', 'The part <code>... if heap else -1</code> reads "use the top if the heap is not empty, otherwise use -1" (an empty list counts as false). ')}<code>${L(`res.put(${q}, -1)`, `res[${q}] = -1`)}</code>.</p>`
+            : `The top of the heap is ${pr(val, a[top][1])}, interval ${show(a[top])}. It started at or before ${q} (or it would not be in the heap) and it ends at ${a[top][1]}, not before ${q}, so it contains ${q}. <span class="eq">Being on top, it is the smallest such interval: <code>${L(`res.put(${q}, ${val})`, `res[${q}] = ${val}`)}</code>.</span></p>`)
           + (stale.length && !saidLazy ? `<p>Notice ${stale.map(k => show(a[k])).join(' and ')} deeper in the heap: it also ends before ${q}, yet it stays. Only the top is ever checked, so a dead interval is harmless until it reaches the top, and then it is thrown away.</p>` : ''),
       });
       if (stale.length) saidLazy = true;
@@ -146,6 +148,11 @@
     return r.finish();
   }
 
+  const insight = entry => `<span class="k">queries handled smallest first; heap holds ${entry}</span>
+interval.start &lt;= q   <span class="k">→ it has started: push it</span>
+top.end &lt; q           <span class="k">→ it is over, now and for later queries: pop it</span>
+<span class="k">answer = size on top of the heap, or -1 if it is empty</span>`;
+
   AlgoLab.register({
     id: 'minimum-interval-to-include-each-query',
     category: 'Intervals',
@@ -154,10 +161,7 @@
     goal: 'For each query number, find the size of the smallest interval that contains it, or -1.',
     complexity: 'O(n log n + q log q) time · O(n + q) space',
     idea: 'For every query, report the size of the smallest interval containing it. Checking all intervals for each query costs O(n·q). Sort the intervals by start and answer the queries from smallest to largest: push each interval into a min-heap (ordered by size) once the query has reached its start, pop from the top any interval that ends before the query, and the top that remains is the answer.',
-    insight: `<span class="k">queries handled smallest first; heap holds {size, end}</span>
-interval.start &lt;= q   <span class="k">→ it has started: push it</span>
-top.end &lt; q           <span class="k">→ it is over, now and for later queries: pop it</span>
-<span class="k">answer = size on top of the heap, or -1 if it is empty</span>`,
+    insight: both(insight('{size, end}'), insight('(size, end)')),
     code: {
       lang: 'Java',
       lines: [

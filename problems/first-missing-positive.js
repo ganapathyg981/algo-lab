@@ -1,8 +1,8 @@
 /* First Missing Positive: cyclic placement. Value v belongs at index v - 1; swap until every value that has a home is home. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums }) {
+  function build({ nums }, L) {
     const a = nums.slice(), n = a.length;
     const r = recorder(['Send each value home', 'Find the first wrong slot']);
     const want = a.map((_, j) => j + 1);
@@ -77,7 +77,7 @@
         r.step({
                     lines: [4, 5, 6, 7, 8, 9], views: views({ i, home, homeChip: home, marks: { [i]: 'cur' }, hot: ['swaps', 'nums[i]'] }),
           html: `<p>Slot ${i} held <b>${v}</b>, which belongs at index ${v} - 1 = <b>${home}</b>. Slot ${home} held ${other}, so swap the two.</p><div class="calc">nums[${home}] = ${v}  (home),   nums[${i}] = ${other}</div>`
-            + (firstSwap ? `<p>The swap uses a spare variable <code>tmp</code> to hold one value while the other is copied over it. ${v} is now home and will never move again.</p>` : '')
+            + (firstSwap ? `<p>${L('The swap uses a spare variable <code>tmp</code> to hold one value while the other is copied over it.', 'Python swaps the two in one line: <code>nums[home], nums[i] = nums[i], nums[home]</code>. It reads both values on the right first and then writes both slots, so no spare variable is needed.')} ${v} is now home and will never move again.</p>` : '')
             + `<p>${other === i + 1 ? `${other} landed in slot ${i}, which is its own home.` : `${other} has landed under <code>i</code> and has not been looked at yet.`}`
             + (again ? ` That is why the code says <code>while</code> and not <code>if</code>: it keeps working on slot ${i} until the value there is home or has no home.` : firstSwap ? ` So <code>i</code> stays where it is and the same slot is checked again.` : '') + `</p>`,
         });
@@ -112,6 +112,8 @@
     return r.finish();
   }
 
+  const idea = array => `Find the smallest missing positive number in linear time without extra memory. Sorting is n log n and a hash set costs extra space. With n numbers the answer is always between 1 and n + 1, so the ${array} itself can act as the lookup table: put value v at index v - 1 by swapping, then the first index i that does not hold i + 1 gives the answer.`;
+
   AlgoLab.register({
     id: 'first-missing-positive',
     category: 'Arrays & Hashing',
@@ -119,7 +121,7 @@
     subtitle: 'Swap each value into its own slot, then find the first wrong slot',
     goal: 'Find the smallest positive whole number that does not appear in the list.',
     complexity: 'O(n) time · O(1) space',
-    idea: 'Find the smallest missing positive number in linear time without extra memory. Sorting is n log n and a hash set costs extra space. With n numbers the answer is always between 1 and n + 1, so the array itself can act as the lookup table: put value v at index v - 1 by swapping, then the first index i that does not hold i + 1 gives the answer.',
+    idea: both(idea('array'), idea('list')),
     insight: `value v belongs at index v - 1   <span class="k">(only for 1 ≤ v ≤ n)</span>
 <span class="k">swap while the value under i has a home that does not hold it yet</span>
 <span class="k">every swap puts one value home for good, so at most n swaps in total</span>

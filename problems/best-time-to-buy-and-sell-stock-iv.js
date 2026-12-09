@@ -1,8 +1,8 @@
 /* Best Time to Buy and Sell Stock IV: at most k trades. Arrays buy[j] and sell[j], one pair per trade, updated once per day. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ k, prices }) {
+  function build({ k, prices }, L) {
     const p = prices.slice(), n = p.length;
     const r = recorder(['Start values', 'Day by day', 'Answer']);
     const NEG = -Infinity;                                  /* stands for Integer.MIN_VALUE: "not possible yet" */
@@ -35,7 +35,7 @@
     });
     r.step({
       lines: [2, 3, 4], views: views(),
-      html: `<p><b>Reading the picture:</b> the bars are the prices, and the pointer <code>price</code> will mark the day being read. The table has one row for each entry of the two arrays <code>buy</code> and <code>sell</code>, in the order the trades happen, and one column per day (d0 is day 0) plus a <b>start</b> column. The code overwrites the arrays every day; the table keeps the older columns so you can see the history. The chips show the limit <code>k</code>, today's price, the trade number <code>j</code> and its two entries.</p>`,
+      html: `<p><b>Reading the picture:</b> the bars are the prices, and the pointer <code>price</code> will mark the day being read. The table has one row for each entry of the two ${L('arrays', 'lists')} <code>buy</code> and <code>sell</code>, in the order the trades happen, and one column per day (d0 is day 0) plus a <b>start</b> column. The code overwrites the ${L('arrays', 'lists')} every day; the table keeps the older columns so you can see the history. The chips show the limit <code>k</code>, today's price, the trade number <code>j</code> and its two entries.</p>`,
     });
     const startMarks = {};
     NAMES.forEach((_, row) => { if (row > 0) startMarks[row + ',0'] = 'cur'; });
@@ -43,7 +43,7 @@
       lines: [2, 3, 4], views: views({ gm: startMarks }),
       html: `<p>What each entry means. Money starts at 0; buying takes the price away, selling adds it. Using only the days read so far:</p>`
         + `<div class="calc">buy[j]  = most money while holding your j-th share<br>sell[j] = most money with at most j trades finished</div>`
-        + `<p>Before day 0 nothing is bought or sold, so every <code>sell[j]</code> is 0, which is what Java puts in a new <code>int</code> array. <code>sell[0]</code>, "no trades at all", stays 0 for ever (grey row). You cannot be holding a share yet, so <code>Arrays.fill</code> sets every <code>buy[j]</code> to <code>Integer.MIN_VALUE</code>, the lowest <code>int</code>, shown as −∞: "not possible yet". It loses every <code>Math.max</code>. (<code>buy[0]</code> exists only so that the numbering starts at 1; it is never used.)</p>`,
+        + `<p>Before day 0 nothing is bought or sold, so every <code>sell[j]</code> is 0${L(', which is what Java puts in a new <code>int</code> array', ': <code>[0] * (k + 1)</code> makes a list of zeros')}. <code>sell[0]</code>, "no trades at all", stays 0 for ever (grey row). You cannot be holding a share yet, so ${L('<code>Arrays.fill</code> sets every <code>buy[j]</code> to <code>Integer.MIN_VALUE</code>, the lowest <code>int</code>', '<code>[float("-inf")] * (k + 1)</code> sets every <code>buy[j]</code> to <code>float("-inf")</code>, Python\'s minus infinity')}, shown as −∞: "not possible yet". It loses every <code>${L('Math.max', 'max')}</code>. (<code>buy[0]</code> exists only so that the numbering starts at 1; it is never used.)</p>`,
     });
 
     const shown = {};
@@ -58,7 +58,7 @@
           const val = Math.max(old, cand), up = val > old;
           state[row] = val; hist[row][col] = val;
           const html = (first && j === 1
-            ? `<p>Day 0, price ${price}. <code>for (int price : prices)</code> means "take each price in turn", and the inner loop handles trade 1, then trade 2, and so on. Start with <code>buy[1]</code>: to be holding your first share you either held it already (the old <code>buy[1]</code>, ${fmt(old)}, the cell to the left) or you buy it today. Buying today starts from the money of "one trade fewer finished", <code>sell[0]</code> = ${fmt(src)}, the cell just above, and pays the price ${price}. Keep the better. <code>Math.max(a, b)</code> gives the larger of two numbers.</p>`
+            ? `<p>Day 0, price ${price}. <code>${L('for (int price : prices)', 'for price in prices')}</code> means "take each price in turn", and the inner loop handles trade 1, then trade 2, and so on. Start with <code>buy[1]</code>: to be holding your first share you either held it already (the old <code>buy[1]</code>, ${fmt(old)}, the cell to the left) or you buy it today. Buying today starts from the money of "one trade fewer finished", <code>sell[0]</code> = ${fmt(src)}, the cell just above, and pays the price ${price}. Keep the better. <code>${L('Math.max(a, b)', 'max(a, b)')}</code> gives the larger of two numbers.</p>`
             : first
               ? `<p>Day 0, trade ${j}: the same two lines, one level down the table. <code>buy[${j}]</code>: the ${nth(j)} share is paid for out of what the earlier trade${j > 2 ? 's' : ''} earned, <code>sell[${j - 1}]</code> = ${fmt(src)}, the cell just above. Reading <code>sell[${j - 1}]</code> is what forces trade ${j - 1} to be finished before trade ${j} begins.</p>`
               : `<p>Day ${d}, price ${price}, trade ${j}. <code>buy[${j}]</code>: keep the earlier purchase (${fmt(old)}), or buy the ${nth(j)} share today starting from <code>sell[${j - 1}]</code> = ${fmt(src)}.</p>`)
@@ -150,7 +150,7 @@ sell[0] = 0                                 <span class="k">no trades, no money<
       { tone: 'read', label: 'looked at: the old value (left), the stage before it (above), and today\'s price' },
       { tone: 'match', label: 'accepted: the entry that is the answer' },
       { tone: 'done', label: 'will not change: sell[0], no trades, always 0' },
-      { label: '−∞ = not possible yet (Integer.MIN_VALUE)' },
+      { label: both('−∞ = not possible yet (Integer.MIN_VALUE)', '−∞ = not possible yet (float("-inf"))') },
     ],
     answerHint: 'sell[k], once the last day is read',
     openAt: 3,

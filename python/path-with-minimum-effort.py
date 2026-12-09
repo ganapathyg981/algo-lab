@@ -30,6 +30,7 @@ def minimum_effort_path(heights: list[list[int]]) -> int:  #@1
 assert minimum_effort_path([[1, 2, 2], [3, 8, 2], [5, 3, 5]]) == 2
 assert minimum_effort_path([[2, 5, 1], [4, 4, 7]]) == 3
 assert minimum_effort_path([[1, 9, 1, 1], [1, 9, 1, 9], [1, 1, 1, 1]]) == 0
+assert minimum_effort_path([[1, 9, 1, 1], [1, 9, 2, 9], [1, 1, 1, 1]]) == 0
 assert minimum_effort_path([[7]]) == 0
 assert minimum_effort_path([[1, 10]]) == 9
 

@@ -2,7 +2,7 @@
    a start that comes before the next end needs one more room, otherwise a room is handed back.
    Meetings are drawn as rows of a grid whose columns are hours, which reads as a timeline. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const T = 12, MAX = 6;   /* 12 columns is what fits the picture pane without scrolling */
   const COLS = Array.from({ length: T }, (_, c) => String(c));
   const show = iv => `[${iv[0]}, ${iv[1]}]`;
@@ -37,7 +37,7 @@
     return { type: 'grid', label, cells, marks, rowLabels, colLabels: COLS };
   }
 
-  function build({ intervals }) {
+  function build({ intervals }, L) {
     /* Drawn in start order and named A, B, C... so the text can say which meeting a start or an end belongs to.
        The Java code never needs to know that: it only counts. */
     const a = parse(intervals).sort((x, y) => x[0] - y[0]);
@@ -78,7 +78,7 @@
     built = true;
     r.step({
       lines: [3, 4, 5, 6, 8, 9], views: views(),
-      html: `<p>Copy every start time into <code>starts</code> and every end time into <code>ends</code>, then sort each array on its own, smallest first.</p>`
+      html: `<p>Copy every start time into <code>starts</code> and every end time into <code>ends</code>, then sort each ${L('array', 'list')} on its own, smallest first.</p>`
         + `<div class="calc">starts = [${starts.join(', ')}]   ends = [${ends.join(', ')}]</div>`
         + `<p>Sorting them separately breaks the link between a start and its own end, and that is fine: to count rooms we only need to know <b>how many</b> meetings have started and how many have ended, not which ones.</p>`,
     });
@@ -130,10 +130,13 @@
     goal: 'Find the smallest number of rooms so that no two meetings in the same room share time.',
     complexity: 'O(n log n) time · O(n) space',
     idea: 'Given meetings as [start, end], how many rooms are needed? That is the largest number of meetings running at once. Comparing all pairs is O(n²). Sort all start times and all end times separately, then sweep through them in time order with two pointers: a start means one more room in use, an end means one fewer. The peak is the answer.',
-    insight: `<span class="k">s = next start not handled, e = next end not handled</span>
+    insight: both(`<span class="k">s = next start not handled, e = next end not handled</span>
 starts[s] &lt; ends[e]    <span class="k">→ a meeting starts first: rooms++, s++</span>
 starts[s] &gt;= ends[e]   <span class="k">→ a meeting ends first: rooms--, e++</span>
-<span class="k">answer = the largest value rooms ever had</span>`,
+<span class="k">answer = the largest value rooms ever had</span>`, `<span class="k">s = next start not handled, e = next end not handled</span>
+starts[s] &lt; ends[e]    <span class="k">→ a meeting starts first: rooms += 1, s += 1</span>
+starts[s] &gt;= ends[e]   <span class="k">→ a meeting ends first: rooms -= 1, e += 1</span>
+<span class="k">answer = the largest value rooms ever had</span>`),
     code: {
       lang: 'Java',
       lines: [

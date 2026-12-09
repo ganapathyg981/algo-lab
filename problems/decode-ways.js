@@ -2,7 +2,7 @@
 (function () {
   const { recorder, esc } = AlgoLab;
 
-  function build({ s }) {
+  function build({ s }, L) {
     if (!/^[0-9]+$/.test(s)) throw new Error('Digits: use the digits 0 to 9 only.');
     const a = [...s], n = a.length;
     const r = recorder(['Fill dp']);
@@ -11,7 +11,7 @@
     const first = k => `"${esc(s.slice(0, k))}"`;
     const ways = k => `${k} way${k === 1 ? '' : 's'}`;
     const digits = k => `${k} digit${k === 1 ? '' : 's'}`;
-    const finish = (k, L) => (dp[k] ? `and each of those can be finished with ${L}.` : `<span class="rd">so there is nothing to finish and this choice adds 0.</span>`);
+    const finish = (k, ch) => (dp[k] ? `and each of those can be finished with ${ch}.` : `<span class="rd">so there is nothing to finish and this choice adds 0.</span>`);
     let saidOne = false, saidTwo = false, saidChar = false;
 
     /* i = cell being filled; cells before it are settled; the band covers the first i digits */
@@ -33,7 +33,7 @@
     });
     r.step({
       lines: [2, 3], views: views(null),
-      html: `<p><b>Reading the picture:</b> the top row is the string <code>s</code>, one digit per cell, with positions (indices) counted from 0. The row <code>dp</code> has one cell more than <code>s</code>: <code>dp[i]</code> will hold the number of ways to decode the first <code>i</code> digits, and the pointer <code>i</code> marks the cell being filled while a shaded band covers those first <code>i</code> digits. Java starts every cell of a new <code>int</code> array at 0, but the cells are drawn empty until the loop reaches them, so you can see the progress. The chips show <code>i</code>, <code>one</code> (the last digit as a number) and <code>two</code> (the last two digits as a number).</p>`,
+      html: `<p><b>Reading the picture:</b> the top row is the string <code>s</code>, one digit per cell, with positions (indices) counted from 0. The row <code>dp</code> has one cell more than <code>s</code>: <code>dp[i]</code> will hold the number of ways to decode the first <code>i</code> digits, and the pointer <code>i</code> marks the cell being filled while a shaded band covers those first <code>i</code> digits. ${L('Java starts every cell of a new <code>int</code> array at 0', '<code>[0] * (n + 1)</code> starts every cell of the list at 0')}, but the cells are drawn empty until the loop reaches them, so you can see the progress. The chips show <code>i</code>, <code>one</code> (the last digit as a number) and <code>two</code> (the last two digits as a number).</p>`,
     });
 
     dp[0] = 1;
@@ -55,18 +55,19 @@
           + (saidOne ? `Choice one: the last letter is the last digit alone, "${a[i - 1]}".` : `Think about the <b>last letter</b> of a decoded message. Choice one: it comes from the last digit alone, "${a[i - 1]}".`) + `</p>`;
         if (!saidChar) {
           saidChar = true;
-          say += `<p><code>s.charAt(i - 1)</code> is Java for "the character at index ${i - 1} of <code>s</code>". Java stores a character as a number code, and the codes for '0' to '9' are in order, so <code>'${a[i - 1]}' - '0'</code> gives the plain number ${one}.</p>`;
+          say += L(`<p><code>s.charAt(i - 1)</code> is Java for "the character at index ${i - 1} of <code>s</code>". Java stores a character as a number code, and the codes for '0' to '9' are in order, so <code>'${a[i - 1]}' - '0'</code> gives the plain number ${one}.</p>`,
+            `<p><code>s[i - 1]</code> is the character at index ${i - 1} of <code>s</code>. It is still a piece of text, not a number. <code>int("${a[i - 1]}")</code> turns that text into the plain number ${one}.</p>`);
         }
         if (ok) {
           say += `<p>${one} is between 1 and 9, so it is a letter (${letter(one)}). What is left in front is the first ${digits(i - 1)}${i - 1 ? `, ${first(i - 1)},` : ' (nothing)'} which can be decoded in <code>dp[${i - 1}]</code> = ${ways(dp[i - 1])}, ${finish(i - 1, letter(one))}`
             + (saidOne ? '' : ` <code>+=</code> means "add to what is already in the cell".`) + `</p>`
-            + `<div class="calc">one = '${a[i - 1]}' - '0' = ${one} → ${letter(one)} · dp[${i}] = ${old} + dp[${i - 1}] = ${old} + ${dp[i - 1]} = <b>${dp[i]}</b></div>`;
+            + `<div class="calc">one = ${L(`'${a[i - 1]}' - '0'`, `int("${a[i - 1]}")`)} = ${one} → ${letter(one)} · dp[${i}] = ${old} + dp[${i - 1}] = ${old} + ${dp[i - 1]} = <b>${dp[i]}</b></div>`;
         } else {
           say += `<p><span class="no">0 on its own is not a letter</span> (letters are numbered 1 to 26), so no message can end with this digit alone. This choice adds nothing.</p>`
-            + `<div class="calc">one = '0' - '0' = 0 <span class="no">not a letter</span> · dp[${i}] stays <b>0</b></div>`;
+            + `<div class="calc">one = ${L(`'0' - '0'`, `int("0")`)} = 0 <span class="no">not a letter</span> · dp[${i}] stays <b>0</b></div>`;
         }
         saidOne = true;
-        if (i === 1) say += `<p>With only one digit there is no two-digit choice (<code>i &gt;= 2</code> is false), so <code>dp[1]</code> = ${dp[1]} is final${dp[1] === 0 ? ': <span class="no">the first digit cannot be decoded</span>' : ''}.</p>`;
+        if (i === 1) say += `<p>With only one digit there is no two-digit choice (<code>i &gt;= 2</code> is ${L('false', 'False')}), so <code>dp[1]</code> = ${dp[1]} is final${dp[1] === 0 ? ': <span class="no">the first digit cannot be decoded</span>' : ''}.</p>`;
         r.step({
           lines: i === 1 ? [5, 6, 7, 8] : [5, 6, 7],
           views: views(i, { s: { [i - 1]: ok ? 'read' : 'bad' }, dp: ok ? { [i - 1]: 'read', [i]: 'cur' } : { [i]: 'cur' }, one, hot: ['one'] }),

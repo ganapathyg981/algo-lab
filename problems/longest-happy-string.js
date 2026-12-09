@@ -39,18 +39,24 @@
     els: L('} else {'), app: L('(char) top[1]'), dec: L('top[0]--'), off: L('if (top[0] > 0)'), ret: L('return res.toString'),
   };
 
-  function build({ a, b, c }) {
+  function build({ a, b, c }, L) {
     const r = recorder(['Build the string']);
     let heap = [];
     const res = [];
-    const show = e => `${e.c}×${e.n}`;
+    /* Java holds {count, letter} pairs in a max-heap. Python holds (-count, letter) tuples in a heapq min-heap:
+       sorted smallest first that is the same row, and the tie rule (earlier letter first) is what tuples do. */
+    const show = e => L(`${e.c}×${e.n}`, `(${-e.n}, "${e.c}")`);
+    const RES = () => L(`res = ${str()}`, `res spells ${str()}`);
+    const left = (e, was) => L(`${e.c}: ${was} - 1 = <b>${e.n}</b> left`, `${e.c}: ${-was} + 1 = <b>${-e.n}</b>, so ${e.n} left`);
+    const POP = L('heap.poll()', 'heapq.heappop(heap)');
+    const LARGEST = L('its largest entry', 'its smallest tuple');
     const order = () => heap.sort((x, y) => y.n - x.n || (x.c < y.c ? -1 : 1));
     const str = () => `"${res.join('')}"`;
     const views = (o = {}) => [
       { type: 'vars', items: { a, b, c, top: o.top || '–', second: o.second || '–' }, hot: o.hot || [] },
-      { type: 'array', label: 'heap (largest first): letters still available, and how many of each are left', items: heap.map(show),
+      { type: 'array', label: L('heap (largest first): letters still available, and how many of each are left', 'heap (smallest tuple first): one (-count, letter) tuple per letter still available'), items: heap.map(show),
         marks: o.heap || {}, showIndex: false, emptyText: '(empty)' },
-      { type: 'array', label: 'res: the string being built', items: res, marks: o.res || {}, emptyText: '(empty)' },
+      { type: 'array', label: L('res: the string being built', 'res: the list of letters written so far'), items: res, marks: o.res || {}, emptyText: '(empty)' },
     ];
     const total = a + b + c;
 
@@ -61,13 +67,15 @@
     });
     r.step({
       lines: [LN.heap, LN.heap + 1], views: views(),
-      html: `<p><b>Reading the picture:</b> the chips show the three limits <code>a</code>, <code>b</code>, <code>c</code>, plus <code>top</code> and <code>second</code>, the entries taken from the heap this turn. The <code>heap</code> row will hold one entry per letter, written like <b>c×7</b> (letter c, 7 copies left). A heap, also called a priority queue, is a collection that always hands back its largest item first. Its inner layout is not the point here, so it is drawn as a plain row sorted <b>largest first</b> (on a tie, the earlier letter first). <code>res</code> is the string so far.</p>`,
+      html: `<p><b>Reading the picture:</b> the chips show the three limits <code>a</code>, <code>b</code>, <code>c</code>, plus <code>top</code> and <code>second</code>, the entries taken from the heap this turn. ${L('The <code>heap</code> row will hold one entry per letter, written like <b>c×7</b> (letter c, 7 copies left). A heap, also called a priority queue, is a collection that always hands back its largest item first. Its inner layout is not the point here, so it is drawn as a plain row sorted <b>largest first</b> (on a tie, the earlier letter first). <code>res</code> is the string so far.',
+   'The <code>heap</code> row will hold one entry per letter: a tuple (a fixed pair of values) like <b>(-7, "c")</b>, which means letter c with 7 copies left. A heap, also called a priority queue, is a collection that always hands back its most urgent item first. Python\'s <code>heapq</code> module keeps a heap inside a plain list and hands back the <b>smallest</b> item first, so the count is stored negated: the letter with the most copies has the smallest tuple. Its inner layout is not the point here, so it is drawn as a plain row sorted <b>smallest first</b> (on a tie in the count, the earlier letter first, which is how Python compares tuples). <code>res</code> is the list of letters written so far. The code joins it into one string at the end.')}</p>`,
     });
 
     heap = [['a', a], ['b', b], ['c', c]].filter(e => e[1] > 0).map(([ch, n]) => ({ c: ch, n })); order();
     r.step({
       lines: [LN.heap, LN.heap + 1, LN.oa, LN.ob, LN.oc, LN.res], views: views(),
-      html: `<p>Put each letter that has at least one copy into the heap as a pair <code>{count, letter}</code>. The part <code>(x, y) -&gt; y[0] - x[0]</code> tells the heap how to rank two pairs: by count, larger count first.</p>`
+      html: `<p>${L('Put each letter that has at least one copy into the heap as a pair <code>{count, letter}</code>. The part <code>(x, y) -&gt; y[0] - x[0]</code> tells the heap how to rank two pairs: by count, larger count first.',
+        'Put each letter that has at least one copy into the heap with <code>heapq.heappush</code>, as a tuple <code>(-count, letter)</code>. Python compares two tuples by their first values, so the most negative count, which is the biggest pile, comes out first.')}</p>`
         + (heap.length ? `<p>The heap holds ${heap.map(show).join(', ')}: ${total} letter${total === 1 ? '' : 's'} in all.</p>` : `<p>All three counts are 0, so the heap stays empty.</p>`),
     });
 
@@ -82,7 +90,7 @@
         r.step({
           routine: quiet, recap: `'${top.c}' would have made "${top.c.repeat(3)}", so it waits this turn`,
           lines: [LN.loop, LN.poll, LN.n, LN.if1, LN.if2], views: views({ top: show(top), hot: ['top'], res: { [n - 1]: 'read', [n - 2]: 'read' } }),
-          html: `<p>The heap hands over its largest entry, <b>${show(top)}</b>. But <code>res</code> already ends in "${top.c}${top.c}" (the two cells being compared), so one more '${top.c}' would make <span class="no">"${top.c.repeat(3)}"</span>. '${top.c}' has to wait this turn.</p>`
+          html: `<p>The heap hands over ${LARGEST}, <b>${show(top)}</b>. But <code>res</code> already ends in "${top.c}${top.c}" (the two cells being compared), so one more '${top.c}' would make <span class="no">"${top.c.repeat(3)}"</span>. '${top.c}' has to wait this turn.</p>`
             + (heap.length ? `<p>Next: use one copy of the second largest letter to break the run.</p>` : ''),
         });
         if (!heap.length) { stuck = top; break; }
@@ -93,11 +101,11 @@
         const out = sec.n === 0, showOut = out && !saidOut;
         if (out) saidOut = true;
         r.step({
-          routine: quiet && !showOut, recap: `wrote '${sec.c}' instead (${sec.n} left) and put ${show(top)} back, so res = ${str()}`,
+          routine: quiet && !showOut, recap: `wrote '${sec.c}' instead (${sec.n} left) and put ${show(top)} back, so ${RES()}`,
           lines: [LN.sec, LN.sApp, LN.sDec, LN.sOff, LN.tOff],
           views: views({ top: show(top), second: show(sec), hot: ['second'], res: { [res.length - 1]: 'cur' }, heap: { [heap.indexOf(top)]: 'cur', ...(out ? {} : { [heap.indexOf(sec)]: 'cur' }) } }),
-          html: `<p><code>heap.poll()</code> a second time gives the next largest entry, <b>${sb}</b>. Write '${sec.c}' and lower its count.</p>`
-            + `<div class="calc">res = ${str()} &nbsp; ${sec.c}: ${sec.n + 1} - 1 = <b>${sec.n}</b> left</div>`
+          html: `<p><code>${POP}</code> a second time gives the next ${L('largest entry', 'smallest tuple')}, <b>${sb}</b>. Write '${sec.c}' and lower its count${L('', ': the count is stored negated, so adding 1 means one copy fewer')}.</p>`
+            + `<div class="calc">${RES()} &nbsp; ${left(sec, sec.n + 1)}</div>`
             + `<p>${out ? `That was the last '${sec.c}', so it does not go back into the heap. ` : `${show(sec)} goes back into the heap. `}${show(top)} goes back untouched: now that the string ends in '${sec.c}', '${top.c}' is allowed again.</p>`,
         });
       } else {
@@ -111,13 +119,13 @@
         const extra = !saidWhy && n >= 2;
         if (extra) saidWhy = true;
         r.step({
-          routine: repeat('plain') && !showOut && !extra, recap: `wrote '${top.c}' (${top.n} left), so res = ${str()}`,
+          routine: repeat('plain') && !showOut && !extra, recap: `wrote '${top.c}' (${top.n} left), so ${RES()}`,
           lines: [LN.loop, LN.poll, LN.n, LN.if1, LN.if2, LN.els, LN.app, LN.dec, LN.off],
           views: views({ top: show(top), hot: ['top'], res: { [res.length - 1]: 'cur' }, heap: out ? {} : { [heap.indexOf(top)]: 'cur' } }),
-          html: `<p>The heap hands over its largest entry, <b>${before}</b>. ${why} Write '${top.c}' and lower its count.</p>`
-            + `<div class="calc">res = ${str()} &nbsp; ${top.c}: ${top.n + 1} - 1 = <b>${top.n}</b> left</div>`
+          html: `<p>The heap hands over ${LARGEST}, <b>${before}</b>. ${why} Write '${top.c}' and lower its count${L('', ': the count is stored negated, so adding 1 means one copy fewer')}.</p>`
+            + `<div class="calc">${RES()} &nbsp; ${left(top, top.n + 1)}</div>`
             + `<p>${out ? `That was the last '${top.c}', so it does not go back into the heap.` : `${show(top)} goes back into the heap, which puts it in its sorted place again.`}</p>`
-            + (extra ? `<p>In the code, <code>res.charAt(n - 1)</code> and <code>res.charAt(n - 2)</code> are the last two letters of <code>res</code>; the test is true only when both equal the letter in <code>top</code>.</p>` : ''),
+            + (extra ? `<p>In the code, ${L('<code>res.charAt(n - 1)</code> and <code>res.charAt(n - 2)</code>', '<code>res[n - 1]</code> and <code>res[n - 2]</code>')} are the last two letters of <code>res</code>; the test is true only when both equal ${L('the letter in <code>top</code>', '<code>top[1]</code>, the letter in <code>top</code>')}.</p>` : ''),
         });
       }
     }
@@ -130,7 +138,7 @@
         ? `<p>${show(stuck)} is still unused, but the heap is empty: there is no other letter left to break the run, so the loop stops (<code>break</code>). The remaining ${stuck.n} '${stuck.c}' ${stuck.n === 1 ? 'has' : 'have'} to be left out.</p>`
         : total === 0 ? `<p>The heap is empty from the start, so the loop never runs.</p>`
           : `<p>The heap is empty: all ${total} letters were used.</p>`)
-        + `<p><span class="eq">Return ${str()}, length ${res.length}.</span> It is the longest possible because the letter with the most copies was written at every chance, and the other letters were spent one at a time, only when a run had to be broken.</p>`,
+        + `<p><span class="eq">Return ${str()}, length ${res.length}.</span> ${L('', '<code>"".join(res)</code> glues the letters of the list into one string. ')}It is the longest possible because the letter with the most copies was written at every chance, and the other letters were spent one at a time, only when a run had to be broken.</p>`,
     });
     return r.finish();
   }

@@ -2,7 +2,7 @@
    The line is cut at every square edge into slots; the tree stores the tallest height per range of slots.
    Each square: query the max under its span, land on it, assign the new top over the span. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const NAMES = 'ABCDE';
 
   const CODE = [
@@ -70,7 +70,9 @@
   ];
   const PUSH = [32, 33, 34, 36];
 
-  function build({ lefts, sides }) {
+  function build({ lefts, sides }, L) {
+    const PD = L('pushDown', 'push_down');
+    const ix = x => L(`index(${x})`, `index[${x}]`);   /* how the text writes "look this edge up in index" */
     if (!Array.isArray(lefts) || !Array.isArray(sides)) throw new Error('Give the left edges and the side lengths as two lists.');
     if (lefts.length !== sides.length) throw new Error(`Every square needs a left edge and a side: ${lefts.length} left edge${lefts.length === 1 ? '' : 's'} but ${sides.length} side${sides.length === 1 ? '' : 's'} given.`);
     if (!lefts.length || lefts.length > 5) throw new Error('Give 1 to 5 squares.');
@@ -161,12 +163,12 @@
       html: `<p><b>Coordinate compression.</b> Positions can be huge (up to 100,000,000 in the real problem), far too many to give each one its own tree leaf. But heights can only change at a square's left or right edge. So collect every edge, sort them and drop repeats:</p>`
         + `<div class="calc">${sq.map(s => `${s.name}: ${s.left} and ${s.left} + ${s.side} = ${s.right}`).join('   ')}</div>`
         + `<div class="calc">sorted edges: ${xs.join(', ')}   →   numbered ${xs.map((x, k) => `${x}→${k}`).join(', ')}</div>`
-        + `<p>A <code>TreeSet</code> is a set that keeps its numbers sorted and stores each one once. The map <code>index</code> then gives every edge its place in that order. From here on the code works with these small numbers instead of the real positions.</p>`,
+        + `<p>${L('A <code>TreeSet</code> is a set that keeps its numbers sorted and stores each one once. The map <code>index</code> then gives every edge its place in that order.', 'A <code>set</code> stores each number once, and <code>sorted(edges)</code> lists them from smallest to largest. The dictionary <code>index</code> (a <code>dict</code>, Python\'s hash map) then gives every edge its place in that order.')} From here on the code works with these small numbers instead of the real positions.</p>`,
     });
     r.step({
       lines: [13, 14, 15], views: views(),
       html: `<p>${xs.length} edges leave <b>${m} slot${m > 1 ? 's' : ''}</b> between neighbours: ${Array.from({ length: m }, (_, k) => `slot ${k} = ${slot(k)}`).join(', ')}. No square edge lies inside a slot, so the height is the same all the way across one slot. One number per slot is enough.</p>`
-        + `<p>A slot written <code>[a,b)</code> starts at a and stops just before b. A square from <code>left</code> to <code>right</code> covers the slots from <code>index(left)</code> to <code>index(right) − 1</code>: the slot that <i>starts</i> at its right edge is not part of it. That is why squares whose edges only touch never stack.</p>`
+        + `<p>A slot written <code>[a,b)</code> starts at a and stops just before b. A square from <code>left</code> to <code>right</code> covers the slots from <code>${ix('left')}</code> to <code>${ix('right')} − 1</code>: the slot that <i>starts</i> at its right edge is not part of it. That is why squares whose edges only touch never stack.</p>`
         + `<p>The tree over the ${m} slot${m > 1 ? 's' : ''} starts with every height 0 (flat ground) and no notes.</p>`,
     });
 
@@ -182,7 +184,7 @@
       r.step({
         phase: 1, lines: [18, 19, 20], answer: answer(), views: views({ cur: i, hot: ['square'] }),
         html: `<p><b>Square ${name}:</b> left edge ${left}, side ${side}, so it reaches from ${left} to ${left} + ${side} = ${right}.</p>`
-          + `<div class="calc">l = index(${left}) = <b>${l}</b>,   r = index(${right}) − 1 = ${index.get(right)} − 1 = <b>${rr}</b></div>`
+          + `<div class="calc">l = ${ix(left)} = <b>${l}</b>,   r = ${ix(right)} − 1 = ${index.get(right)} − 1 = <b>${rr}</b></div>`
           + `<p>It covers ${where} (blue arrows in its row, shaded band on the bars).</p>`
           + (sayTouch ? `<p>Square ${touching[0].name} ${touching[0].right === left ? `ends at ${left}, exactly where ${name} starts` : `starts at ${right}, exactly where ${name} ends`}. They share that edge but no slot, so ${name} will slide down beside ${touching[0].name}, not land on it.</p>` : ''),
       });
@@ -194,7 +196,7 @@
       const inside = id => l <= T[id].lo && T[id].hi <= rr;
       const pushText = (id, old) => `<p>${!saidPush
         ? `<b>Pushing a note down.</b> This node holds the lazy note <code>↓${old}</code>, and the code is about to look below it, so the numbers down there must be made true first.`
-        : `Node ${nm(id)} holds the note <code>↓${old}</code>, and the code is about to look below it.`} <code>pushDown</code> hands the note to both children: ${nm(T[id].left)} and ${nm(T[id].right)} each get height ${old} and the note <code>↓${old}</code>, and the note here is erased.</p>`;
+        : `Node ${nm(id)} holds the note <code>↓${old}</code>, and the code is about to look below it.`} <code>${PD}</code> hands the note to both children: ${nm(T[id].left)} and ${nm(T[id].right)} each get height ${old} and the note <code>↓${old}</code>, and the note here is erased.</p>`;
       const outText = (id, kids) => kids.filter(outside).map(k => `<p>${nm(k)} lies entirely outside ${where}, so it ${qopRunning ? 'answers 0' : 'is left alone'} and is not opened (faded).</p>`).join('');
       let qopRunning = true;
       const base = (function q(id) {
@@ -317,6 +319,12 @@
     return r.finish();
   }
 
+  const insight = (slots, pd) => `<span class="k">slot k = [edge k, edge k+1)   square covers slots ${slots} − 1</span>
+base = max height over the square's slots        <span class="k">range max</span>
+top  = base + side, set every one of its slots to top   <span class="k">range assign</span>
+lazy[node] = h: every slot below node is h; ${pd} before going below
+<span class="k">edges that only touch share no slot, so they never stack</span>`;
+
   AlgoLab.register({
     id: 'falling-squares',
     category: 'Segment Trees',
@@ -325,11 +333,7 @@
     goal: 'Drop squares one by one onto a line and report the height of the tallest stack after each drop.',
     complexity: 'O(n log n) time · O(n) space',
     idea: 'Squares fall onto a line and stick where they land. Comparing each square with every earlier one is O(n²), and positions are far too large to simulate unit by unit. First <b>compress the coordinates</b>: cut the line at every square edge, so n squares leave at most 2n − 1 numbered slots, each with one height. Then a <b>segment tree</b> over the slots answers "tallest height in this span" and performs "set this whole span to one height". The second one is fast because of <b>lazy notes</b>: a node fully inside the span is updated alone and remembers "everything below me is this height", and that note is pushed down only when someone later needs to look below.',
-    insight: `<span class="k">slot k = [edge k, edge k+1)   square covers slots index(left) .. index(right) − 1</span>
-base = max height over the square's slots        <span class="k">range max</span>
-top  = base + side, set every one of its slots to top   <span class="k">range assign</span>
-lazy[node] = h: every slot below node is h; pushDown before going below
-<span class="k">edges that only touch share no slot, so they never stack</span>`,
+    insight: both(insight('index(left) .. index(right)', 'pushDown'), insight('index[left] .. index[right]', 'push_down')),
     code: { lang: 'Java', lines: CODE },
     inputs: [
       { id: 'lefts', label: 'Left edges (up to 5 squares)', type: 'ints', max: 5, min: 1, lo: 0, hi: 999, value: [1, 2, 6] },

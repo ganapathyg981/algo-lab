@@ -1,6 +1,6 @@
 /* Binary tree level-order traversal: BFS with a queue, one inner loop per level. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const CODE = [
     '// TreeNode has int val, TreeNode left, TreeNode right',
@@ -23,7 +23,7 @@
     '    return res;',
     '}',
   ];
-  const L = s => CODE.findIndex(l => l.includes(s)) + 1;
+  const ln = s => CODE.findIndex(l => l.includes(s)) + 1;
 
   /* Level-order array with nulls (children of a null are not listed) -> view nodes. */
   function toNodes(arr) {
@@ -47,7 +47,7 @@
   const fmt = lv => '[' + lv.join(', ') + ']';
   const fmtAll = res => '[' + res.map(lv => '[' + lv.join(',') + ']').join(', ') + ']';
 
-  function build({ tree }) {
+  function build({ tree }, L) {
     const nodes = toNodes(tree);
     const r = recorder(['Traverse']);
     const marks = {};                 /* node id -> tone */
@@ -66,12 +66,12 @@
 
     queue.push(0); marks[0] = 'path';
     r.step({
-      lines: [L('new ArrayDeque'), L('queue.offer(root)')], views: views({ 0: 'path' }),
+      lines: [ln('new ArrayDeque'), ln('queue.offer(root)')], views: views({ 0: 'path' }),
       html: `<p>Goal: list the values of this ${nodes.length}-node tree grouped by level, top first: the top node <b>${nodes[0].val}</b> (the root) is level 0, the nodes right under it are level 1, and so on.</p><p>Plan: take nodes out of a waiting line (the queue) one level at a time, and put each node's children at the back so they wait for the next round.</p>`,
     });
     r.step({
-      lines: [L('new ArrayDeque'), L('queue.offer(root)')], views: views({ 0: 'path' }),
-      html: `<p>Reading the picture: the <b>tree</b> is the input. The <b>queue</b> is a waiting line that is first in, first out: nodes join at the back and leave from the front, and the root ${nodes[0].val} is already waiting in it. The chips show <code>node</code> (the node just taken out), <code>size</code> (how many nodes the current level has), <code>i</code> (how many of them are done), <code>level</code> (the values of the current level) and <code>res</code> (the finished groups, which is the answer).</p>`,
+      lines: [ln('new ArrayDeque'), ln('queue.offer(root)')], views: views({ 0: 'path' }),
+      html: `<p>Reading the picture: the <b>tree</b> is the input. The <b>queue</b> is a waiting line that is first in, first out: nodes join at the back and leave from the front, and the root ${nodes[0].val} is already waiting in it.${L('', ' In the code it is a <code>deque</code> (a double-ended queue): <code>queue.append(x)</code> joins at the back and <code>queue.popleft()</code> takes from the front.')} The chips show <code>node</code> (the node just taken out), <code>size</code> (how many nodes the current level has), <code>i</code> (how many of them are done), <code>level</code> (the values of the current level) and <code>res</code> (the finished groups, which is the answer).</p>`,
     });
 
     /* Pacing: a kind of move is shown in full twice; later repeats are routine. The poll that starts a node's
@@ -83,27 +83,27 @@
       size = queue.length; level = []; i = null; cur = null;
       const depth = res.length;
       r.step({
-        lines: [L('while'), L('int size'), L('level = new')], views: views(),
-        html: `<p>The queue holds exactly the nodes of level ${depth} right now: ${fmt(queue.map(id => nodes[id].val))}. Remember that count before polling (poll = take from the front), because children added during this round belong to the next level.</p><div class="calc">size = <b>${size}</b></div>`,
+        lines: [ln('while'), ln('int size'), ln('level = new')], views: views(),
+        html: `<p>The queue holds exactly the nodes of level ${depth} right now: ${fmt(queue.map(id => nodes[id].val))}. Remember that count before ${L('polling (poll = take from the front)', 'taking any node out (<code>popleft</code> = take from the front)')}, because children added during this round belong to the next level.</p><div class="calc">${L('size', 'size = len(queue)')} = <b>${size}</b></div>`,
       });
       for (i = 0; i < size; i++) {
         cur = queue.shift();
         const n = nodes[cur];
         marks[cur] = 'cur';
         r.step({
-          lines: [L('for (int i'), L('queue.poll()')], views: views(),
-          html: `<p>Poll the front of the queue: node <b>${n.val}</b>. This is node ${i + 1} of ${size} on level ${depth}.</p>`,
+          lines: [ln('for (int i'), ln('queue.poll()')], views: views(),
+          html: `<p>${L('Poll the front of the queue', 'Take the front of the queue with <code>queue.popleft()</code>')}: node <b>${n.val}</b>. This is node ${i + 1} of ${size} on level ${depth}.</p>`,
         });
         level.push(n.val);
         r.step({
-          lines: [L('level.add')], views: views(), routine: repeat('record'), recap: `recorded ${n.val}: level = ${fmt(level)}`,
-          html: `<p>Record its value in the list for this level.</p><div class="calc">level = <b>${fmt(level)}</b></div>`,
+          lines: [ln('level.add')], views: views(), routine: repeat('record'), recap: `recorded ${n.val}: level = ${fmt(level)}`,
+          html: `<p>Record its value in the list for this level${L('', ' with <code>level.append</code>')}.</p><div class="calc">level = <b>${fmt(level)}</b></div>`,
         });
         const kids = ['left', 'right'].filter(side => n[side] != null);
         if (!kids.length) {
           const hidden = repeat('none');
           r.step({
-            lines: [L('node.left != null'), L('node.right != null')], views: views(), routine: hidden, recap: `${n.val} has no children, so nothing joined the queue`,
+            lines: [ln('node.left != null'), ln('node.right != null')], views: views(), routine: hidden, recap: `${n.val} has no children, so nothing joined the queue`,
             html: `<p>${n.val} has no children, so nothing joins the queue.</p>`,
           });
         }
@@ -113,10 +113,10 @@
           queue.push(c); marks[c] = 'path';
           const hidden = repeat(side + (only ? '-only' : ''));
           r.step({
-            lines: only ? [L('node.left != null'), L('node.right != null')] : [L('node.' + side + ' != null')],
+            lines: only ? [ln('node.left != null'), ln('node.right != null')] : [ln('node.' + side + ' != null')],
             views: views({ [queue.length - 1]: 'path' }), routine: hidden,
             recap: `${n.val}'s ${side} child ${nodes[c].val} joined the back of the queue`,
-            html: `<p>${n.val} has ${only ? `no ${other} child, only a` : 'a'} ${side} child <b>${nodes[c].val}</b>. Offer it to the back of the queue. It waits there until all of level ${depth} has been polled, so it comes out as part of level ${depth + 1}.</p>`,
+            html: `<p>${n.val} has ${only ? `no ${other} child, only a` : 'a'} ${side} child <b>${nodes[c].val}</b>. ${L('Offer it to', 'Append it to')} the back of the queue. It waits there until all of level ${depth} has been ${L('polled', 'taken out')}, so it comes out as part of level ${depth + 1}.</p>`,
           });
         }
         marks[cur] = 'done';
@@ -125,8 +125,8 @@
       const finished = level;
       level = null; cur = null; i = null; size = null;
       r.step({
-        lines: [L('res.add(level)')], views: views(), answer: answer(),
-        html: `<p><span class="eq">Level ${depth} is finished: ${fmt(finished)}.</span> The loop polled exactly the nodes that were in the queue when the level began. ${queue.length ? `What is left in the queue, ${fmt(queue.map(id => nodes[id].val))}, is all of level ${depth + 1}.` : 'The queue is empty, so there is no deeper level.'}</p>`,
+        lines: [ln('res.add(level)')], views: views(), answer: answer(),
+        html: `<p><span class="eq">Level ${depth} is finished: ${fmt(finished)}.</span> The loop ${L('polled', 'took out')} exactly the nodes that were in the queue when the level began. ${queue.length ? `What is left in the queue, ${fmt(queue.map(id => nodes[id].val))}, is all of level ${depth + 1}.` : 'The queue is empty, so there is no deeper level.'}</p>`,
       });
     }
 
@@ -145,9 +145,11 @@
     goal: 'List the values of a tree row by row, from the top row down to the bottom row.',
     complexity: 'O(n) time · O(w) space, w = widest level',
     idea: 'Return the values of a binary tree level by level, from the top down. Recursion naturally goes deep first, which mixes the levels up. A queue visits nodes in the order they were discovered, and taking a snapshot of its size at the start of each round tells you where one level ends.',
-    insight: `<span class="k">top of the while loop: the queue holds exactly one level</span>
+    insight: both(`<span class="k">top of the while loop: the queue holds exactly one level</span>
 size = queue.size()   <span class="k">→ poll exactly that many nodes</span>
-children offered now  <span class="k">→ they form the next level</span>`,
+children offered now  <span class="k">→ they form the next level</span>`, `<span class="k">top of the while loop: the queue holds exactly one level</span>
+size = len(queue)      <span class="k">→ popleft exactly that many nodes</span>
+children appended now  <span class="k">→ they form the next level</span>`),
     code: { lang: 'Java', lines: CODE },
     inputs: [],
     presets: [
@@ -157,7 +159,7 @@ children offered now  <span class="k">→ they form the next level</span>`,
       { label: 'single node', values: { tree: [1] } },
     ],
     legend: [
-      { tone: 'cur', label: 'working on: node just polled' },
+      { tone: 'cur', label: both('working on: node just polled', 'working on: node just taken out of the queue') },
       { tone: 'path', label: 'kept aside: waiting in the queue' },
       { tone: 'done', label: 'finished: visited' },
     ],

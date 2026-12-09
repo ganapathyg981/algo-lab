@@ -1,6 +1,6 @@
 /* Lowest common ancestor in a plain binary tree: post-order recursion, every call hands one node (or null) up to its parent. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const CODE = [
     'static TreeNode lowestCommonAncestor(TreeNode root,',
@@ -34,7 +34,8 @@
     return nodes;
   }
 
-  function build({ tree, p, q }) {
+  function build({ tree, p, q }, L) {
+    const NIL = L('null', 'None'), METHOD = L('method', 'function');
     const nodes = toNodes(tree);
     const pid = nodes.findIndex(n => n.val === p), qid = nodes.findIndex(n => n.val === q);
     if (pid < 0 || qid < 0) throw new Error('p and q must both be values in the tree.');
@@ -44,7 +45,7 @@
     const waiting = {};    /* node id -> { left, right } answers received so far, for calls still running */
     const marks = {}, edgeMarks = {};
     let cur = null, hot = [];
-    const val = id => (id == null ? 'null' : String(nodes[id].val));
+    const val = id => (id == null ? NIL : String(nodes[id].val));
     const tag = id => (id === pid ? 'p' : 'q');
 
     const views = extra => {
@@ -72,11 +73,11 @@
     });
     r.step({
       lines: [1, 2], views: views(),
-      html: `<p><b>Reading the picture:</b> the tree is the input, and the letters <code>p</code> and <code>q</code> under two nodes mark the targets. The values are in no special order, so nothing tells us which way to go. The blue node is the one the method is running on. The note under a node first shows the answers it has received from its left and right side, as <b>L</b> and <b>R</b>, with ? for an answer still awaited. When its call ends, the note changes to <b>↑</b> and what it returns, meaning hands up to its parent. <code>null</code> means "nothing found". The chips show <code>p</code>, <code>q</code>, the node of the current call, and its <code>left</code> and <code>right</code> answers.</p>`,
+      html: `<p><b>Reading the picture:</b> the tree is the input, and the letters <code>p</code> and <code>q</code> under two nodes mark the targets. The values are in no special order, so nothing tells us which way to go. The blue node is the one the ${METHOD} is running on. The note under a node first shows the answers it has received from its left and right side, as <b>L</b> and <b>R</b>, with ? for an answer still awaited. When its call ends, the note changes to <b>↑</b> and what it returns, meaning hands up to its parent. <code>${NIL}</code> means "nothing found". The chips show <code>p</code>, <code>q</code>, the node of the current call, and its <code>left</code> and <code>right</code> answers.</p>`,
     });
 
     let saidRec = false, saidNull = false, saidSelf = false, saidBoth = false, saidPass = false, saidNone = false, saidGrey = false;
-    const nullNote = () => { if (saidNull) return ''; saidNull = true; return ` A missing child is <code>null</code>, and the first line of the method returns <code>null</code> for it at once. That is the base case: the simplest input, answered without any further calls.`; };
+    const nullNote = () => { if (saidNull) return ''; saidNull = true; return ` A missing child is <code>${NIL}</code>, and the first line of the ${METHOD} returns <code>${NIL}</code> for it at once. That is the base case: the simplest input, answered without any further calls.`; };
 
     function visit(id) {
       const n = nodes[id];
@@ -87,7 +88,7 @@
         const other = id === pid ? 'q' : 'p';
         r.step({
           lines: [3, 4], views: views({ [id]: 'path' }),
-          html: `<p>Call on node <b>${n.val}</b>. It is not null, and it is <b>${tag(id)}</b>, so the second line returns this node itself straight away.${saidSelf ? '' : ` <code>||</code> means "or".`}</p>`
+          html: `<p>Call on node <b>${n.val}</b>. It is not ${NIL}, and it is <b>${tag(id)}</b>, so the second line returns this node itself straight away.${saidSelf ? '' : L(` <code>||</code> means "or".`, ` <code>is</code> asks "is this the very same node?".`)}</p>`
             + (below ? `<p>Nothing below ${n.val} is visited. That is safe: if ${other} is below ${n.val}, then ${n.val} is the answer, because a node counts as its own ancestor. If ${other} is elsewhere, another call will find it.</p>` : '')
             + (saidSelf ? '' : `<p>Purple marks a node whose call found a target and handed a node up.</p>`),
         });
@@ -99,17 +100,17 @@
         ret[id] = null; marks[id] = 'done';
         r.step({
           lines: [3, 4, 5, 6, 9], views: views({ [id]: 'done' }),
-          html: `<p>Call on node <b>${n.val}</b>. It is not p or q, and it has no children, so both of its calls come back with <code>null</code> immediately.${nullNote()}</p><p>Neither side found a target, so ${n.val} returns <code>null</code>: nothing here.${saidGrey ? '' : ' Grey marks a call that found nothing.'}</p>`,
+          html: `<p>Call on node <b>${n.val}</b>. It is not p or q, and it has no children, so both of its calls come back with <code>${NIL}</code> immediately.${nullNote()}</p><p>Neither side found a target, so ${n.val} returns <code>${NIL}</code>: nothing here.${saidGrey ? '' : ' Grey marks a call that found nothing.'}</p>`,
         });
         saidGrey = true;
         return null;
       }
-      waiting[id] = { left: hasL ? '?' : 'null', right: '?' };
+      waiting[id] = { left: hasL ? '?' : NIL, right: '?' };
       r.step({
         lines: hasL ? [3, 4, 5] : [3, 4, 5, 6], views: views(),
-        html: `<p>Call on node <b>${n.val}</b>. It is not null and not p or q, so it cannot answer by itself. It asks its ${hasL ? `left child, ${val(n.left)}, first` : `children`}.</p>`
-          + (saidRec ? '' : `<p>Asking means the method calls itself on the child. This is recursion: the call on ${n.val} pauses on this line, the child's call runs to its end, and then the call on ${n.val} continues from here with the child's answer.</p>`)
-          + (hasL ? '' : `<p>There is no left child, so <code>left</code> is <code>null</code> at once.${nullNote()} The right child, ${val(n.right)}, is asked next.</p>`),
+        html: `<p>Call on node <b>${n.val}</b>. It is not ${NIL} and not p or q, so it cannot answer by itself. It asks its ${hasL ? `left child, ${val(n.left)}, first` : `children`}.</p>`
+          + (saidRec ? '' : `<p>Asking means the ${METHOD} calls itself on the child. This is recursion: the call on ${n.val} pauses on this line, the child's call runs to its end, and then the call on ${n.val} continues from here with the child's answer.</p>`)
+          + (hasL ? '' : `<p>There is no left child, so <code>left</code> is <code>${NIL}</code> at once.${nullNote()} The right child, ${val(n.right)}, is asked next.</p>`),
       });
       saidRec = true;
       let l = null, rt = null;
@@ -132,21 +133,21 @@
       }
       waiting[id].right = val(rt);
       const res = l != null && rt != null ? id : l != null ? l : rt;
-      const noRight = hasR ? '' : ` There is no right child, so <code>right</code> is <code>null</code>.${nullNote()}`;
+      const noRight = hasR ? '' : ` There is no right child, so <code>right</code> is <code>${NIL}</code>.${nullNote()}`;
       hot = ['call on', 'left', 'right'];
       delete waiting[id]; ret[id] = res;
       let html, lines;
       if (l != null && rt != null) {
         marks[id] = 'match'; lines = [7];
-        html = `<p>Back in the call on node <b>${n.val}</b> with both answers.${noRight}</p><div class="calc">left = ${val(l)}, right = ${val(rt)}: both not null</div><p><span class="eq">One target is in the left subtree and the other is in the right subtree, so ${n.val} is the node where their paths join.</span> It returns itself.${saidBoth ? '' : ` <code>&amp;&amp;</code> means "and".`}</p>`;
+        html = `<p>Back in the call on node <b>${n.val}</b> with both answers.${noRight}</p><div class="calc">left = ${val(l)}, right = ${val(rt)}: both not ${NIL}</div><p><span class="eq">One target is in the left subtree and the other is in the right subtree, so ${n.val} is the node where their paths join.</span> It returns itself.${saidBoth ? '' : L(` <code>&amp;&amp;</code> means "and".`, ` <code>is not None</code> asks "did this side find a node?".`)}</p>`;
         saidBoth = true;
       } else if (res != null) {
         marks[id] = 'path'; lines = l != null ? [7, 8] : [7, 8, 9];
-        html = `<p>Back in the call on node <b>${n.val}</b> with both answers.${noRight}</p><div class="calc">left = ${val(l)}, right = ${val(rt)}: only one is not null</div><p>Only the ${l != null ? 'left' : 'right'} side found something, so ${n.val} passes that answer, <b>${val(res)}</b>, up unchanged.${saidPass ? '' : ` It does not know yet whether ${val(res)} is the final answer or just one of the two targets. Its parent will decide with the same rule.`}</p>`;
+        html = `<p>Back in the call on node <b>${n.val}</b> with both answers.${noRight}</p><div class="calc">left = ${val(l)}, right = ${val(rt)}: only one is not ${NIL}</div><p>Only the ${l != null ? 'left' : 'right'} side found something, so ${n.val} passes that answer, <b>${val(res)}</b>, up unchanged.${saidPass ? '' : ` It does not know yet whether ${val(res)} is the final answer or just one of the two targets. Its parent will decide with the same rule.`}</p>`;
         saidPass = true;
       } else {
         marks[id] = 'done'; lines = [7, 8, 9];
-        html = `<p>Back in the call on node <b>${n.val}</b> with both answers.${noRight}</p><div class="calc">left = null, right = null</div><p>Neither side found a target, so ${n.val} returns <code>null</code>${saidNone ? '.' : `: there is no p or q anywhere in its subtree.`}</p>`;
+        html = `<p>Back in the call on node <b>${n.val}</b> with both answers.${noRight}</p><div class="calc">left = ${NIL}, right = ${NIL}</div><p>Neither side found a target, so ${n.val} returns <code>${NIL}</code>${saidNone ? '.' : `: there is no p or q anywhere in its subtree.`}</p>`;
         saidNone = true;
       }
       r.step({ lines, views: views({ [id]: marks[id] }), html });
@@ -168,6 +169,12 @@
     return r.finish();
   }
 
+  const insight = nil => `<span class="k">what a call on a node returns:</span>
+${nil} node              <span class="k">→ ${nil}</span>
+node is p or q         <span class="k">→ the node itself</span>
+both sides found one   <span class="k">→ the node itself: p and q join here</span>
+one side found one     <span class="k">→ pass that answer up</span>   neither <span class="k">→ ${nil}</span>`;
+
   AlgoLab.register({
     id: 'lowest-common-ancestor-of-a-binary-tree',
     category: 'Trees',
@@ -176,11 +183,7 @@
     goal: 'Find the deepest node of a tree that has two given nodes at or below it.',
     complexity: 'O(n) time · O(h) space, h = height of the tree',
     idea: 'The lowest common ancestor of p and q is the deepest node that has both at or below it (a node counts as its own ancestor). Unlike a search tree, the values give no hint where p and q are. Searching the whole subtree of every node repeats the same work many times. Instead each node asks its two children once and hands one answer up: itself if it is p or q, the node where both sides found something, or whatever one side found.',
-    insight: `<span class="k">what a call on a node returns:</span>
-null node              <span class="k">→ null</span>
-node is p or q         <span class="k">→ the node itself</span>
-both sides found one   <span class="k">→ the node itself: p and q join here</span>
-one side found one     <span class="k">→ pass that answer up</span>   neither <span class="k">→ null</span>`,
+    insight: both(insight('null'), insight('None')),
     code: { lang: 'Java', lines: CODE },
     inputs: [],
     presets: [
@@ -193,7 +196,7 @@ one side found one     <span class="k">→ pass that answer up</span>   neither 
       { tone: 'cur', label: 'working on: the node whose call is running now' },
       { tone: 'match', label: 'answer: the node where p and q join' },
       { tone: 'path', label: 'remembered: this call found a target and handed a node up' },
-      { tone: 'done', label: 'finished: this call found nothing and returned null' },
+      { tone: 'done', label: both('finished: this call found nothing and returned null', 'finished: this call found nothing and returned None') },
       { label: 'under a node: L, R = answers received from left and right · ↑ = what the call returned' },
     ],
     answerHint: 'The answer is what the very first call, on the top node, returns',

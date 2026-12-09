@@ -1,26 +1,24 @@
 KEYS = ["", "", "abc", "def", "ghi",  #@1
         "jkl", "mno", "pqrs", "tuv", "wxyz"]  #@2
-res = []  #@3
 
 
 def letter_combinations(digits: str) -> list[str]:  #@5
-    global res
-    res = []  # start fresh on every call
+    res = []  #@3
     if not digits:  #@6
         return res  #@6
-    backtrack(digits, 0, [])  #@7
+
+    def backtrack(i: int, cur: list[str]) -> None:  #@11,12
+        if i == len(digits):  #@13
+            res.append("".join(cur))  #@14
+            return  #@15
+        letters = KEYS[int(digits[i])]  #@17
+        for c in letters:  #@18
+            cur.append(c)  # choose  #@19
+            backtrack(i + 1, cur)  # explore  #@20
+            cur.pop()  # undo  #@21
+
+    backtrack(0, [])  #@7
     return res  #@8
-
-
-def backtrack(digits: str, i: int, cur: list[str]) -> None:  #@11,12
-    if i == len(digits):  #@13
-        res.append("".join(cur))  #@14
-        return  #@15
-    letters = KEYS[int(digits[i])]  #@17
-    for c in letters:  #@18
-        cur.append(c)  # choose  #@19
-        backtrack(digits, i + 1, cur)  # explore  #@20
-        cur.pop()  # undo  #@21
 
 # ---- tests (not shown in the app) ----
 assert letter_combinations("23") == ["ad", "ae", "af", "bd", "be", "bf", "cd", "ce", "cf"]

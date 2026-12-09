@@ -8,10 +8,10 @@ def three_sum(nums: list[int]) -> list[list[int]]:  #@1
             continue  #@6
         l, r = i + 1, len(nums) - 1  #@7
         while l < r:  #@8
-            sum = nums[i] + nums[l] + nums[r]  #@9
-            if sum < 0:  #@10
+            total = nums[i] + nums[l] + nums[r]  #@9
+            if total < 0:  #@10
                 l += 1  #@10
-            elif sum > 0:  #@11
+            elif total > 0:  #@11
                 r -= 1  #@11
             else:  #@12
                 res.append([nums[i], nums[l], nums[r]])  #@13

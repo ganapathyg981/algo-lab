@@ -2,7 +2,8 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ nums }) {
+  function build({ nums }, L) {
+    const LEN = L('len', 'length'), SET = L('set', 'num_set');
     const r = recorder(['Fill the set', 'Count each run from its start']);
     const set = [];                                  /* distinct values, in the order first seen */
     let best = 0, bestStart = null;
@@ -19,9 +20,9 @@
       const mk = arr => { const m = {}; arr.forEach((v, i) => { const t = tone(v); if (t) m[i] = t; }); return m; };
       return [
         { type: 'array', label: 'nums (the input, in the order given)', items: nums, marks: mk(nums) },
-        { type: 'array', label: 'set (each different number once)', items: set, marks: mk(set), showIndex: false,
+        { type: 'array', label: `${SET} (each different number once)`, items: set, marks: mk(set), showIndex: false,
           pointers: { n: o.n == null ? null : set.indexOf(o.n) }, emptyText: '(empty)' },
-        { type: 'vars', items: { n: o.n ?? '–', len: o.len ?? '–', best }, hot: o.hot || [] },
+        { type: 'vars', items: { n: o.n ?? '–', [LEN]: o.len ?? '–', best }, hot: o.hot || [] },
       ];
     };
     const soFar = () => (best ? { label: 'Longest run so far', text: `${best} (${list(bestStart, best)})` } : undefined);
@@ -33,7 +34,7 @@
     });
     r.step({
       lines: [2, 4], views: views(),
-      html: `<p><b>Reading the picture:</b> the row <code>nums</code> is the input. The row <code>set</code> is a hash set: a bag that holds each different number once and can answer "is this number in here?" in one quick look, however big it is. The chips show <code>n</code>, the number the loop is standing on, <code>len</code>, the length of the run being counted, and <code>best</code>, the longest run found so far.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>nums</code> is the input. The row <code>${SET}</code> is ${L('a hash set', 'a <code>set</code> (Python\'s hash set)')}: a bag that holds each different number once and can answer "is this number in here?" in one quick look, however big it is. The chips show <code>n</code>, the number the loop is standing on, <code>${LEN}</code>, the length of the run being counted, and <code>best</code>, the longest run found so far.</p>`,
     });
 
     nums.forEach(v => { if (!has(v)) set.push(v); });
@@ -60,8 +61,8 @@
       }
       let len = 1;
       r.step({
-        phase: 1, answer: soFar(), lines: [5, 6, 7], views: views({ n, len, cur: [n], hot: ['n', 'len'] }),
-        html: `<p>Stand on <code>n = ${n}</code> and ask the set: is ${n} - 1 = <b>${n - 1}</b> in there? No. Nothing sits just below ${n}, so ${n} is the <b>start</b> of a run. Begin counting: <code>len = 1</code>.</p>`
+        phase: 1, answer: soFar(), lines: [5, 6, 7], views: views({ n, len, cur: [n], hot: ['n', LEN] }),
+        html: `<p>Stand on <code>n = ${n}</code> and ask the set: is ${n} - 1 = <b>${n - 1}</b> in there? No. Nothing sits just below ${n}, so ${n} is the <b>start</b> of a run. Begin counting: <code>${LEN} = 1</code>.</p>`
           + (firstStart ? `<p>Next the code keeps asking for the number one higher: ${n + 1}, then ${n + 2}, and so on, until one is missing.</p>` : ''),
       });
       firstStart = false;
@@ -71,8 +72,8 @@
         const routine = repeat('grow');
         r.step({
           routine, recap: `${next} is in the set, the run from ${n} grew to length ${len}`, answer: soFar(),
-          lines: [8], views: views({ n, len, cur: run(n, len - 1), read: [next], hot: ['len'] }),
-          html: `<p>Is ${n} + ${len - 1} = <b>${next}</b> in the set? <span class="eq">Yes.</span> The run grows: ${list(n, len)}.</p><div class="calc">len = ${len - 1} + 1 = <b>${len}</b></div>`,
+          lines: [8], views: views({ n, len, cur: run(n, len - 1), read: [next], hot: [LEN] }),
+          html: `<p>Is ${n} + ${len - 1} = <b>${next}</b> in the set? <span class="eq">Yes.</span> The run grows: ${list(n, len)}.</p><div class="calc">${LEN} = ${len - 1} + 1 = <b>${len}</b></div>`,
         });
       }
       const better = len > best, old = best;

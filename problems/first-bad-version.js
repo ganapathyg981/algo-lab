@@ -1,30 +1,32 @@
 /* First Bad Version: binary search for the border between good and bad versions, asking isBadVersion as few times as possible. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ n, bad }) {
+  function build({ n, bad }, L) {
     if (bad > n) throw new Error('first bad version: it must be between 1 and n.');
     const r = recorder(['Search']);
     const versions = Array.from({ length: n }, (_, i) => i + 1);
     let lo = 1, hi = n, calls = 0;
     let saidRounding = false, saidOverflow = false, goodSeen = 0, badSeen = 0;
     const marks = {};                                  /* cell index (version - 1) -> tone */
+    const fn = L('isBadVersion', 'is_bad_version');
+    const B = x => L(String(x), x ? 'True' : 'False');   /* a boolean as this language writes it */
     const range = (x, y) => x === y ? `version ${x}` : `versions ${x} to ${y}`;
 
     const views = (mid, extra) => [
       { type: 'array', label: 'versions 1 to n, oldest on the left (the code cannot see which are bad, it must ask)', items: versions, showIndex: false,
         marks: { ...marks, ...extra }, pointers: { lo: lo - 1, hi: hi - 1, mid: mid == null ? null : mid - 1 }, window: [lo - 1, hi - 1] },
-      { type: 'vars', items: { n, lo, hi, mid: mid ?? '–', 'isBadVersion calls': calls }, hot: mid == null ? [] : ['mid'] },
+      { type: 'vars', items: { n, lo, hi, mid: mid ?? '–', [L('isBadVersion calls', 'is_bad_version calls')]: calls }, hot: mid == null ? [] : ['mid'] },
     ];
 
     r.step({
       lines: [1, 2, 3], views: views(null),
-      html: `<p><b>Goal:</b> a product has versions 1 to ${n}. One version introduced a bug, and every version after it is bad too. Find the <b>first bad version</b>, asking the helper <code>isBadVersion(v)</code> (it answers true when version v is bad) as few times as possible.</p>`
+      html: `<p><b>Goal:</b> a product has versions 1 to ${n}. One version introduced a bug, and every version after it is bad too. Find the <b>first bad version</b>, asking the helper <code>${fn}(v)</code> (it answers ${B(true)} when version v is bad) as few times as possible.</p>`
         + `<p><b>The plan:</b> asking about every version from 1 upward can take ${n} question${n > 1 ? 's' : ''}. The versions go good, good, …, bad, bad, so one question about the middle version tells us which half holds the border, and the other half is thrown away.</p>`,
     });
     r.step({
       lines: [1, 2, 3], views: views(null),
-      html: `<p><b>Reading the picture:</b> the row shows the version numbers 1 to ${n}. <code>lo</code> and <code>hi</code> are pointers, markers on the first and last version that could still be the first bad one, and the shaded band between them is the window still being searched. <code>mid</code> will mark the middle version, the one asked about each round. The chips show the same values as numbers and count the calls to <code>isBadVersion</code>.</p>`,
+      html: `<p><b>Reading the picture:</b> the row shows the version numbers 1 to ${n}. <code>lo</code> and <code>hi</code> are pointers, markers on the first and last version that could still be the first bad one, and the shaded band between them is the window still being searched. <code>mid</code> will mark the middle version, the one asked about each round. The chips show the same values as numbers and count the calls to <code>${fn}</code>.</p>`,
     });
 
     while (lo < hi) {
@@ -38,9 +40,9 @@
       r.step({
         lines: [4, 5, 6], views: views(mid, { [mid - 1]: 'read' }),
         html: `<p>The first bad version is somewhere in ${range(lo, hi)}. Ask about the middle one.</p>`
-          + `<div class="calc">mid = ${lo} + (${hi} - ${lo}) / 2 = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}, isBadVersion(${mid}) = <b>${isBad}</b></div>`
-          + (rounds ? `<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>` : '')
-          + (first ? `<p>Why not the shorter <code>(lo + hi) / 2</code>? In the real problem n can be about 2 billion, close to the largest number an <code>int</code> can hold. Adding <code>lo + hi</code> could go past that limit and turn into a wrong, negative number. <code>lo + (hi - lo) / 2</code> gives the same middle and never grows past <code>hi</code>.</p>` : ''),
+          + `<div class="calc">mid = ${L(`${lo} + (${hi} - ${lo}) / 2`, `(${lo} + ${hi}) // 2`)} = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}, ${fn}(${mid}) = <b>${B(isBad)}</b></div>`
+          + (rounds ? L(`<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>`, `<p>${lo + hi} / 2 is ${(lo + hi) / 2}, but <code>//</code> is Python's integer division: it drops the fraction, so the result is ${Math.floor((lo + hi) / 2)}.</p>`) : '')
+          + (first ? L(`<p>Why not the shorter <code>(lo + hi) / 2</code>? In the real problem n can be about 2 billion, close to the largest number an <code>int</code> can hold. Adding <code>lo + hi</code> could go past that limit and turn into a wrong, negative number. <code>lo + (hi - lo) / 2</code> gives the same middle and never grows past <code>hi</code>.</p>`, `<p>Adding <code>lo + hi</code> is safe however large n is: Python's integers have no upper limit, so the sum can never overflow.</p>`) : ''),
       });
       if (isBad) {
         badSeen++;
@@ -72,12 +74,17 @@
     r.step({
       lines: [9], views: views(null), done: true, answer: { label: 'First bad version', text: lo },
       html: (n === 1
-        ? `<p>There is only one version, so <code>lo</code> and <code>hi</code> both start at 1 and the loop <code>while (lo &lt; hi)</code> never runs. No question is needed.</p>`
+        ? `<p>There is only one version, so <code>lo</code> and <code>hi</code> both start at 1 and the loop <code>${L('while (lo &lt; hi)', 'while lo &lt; hi')}</code> never runs. No question is needed.</p>`
         : `<p><code>lo</code> and <code>hi</code> meet at version ${lo}, so the window holds a single version and the loop stops.</p>`)
-        + `<p><span class="eq">Return ${lo}: the first bad version.</span> This is correct because only two kinds of versions were ever dropped: versions shown to be good, and versions that come after a known bad one. The first bad version is neither, so it is the one left. It took ${calls} call${calls === 1 ? '' : 's'} to <code>isBadVersion</code> instead of up to ${n}.</p>`,
+        + `<p><span class="eq">Return ${lo}: the first bad version.</span> This is correct because only two kinds of versions were ever dropped: versions shown to be good, and versions that come after a known bad one. The first bad version is neither, so it is the one left. It took ${calls} call${calls === 1 ? '' : 's'} to <code>${fn}</code> instead of up to ${n}.</p>`,
     });
     return r.finish();
   }
+
+  const idea = (fn, no, yes) => `Versions 1 to n are good up to some point and bad from there on. Asking <code>${fn}</code> about every version takes up to n calls. Because the answers go ${no}, ${no}, …, ${yes}, ${yes}, asking about the middle version tells you on which side the border lies, so each call halves the window.`;
+  const insight = (fn, yes, no) => `<span class="k">invariant: the first bad version is inside [lo, hi]</span>
+${fn}(mid) = ${yes}   <span class="k">→ answer is mid or earlier: hi = mid</span>
+${fn}(mid) = ${no}   <span class="k">→ answer is after mid: lo = mid + 1</span>`;
 
   AlgoLab.register({
     id: 'first-bad-version',
@@ -86,10 +93,8 @@
     subtitle: 'Binary search for the border between good and bad',
     goal: 'Find the first broken version of a product when every version after a broken one is broken too.',
     complexity: 'O(log n) time · O(1) space',
-    idea: 'Versions 1 to n are good up to some point and bad from there on. Asking <code>isBadVersion</code> about every version takes up to n calls. Because the answers go false, false, …, true, true, asking about the middle version tells you on which side the border lies, so each call halves the window.',
-    insight: `<span class="k">invariant: the first bad version is inside [lo, hi]</span>
-isBadVersion(mid) = true    <span class="k">→ answer is mid or earlier: hi = mid</span>
-isBadVersion(mid) = false   <span class="k">→ answer is after mid: lo = mid + 1</span>`,
+    idea: both(idea('isBadVersion', 'false', 'true'), idea('is_bad_version', 'False', 'True')),
+    insight: both(insight('isBadVersion', 'true ', 'false'), insight('is_bad_version', 'True ', 'False')),
     code: {
       lang: 'Java',
       lines: [

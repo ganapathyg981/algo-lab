@@ -1,8 +1,8 @@
 /* Kth Smallest Element in a Sorted Matrix: binary search on the value; each guess is checked by a staircase walk that counts the entries <= guess. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ matrix, k }) {
+  function build({ matrix, k }, L) {
     if (!Array.isArray(matrix) || !matrix.length || matrix.some(row => !Array.isArray(row) || row.length !== matrix.length)) throw new Error('The matrix must be square (n rows of n numbers).');
     const n = matrix.length;
     if (n > 4) throw new Error('The matrix can be at most 4 × 4.');
@@ -61,7 +61,7 @@
       let row = n - 1, col = 0, count = 0;
       r.step({
         phase: 1, lines: [4, 5, 6, 7], views: views({ mid, r: row, c: col, count, cell: { [`${row},${col}`]: 'read' }, extra: { [at(mid)]: 'read' }, hot: ['mid', 'r', 'c', 'count'] }),
-        html: `<p>Values ${lo} to ${hi} are still in play. Guess the middle one and count the entries that are less than or equal to it.</p><div class="calc">mid = ${lo} + (${hi} - ${lo}) / 2 = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}</div>`
+        html: `<p>Values ${lo} to ${hi} are still in play. Guess the middle one and count the entries that are less than or equal to it.</p><div class="calc">mid = ${L(`${lo} + (${hi} - ${lo}) / 2`, `(${lo} + ${hi < 0 ? `(${hi})` : hi}) // 2`)} = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}</div>`
           + (firstWalk
             ? `<p>The count starts at 0 and the walk starts in the <b>bottom-left</b> corner, row ${row}, column 0. From there, going up makes numbers smaller and going right makes them bigger, so each comparison tells us which way to step.</p>`
             : `<p>A new guess needs a new count: back to 0, and back to the bottom-left corner.</p>`),
@@ -149,6 +149,11 @@
     return r.finish();
   }
 
+  const insight = (right, up) => `<span class="k">question asked of each value v:</span>  (entries &lt;= v)  &gt;= k ?     <span class="k">no … no yes … yes, answer = first yes</span>
+<span class="k">counting, from the bottom-left corner:</span>
+matrix[r][c] &lt;= v  <span class="k">→ whole column above counts too:</span> count += r + 1, ${right}
+matrix[r][c] &gt;  v  <span class="k">→ rest of the row is bigger:</span> ${up}`;
+
   AlgoLab.register({
     id: 'kth-smallest-element-in-a-sorted-matrix',
     category: 'Binary Search',
@@ -157,10 +162,7 @@
     goal: 'Find the kth smallest number in a square grid whose rows and columns are each sorted.',
     complexity: 'O(n × log(max − min)) time · O(1) space',
     idea: 'Rows and columns of an n × n matrix are sorted; find the kth smallest entry. Sorting all n² entries ignores that order. Instead binary search over values: for a guess, count the entries that are less than or equal to it with a staircase walk of at most 2n steps from the bottom-left corner. The smallest value whose count reaches k is the answer.',
-    insight: `<span class="k">question asked of each value v:</span>  (entries &lt;= v)  &gt;= k ?     <span class="k">no … no yes … yes, answer = first yes</span>
-<span class="k">counting, from the bottom-left corner:</span>
-matrix[r][c] &lt;= v  <span class="k">→ whole column above counts too:</span> count += r + 1, c++
-matrix[r][c] &gt;  v  <span class="k">→ rest of the row is bigger:</span> r--`,
+    insight: both(insight('c++', 'r--'), insight('c += 1', 'r -= 1')),
     code: {
       lang: 'Java',
       lines: [

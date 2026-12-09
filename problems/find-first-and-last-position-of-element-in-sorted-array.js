@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ nums, target }) {
+  function build({ nums, target }, L) {
     const a = nums.slice().sort((x, y) => x - y);   /* the algorithm needs sorted input */
     const n = a.length;
     const r = recorder(['Search for the first position', 'Search for the last position']);
@@ -34,8 +34,8 @@
       r.step({
         phase, lines: leftmost ? [2, 7, 8] : [3, 7, 8], views: views(null),
         html: leftmost
-          ? `<p><b>First search:</b> <code>find(nums, ${target}, true)</code>. The helper <code>find</code> is a binary search with one extra switch: <code>leftmost = true</code> tells it to keep looking on the <b>left</b> after every hit. The window starts as the whole list, ${range(0, n - 1)}, and <code>ans = -1</code>.</p>`
-          : `<p><b>Second search:</b> <code>find(nums, ${target}, false)</code>. The same helper starts again on the whole list with <code>ans = -1</code>, but <code>leftmost = false</code> makes it keep looking on the <b>right</b> after every hit.`
+          ? `<p><b>First search:</b> <code>find(nums, ${target}, ${L('true', 'True')})</code>. The helper <code>find</code> is a binary search with one extra switch: <code>leftmost = ${L('true', 'True')}</code> tells it to keep looking on the <b>left</b> after every hit. The window starts as the whole list, ${range(0, n - 1)}, and <code>ans = -1</code>.</p>`
+          : `<p><b>Second search:</b> <code>find(nums, ${target}, ${L('false', 'False')})</code>. The same helper starts again on the whole list with <code>ans = -1</code>, but <code>leftmost = ${L('false', 'False')}</code> makes it keep looking on the <b>right</b> after every hit.`
             + (first >= 0 ? ` The first position, ${first}, stays green.` : ` The first search found nothing, so this one will not either, but the code runs it anyway to stay simple.`) + `</p>`,
       });
       while (lo <= hi) {
@@ -45,8 +45,8 @@
         if (rounds) saidRounding = true;
         r.step({
           lines: [9, 10], views: views(mid, { [mid]: 'read' }),
-          html: `<p>Look at the middle of the window (${range(lo, hi)}).</p><div class="calc">mid = ${lo} + (${hi} - ${lo}) / 2 = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}, nums[${mid}] = <b>${v}</b></div>`
-            + (rounds ? `<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>` : ''),
+          html: `<p>Look at the middle of the window (${range(lo, hi)}).</p><div class="calc">mid = ${L(`${lo} + (${hi} - ${lo}) / 2`, `(${lo} + ${hi}) // 2`)} = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}, nums[${mid}] = <b>${v}</b></div>`
+            + (rounds ? L(`<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>`, `<p>${lo + hi} / 2 is ${(lo + hi) / 2}, but <code>//</code> is Python's integer division: it drops the fraction, so the result is ${Math.floor((lo + hi) / 2)}.</p>`) : ''),
         });
         if (v < target) {
           smallSeen++;

@@ -1,10 +1,11 @@
 /* Number of Islands II: land is added one cell at a time; union-find over cell numbers keeps the island count. Inputs come from presets. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const DIRS = [['down', 1, 0], ['up', -1, 0], ['right', 0, 1], ['left', 0, -1]];
 
-  function build({ m, n, positions }) {
+  function build({ m, n, positions }, L) {
+    const ID = L('id', 'cell'), RA = L('rootA', 'root_a'), RB = L('rootB', 'root_b');
     if (m < 1 || n < 1 || m * n > 12) throw new Error('The grid can have at most 12 cells.');
     if (positions.length > 6) throw new Error('At most 6 positions.');
     if (positions.some(([a, b]) => a < 0 || b < 0 || a >= m || b >= n)) throw new Error('Every position must be inside the grid.');
@@ -27,7 +28,7 @@
         marks: o.gMarks || {}, rowLabels, colLabels },
       { type: 'array', label: 'parent (index = cell number; -1 = water; a root is its own parent)', items: parent, marks: o.pMarks || {}, showIndex: true },
       { type: 'array', label: 'result (islands after each position)', items: result, marks: o.rMarks || {}, showIndex: false, emptyText: '(empty)' },
-      { type: 'vars', items: { count, id: o.id ?? '–', rootA: o.rootA ?? '–', rootB: o.rootB ?? '–' }, hot: o.hot || [] },
+      { type: 'vars', items: { count, [ID]: o.id ?? '–', [RA]: o.rootA ?? '–', [RB]: o.rootB ?? '–' }, hot: o.hot || [] },
     ];
     const posText = positions.map(([a, b]) => at(a, b)).join(', ');
 
@@ -38,8 +39,8 @@
     });
     r.step({
       lines: [3, 4, 5, 7, 8], views: views(),
-      html: `<p><b>Reading the picture:</b> the <b>grid</b> has row numbers on the left and column numbers on top. Each cell also has one <b>cell number</b>, <code>row × ${n} + column</code>, counting left to right, top to bottom (0 to ${m * n - 1}), so that a cell can be used as an array index.</p>`
-        + `<p>The groups are tracked with <b>union-find</b>: every island has one leader cell, its <b>root</b>. <code>parent[x]</code> names the next cell on the way from x to its root, a root is its own parent, and -1 means water. <b>find(x)</b> follows parent links up to the root; <b>union</b> merges two islands by hanging one root under the other. <code>result</code> collects the answers, and the chips show <code>count</code>, the new cell's <code>id</code> and the two roots compared.</p>`,
+      html: `<p><b>Reading the picture:</b> the <b>grid</b> has row numbers on the left and column numbers on top. Each cell also has one <b>cell number</b>, <code>row × ${n} + column</code>, counting left to right, top to bottom (0 to ${m * n - 1}), so that a cell can be used as ${L('an array index', 'a list index')}.</p>`
+        + `<p>The groups are tracked with <b>union-find</b>: every island has one leader cell, its <b>root</b>. <code>parent[x]</code> names the next cell on the way from x to its root, a root is its own parent, and -1 means water. <b>find(x)</b> follows parent links up to the root; <b>union</b> merges two islands by hanging one root under the other. <code>result</code> collects the answers, and the chips show <code>count</code>, ${L('the new cell\'s <code>id</code>', 'the new cell\'s number <code>cell</code>')} and the two roots compared.</p>`,
     });
 
     const seen = {};
@@ -52,16 +53,16 @@
       if (parent[id] !== -1) {
         result.push(count);
         r.step({
-          phase: 0, lines: [9, 10, 11, 26], views: views({ id, gMarks: { [here]: 'read' }, pMarks: { [id]: 'read' }, rMarks: { [result.length - 1]: 'cur' }, hot: ['id'] }),
-          html: `<p>Position ${idx + 1}: ${at(pr, pc)}.</p><div class="calc">id = ${pr} × ${n} + ${pc} = <b>${id}</b> &nbsp; parent[${id}] = ${parent[id]}, not -1</div>`
+          phase: 0, lines: [9, 10, 11, 26], views: views({ id, gMarks: { [here]: 'read' }, pMarks: { [id]: 'read' }, rMarks: { [result.length - 1]: 'cur' }, hot: [ID] }),
+          html: `<p>Position ${idx + 1}: ${at(pr, pc)}.</p><div class="calc">${ID} = ${pr} × ${n} + ${pc} = <b>${id}</b> &nbsp; parent[${id}] = ${parent[id]}, not -1</div>`
             + `<p><span class="rd">This cell is already land.</span> Adding it again changes nothing, so the whole <code>if</code> block is skipped and <code>result</code> gets the same count again: <b>${count}</b>.</p>`,
         });
         return;
       }
       parent[id] = id; count++; adds++;
       r.step({
-        phase: 0, lines: [9, 10, 11, 12, 13], views: views({ id, gMarks: { [here]: 'cur' }, pMarks: { [id]: 'cur' }, hot: ['id', 'count'] }),
-        html: `<p>Position ${idx + 1}: ${at(pr, pc)} turns into land.</p><div class="calc">id = ${pr} × ${n} + ${pc} = <b>${id}</b> &nbsp; parent[${id}] = <b>${id}</b> &nbsp; count = ${count - 1} + 1 = <b>${count}</b></div>`
+        phase: 0, lines: [9, 10, 11, 12, 13], views: views({ id, gMarks: { [here]: 'cur' }, pMarks: { [id]: 'cur' }, hot: [ID, 'count'] }),
+        html: `<p>Position ${idx + 1}: ${at(pr, pc)} turns into land.</p><div class="calc">${ID} = ${pr} × ${n} + ${pc} = <b>${id}</b> &nbsp; parent[${id}] = <b>${id}</b> &nbsp; count = ${count - 1} + 1 = <b>${count}</b></div>`
           + (adds === 1
             ? `<p>The cell was water (<code>parent[${id}] == -1</code>). Now it is its own parent, which makes it the root of a new island of one cell. For the moment the code counts it as a separate island; the next steps check its four neighbours and take that back if it touches land.</p>`
             : `<p>It starts as its own island of one cell. Now check its four neighbours: down, up, right, left.</p>`),
@@ -102,14 +103,14 @@
         if (ra !== rb) {
           parent[ra] = rb; count--;
           r.step({
-            lines: [19, 20, 21, 22, 32], views: views({ id, rootA: ra, rootB: rb, gMarks: { [here]: 'cur', [there]: 'read', [key(rb)]: 'read' }, pMarks: { ...pm, [ra]: 'cur' }, hot: ['rootA', 'rootB', 'count'] }),
+            lines: [19, 20, 21, 22, 32], views: views({ id, rootA: ra, rootB: rb, gMarks: { [here]: 'cur', [there]: 'read', [key(rb)]: 'read' }, pMarks: { ...pm, [ra]: 'cur' }, hot: [RA, RB, 'count'] }),
             html: lead + `<p><span class="eq">The roots ${ra} and ${rb} differ: two islands touch here, so they merge.</span> ${saidUnion ? '' : `This is the union: only one cell of <code>parent</code> changes, and every cell that used to end at root ${ra} now ends at root ${rb}.`}</p>`
               + `<div class="calc">parent[${ra}] = <b>${rb}</b> &nbsp; count = ${count + 1} - 1 = <b>${count}</b></div>`,
           });
           saidUnion = true;
         } else {
           r.step({
-            lines: [19, 20, 32], views: views({ id, rootA: ra, rootB: rb, gMarks: { [here]: 'cur', [there]: 'read' }, pMarks: pm, hot: ['rootA', 'rootB'] }),
+            lines: [19, 20, 32], views: views({ id, rootA: ra, rootB: rb, gMarks: { [here]: 'cur', [there]: 'read' }, pMarks: pm, hot: [RA, RB] }),
             html: lead + `<p><span class="rd">Both roots are ${ra}: the same island.</span> ${saidSame ? 'Nothing to merge.' : `An earlier neighbour already joined the new cell to this island, so merging again would wrongly subtract a second time.`} <code>count</code> stays ${count}.</p>`,
           });
           saidSame = true;
@@ -146,11 +147,15 @@
     goal: 'Report how many islands exist after each new piece of land is added to an all-water grid.',
     complexity: 'O(k · m · n) time as shown · O(m · n) space',
     idea: 'Land cells are added one at a time, and after each one we must say how many islands there are. Running a full island count after every addition repeats the same work over the whole grid. <b>Union-find</b> keeps the islands as groups with one root each: a new cell starts as its own group (count + 1), and for each of its four neighbours that is land in a different group, the two groups are merged (count - 1).',
-    insight: `<span class="k">k = positions; cell number id = row × n + column</span>
+    insight: both(`<span class="k">k = positions; cell number id = row × n + column</span>
 parent[id] == -1        <span class="k">→ water: make it land, count++</span>
 find(id) != find(nb)    <span class="k">→ union: parent[rootA] = rootB, count--</span>
 find(id) == find(nb)    <span class="k">→ already one island, change nothing</span>
-<span class="k">faster versions also shorten the parent chains</span>`,
+<span class="k">faster versions also shorten the parent chains</span>`, `<span class="k">k = positions; cell number cell = row × n + column</span>
+parent[cell] == -1          <span class="k">→ water: make it land, count += 1</span>
+find(cell) != find(nb)      <span class="k">→ union: parent[root_a] = root_b, count -= 1</span>
+find(cell) == find(nb)      <span class="k">→ already one island, change nothing</span>
+<span class="k">faster versions also shorten the parent chains</span>`),
     code: { lang: 'Java', lines: [
       'int[] parent;',
       '',

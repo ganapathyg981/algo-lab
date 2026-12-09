@@ -1,27 +1,23 @@
-res = []  #@1
-cur = []  #@2
-
-
 def combination_sum2(c: list[int], target: int) -> list[list[int]]:  #@4,5
-    global res
-    res = []  # start fresh on every call
+    res = []  #@1
+    cur = []  #@2
+
+    def dfs(start: int, remain: int) -> None:  #@11
+        if remain == 0:  #@12
+            res.append(cur[:])  # save a copy  #@13
+            return  #@14
+        for i in range(start, len(c)):  #@16
+            if i > start and c[i] == c[i - 1]:  # same value as the last try: skip  #@17
+                continue  #@17
+            if c[i] > remain:  # too big: prune  #@18
+                break  #@18
+            cur.append(c[i])  # choose  #@19
+            dfs(i + 1, remain - c[i])  # explore  #@20
+            cur.pop()  # undo  #@21
+
     c.sort()  #@6
-    dfs(c, 0, target)  #@7
+    dfs(0, target)  #@7
     return res  #@8
-
-
-def dfs(c: list[int], start: int, remain: int) -> None:  #@11
-    if remain == 0:  #@12
-        res.append(cur[:])  # save a copy  #@13
-        return  #@14
-    for i in range(start, len(c)):  #@16
-        if i > start and c[i] == c[i - 1]:  # same value as the last try: skip  #@17
-            continue  #@17
-        if c[i] > remain:  # too big: prune  #@18
-            break  #@18
-        cur.append(c[i])  # choose  #@19
-        dfs(c, i + 1, remain - c[i])  # explore  #@20
-        cur.pop()  # undo  #@21
 
 # ---- tests (not shown in the app) ----
 assert combination_sum2([2, 1, 3, 1], 4) == [[1, 1, 2], [1, 3]]

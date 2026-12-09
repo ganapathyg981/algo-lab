@@ -1,8 +1,8 @@
 /* 3Sum Closest: sort, fix the first number, squeeze two pointers, remember the sum nearest the target. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums, target }) {
+  function build({ nums, target }, L) {
     if (nums.length < 3) throw new Error('Give at least three numbers.');
     const a = nums.slice().sort((x, y) => x - y), n = a.length;
     const r = recorder(['Sort', 'Search']);
@@ -11,6 +11,7 @@
     const repeat = kind => (shown[kind] = (shown[kind] || 0) + 1) > 2;
     const p = v => (v < 0 ? `(${v})` : `${v}`);
     const dist = v => Math.abs(v - target);
+    const SUM = L('sum', 'total');   /* the variable holding the sum: sum in Java, total in Python */
     const soFar = () => (best == null ? undefined : { label: 'Closest sum so far', text: `${best} (${dist(best)} away from ${target})` });
 
     /* c = { i, l, r, sum, hot, raw, final }; any field may be missing. Cells left of i are finished first numbers. */
@@ -23,7 +24,7 @@
         { type: 'array', label: c.raw ? 'nums (as given)' : 'nums (sorted)', items: c.raw ? nums : a, marks: { ...marks, ...extra },
           pointers: { i: c.i != null && c.i < n && !c.final ? c.i : null, l: c.l, r: c.r },
           window: c.l != null && c.l <= c.r ? [c.l, c.r] : undefined },
-        { type: 'vars', items: [['target', target], ['sum', c.sum ?? '–'], ['distance of sum', c.sum != null ? dist(c.sum) : '–'], ['best', best ?? '–'], ['distance of best', best == null ? '–' : dist(best)]], hot: c.hot || [] },
+        { type: 'vars', items: [['target', target], [SUM, c.sum ?? '–'], [`distance of ${SUM}`, c.sum != null ? dist(c.sum) : '–'], ['best', best ?? '–'], ['distance of best', best == null ? '–' : dist(best)]], hot: c.hot || [] },
       ];
     };
 
@@ -34,7 +35,7 @@
     });
     r.step({
       phase: 0, lines: [1], views: views({ raw: true }),
-      html: `<p><b>Reading the picture:</b> the row <code>nums</code> is the list, with positions (indices) counted from 0. <code>i</code>, <code>l</code> and <code>r</code> are pointers, markers that each remember one position: <code>i</code> is the fixed first number, <code>l</code> and <code>r</code> are the two partners being tried. The shaded band covers the numbers still in play as partners, and grey cells are first numbers that are finished. The chips show <code>target</code>, the <code>sum</code> of the three marked numbers, the closest sum so far (<code>best</code>), and how far each of them is from the target.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>nums</code> is the list, with positions (indices) counted from 0. <code>i</code>, <code>l</code> and <code>r</code> are pointers, markers that each remember one position: <code>i</code> is the fixed first number, <code>l</code> and <code>r</code> are the two partners being tried. The shaded band covers the numbers still in play as partners, and grey cells are first numbers that are finished. The chips show <code>target</code>, the <code>${SUM}</code> of the three marked numbers, the closest sum so far (<code>best</code>), and how far each of them is from the target.</p>`,
     });
     best = a[0] + a[1] + a[2];
     r.step({
@@ -58,12 +59,12 @@
         const sum = a[i] + a[l] + a[hi];
         const closer = dist(sum) < dist(best), oldBest = best;
         if (closer) { best = sum; bestAt = [i, l, hi]; }
-        const sumLine = `<div class="calc">sum = ${p(a[i])} + ${p(a[l])} + ${p(a[hi])} = <b>${sum}</b></div>`;
-        const cmpLine = `<div class="calc">|sum - target| = |${sum} - ${p(target)}| = <b>${dist(sum)}</b>, |best - target| = |${oldBest} - ${p(target)}| = <b>${dist(oldBest)}</b>  `
+        const sumLine = `<div class="calc">${SUM} = ${p(a[i])} + ${p(a[l])} + ${p(a[hi])} = <b>${sum}</b></div>`;
+        const cmpLine = `<div class="calc">|${SUM} - target| = |${sum} - ${p(target)}| = <b>${dist(sum)}</b>, |best - target| = |${oldBest} - ${p(target)}| = <b>${dist(oldBest)}</b>  `
           + (closer ? `<span class="eq">closer: best = ${sum}</span>` : `<span class="rd">not closer: best stays ${oldBest}</span>`) + `</div>`;
-        const absNote = saidAbs ? '' : `<p><code>Math.abs(x)</code> drops the minus sign of a number, so <code>Math.abs(sum - target)</code> is how far the sum is from the target, whether it is above or below. It is written |…| here.</p>`;
+        const absNote = saidAbs ? '' : `<p><code>${L('Math.abs(x)', 'abs(x)')}</code> drops the minus sign of a number, so <code>${L('Math.abs(sum - target)', 'abs(total - target)')}</code> is how far the sum is from the target, whether it is above or below. It is written |…| here.</p>`;
         saidAbs = true;
-        const cv = { i, l, r: hi, sum, hot: closer ? ['sum', 'distance of sum', 'best', 'distance of best'] : ['sum', 'distance of sum'] };
+        const cv = { i, l, r: hi, sum, hot: closer ? [SUM, `distance of ${SUM}`, 'best', 'distance of best'] : [SUM, `distance of ${SUM}`] };
         if (sum === target) {
           hit = true;
           r.step({
@@ -102,6 +103,11 @@
     return r.finish();
   }
 
+  const insight = (inc, dec, sum) => `<span class="k">for each first number nums[i], partners live in [l, r] to its right</span>
+|${sum} - target| &lt; |best - target|   <span class="k">→ best = ${sum}</span>
+${sum} &lt; target   <span class="k">→ need more: ${inc}</span>
+${sum} &gt; target   <span class="k">→ need less: ${dec}</span>     ${sum} == target  <span class="k">→ return it</span>`;
+
   AlgoLab.register({
     id: '3sum-closest',
     category: 'Two Pointers',
@@ -110,10 +116,7 @@
     goal: 'Pick three numbers from a list whose sum lands as near as possible to a target.',
     complexity: 'O(n²) time · O(1) extra space besides the sort',
     idea: 'Find the sum of three numbers that is closest to <code>target</code>. Checking every group of three takes n³ steps. After sorting, fix the first number and move two pointers inward over the rest: a sum below the target moves the left pointer right, a sum above it moves the right pointer left, and the nearest sum seen is remembered.',
-    insight: `<span class="k">for each first number nums[i], partners live in [l, r] to its right</span>
-|sum - target| &lt; |best - target|   <span class="k">→ best = sum</span>
-sum &lt; target   <span class="k">→ need more: l++</span>
-sum &gt; target   <span class="k">→ need less: r--</span>     sum == target  <span class="k">→ return it</span>`,
+    insight: both(insight('l++', 'r--', 'sum'), insight('l += 1', 'r -= 1', 'total')),
     code: {
       lang: 'Java',
       lines: [

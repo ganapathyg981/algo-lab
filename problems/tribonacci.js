@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ n }) {
+  function build({ n }, L) {
     const r = recorder(['Start values', 'Fill the table']);
     const dp = Array(Math.max(n + 1, 3)).fill('?');   /* '?' = not computed yet; at least the three start cells are drawn */
 
@@ -19,7 +19,7 @@
     });
     r.step({
       lines: [1], views: views(null),
-      html: `<p><b>Reading the picture:</b> the row <code>dp</code> is the table, and <code>dp[i]</code> will hold the Tribonacci number at position <code>i</code>, with positions counted from 0. A <b>?</b> means "not computed yet" (Java really stores 0 there until we write). The pointer and chip <code>i</code> show which cell the loop is filling, and the chip <code>n</code> is the position we were asked for.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>dp</code> is the table, and <code>dp[i]</code> will hold the Tribonacci number at position <code>i</code>, with positions counted from 0. A <b>?</b> means "not computed yet" (${L('Java', 'the list')} really stores 0 there until we write). The pointer and chip <code>i</code> show which cell the loop is filling, and the chip <code>n</code> is the position we were asked for.</p>`,
     });
 
     if (n <= 2) {
@@ -27,8 +27,8 @@
       r.step({
         lines: n === 0 ? [2] : [2, 3], views: views(null), done: true, answer: { label: 'Tribonacci number', text: ans },
         html: (n === 0
-          ? `<p><code>n</code> is 0, so the check <code>n == 0</code> on line 2 is true and the method answers at once.</p>`
-          : `<p><code>n</code> is ${n}, so the check on line 2 is false, but <code>n &lt;= 2</code> on line 3 is true and the method answers at once.</p>`)
+          ? `<p><code>n</code> is 0, so the check <code>n == 0</code> on line 2 is ${L('true and the method', '<code>True</code> and the function')} answers at once.</p>`
+          : `<p><code>n</code> is ${n}, so the check on line 2 is ${L('false', '<code>False</code>')}, but <code>n &lt;= 2</code> on ${L('line 3 is true and the method', 'line 4 is <code>True</code> and the function')} answers at once.</p>`)
           + `<p><span class="eq">The answer is ${ans}.</span> Positions 0, 1 and 2 are the three given start values 0, 1, 1, so nothing has to be added up and the table in the picture stays unused.</p>`,
       });
       return r.finish();
@@ -37,7 +37,7 @@
     r.step({
       lines: [2, 3, 4], views: views(null),
       html: `<p><code>n</code> is ${n}. It is not 0 and it is larger than 2, so both early <code>return</code> lines are skipped.</p>`
-        + `<p>Line 4 makes the table: <code>new int[n + 1]</code> is a row of ${n} + 1 = ${n + 1} whole numbers, one for each position from 0 to ${n}.</p>`
+        + `<p>${L(`Line 4 makes the table: <code>new int[n + 1]</code> is a row of ${n} + 1 = ${n + 1} whole numbers`, `Line 6 makes the table: <code>[0] * (n + 1)</code> is a list of ${n} + 1 = ${n + 1} zeros`)}, one for each position from 0 to ${n}.</p>`
         + `<p>Solving the small cases first and reusing their answers from a table is called <b>dynamic programming</b>, or DP. That is why the table is named <code>dp</code>.</p>`,
     });
 
@@ -58,7 +58,7 @@
           + `<div class="calc">${calc}</div>`
           + `<p>A rule that builds a new answer from earlier answers is called a <b>recurrence</b>. Here the recurrence is right simply because it is the definition of the list. Filling left to right guarantees the three cells it reads are ready.</p>`;
       } else if (i === 4) {
-        html = `<p><code>i++</code> adds 1 to <code>i</code>, so <code>i</code> is now 4. The three cells just before it have moved one place to the right.</p>`
+        html = `<p>${L('<code>i++</code> adds 1 to <code>i</code>', 'The <code>for</code> loop takes the next number from <code>range(3, n + 1)</code>')}, so <code>i</code> is now 4. The three cells just before it have moved one place to the right.</p>`
           + `<div class="calc">${calc}</div>`
           + `<p>Notice that <code>dp[3]</code> is not worked out again. It is read straight from the table. That reuse is what makes this fast.</p>`;
       } else {
@@ -74,7 +74,7 @@
 
     r.step({
       lines: [8, 11], views: views(null, { [n]: 'match' }), done: true, answer: { label: 'Tribonacci number', text: dp[n] },
-      html: `<p><code>i</code> would now be ${n + 1}, which is no longer <code>&lt;= n</code>, so the loop ends and line 11 returns <code>dp[${n}]</code>.</p>`
+      html: `<p>${L(`<code>i</code> would now be ${n + 1}, which is no longer <code>&lt;= n</code>, so the loop ends and line 11`, `<code>range(3, n + 1)</code> stops after ${n}, so there is no next <code>i</code>. The loop ends and line 12`)} returns <code>dp[${n}]</code>.</p>`
         + `<p><span class="eq">The Tribonacci number at position ${n} is ${dp[n]}.</span> This is correct because every cell was filled by the exact rule in the definition, the sum of the three cells before it, starting from the given 0, 1, 1.</p>`,
     });
     return r.finish();

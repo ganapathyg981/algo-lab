@@ -1,8 +1,8 @@
 /* Move Zeroes: a read pointer scans, a write pointer marks the first zero; non-zeros are swapped forward. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums }) {
+  function build({ nums }, L) {
     const a = nums.slice(), n = a.length;
     const r = recorder(['Scan']);
     let k = 0, i = null;
@@ -38,7 +38,7 @@
           routine, recap: `passed the 0 at index ${i}, k stays ${k}`, lines: [3, 4], views: v({ [i]: 'cur' }),
           html: `<p><code>nums[${i}]</code> is <b>0</b>. Do nothing: <code>k</code> stays at ${k} and only <code>i</code> moves on.`
             + (seen.zero === 1 ? ` From now on <code>k</code> lags behind <code>i</code>, and the cells from <code>k</code> up to <code>i</code> are all zeros. So <code>k</code> points at the first zero, which is exactly where the next non-zero number should go.` : ` The cells from index ${k} to ${i} are all zeros.`) + `</p>`
-            + `<div class="calc">nums[${i}] != 0 ? ${x} != 0 is <b>false</b></div>`,
+            + `<div class="calc">nums[${i}] != 0 ? ${x} != 0 is <b>${L('false', 'False')}</b></div>`,
         });
         continue;
       }
@@ -57,7 +57,7 @@
         r.step({
           routine, recap: `swapped ${x} (index ${i}) with the 0 at index ${at}, k = ${k}`, lines: [3, 4, 5, 6, 7, 8], views: v({ [i]: 'cur' }),
           html: `<p><span class="eq">nums[${i}] = ${x} is not 0.</span> Swap it with the 0 under <code>k = ${at}</code>: ${x} lands in its final place and the 0 moves back to index ${i}. Then <code>k</code> moves one step right.`
-            + (seen.swap === 1 ? ` A swap needs a spare variable: <code>tmp</code> holds the old <code>nums[k]</code> while it is overwritten, then puts it into <code>nums[i]</code>. Order is kept because ${x} goes right behind the non-zeros settled before it.` : '') + `</p>`
+            + (seen.swap === 1 ? ` ${L('A swap needs a spare variable: <code>tmp</code> holds the old <code>nums[k]</code> while it is overwritten, then puts it into <code>nums[i]</code>.', 'Python swaps the two cells in one line: <code>nums[k], nums[i] = nums[i], nums[k]</code>. The right side is read first, so no spare variable is needed.')} Order is kept because ${x} goes right behind the non-zeros settled before it.` : '') + `</p>`
             + `<div class="calc">nums[${at}] = <b>${x}</b>, nums[${i}] = <b>0</b>, k = ${at} + 1 = <b>${k}</b></div>`,
         });
       }
@@ -75,10 +75,15 @@
       answer: { label: 'nums', text: fmt() },
       html: `<p><code>i</code> has passed the last cell, so every number was read once. <span class="eq">The list is now ${fmt()}.</span> `
         + (zeros === 0 ? `There was no 0, so nothing had to move.` : k === 0 ? `Every number was 0, so nothing had to move.` : `The ${k} non-zero number${k === 1 ? '' : 's'} sit${k === 1 ? 's' : ''} in front in the original order, followed by ${zeros} zero${zeros === 1 ? '' : 's'}.`)
-        + ` This is correct because each non-zero number was placed at <code>k</code> in the order it was read, and everything from <code>k</code> to the end can only be zeros. The method is <code>void</code>: it returns nothing, because the list itself was changed.</p>`,
+        + ` This is correct because each non-zero number was placed at <code>k</code> in the order it was read, and everything from <code>k</code> to the end can only be zeros. ${L('The method is <code>void</code>: it returns nothing, because the list itself was changed.', 'The function has no <code>return</code> line: it gives back nothing (<code>None</code>), because the list itself was changed.')}</p>`,
     });
     return r.finish();
   }
+
+  const insight = inc => `<span class="k">invariant: nums[0 .. k-1] are the non-zeros read so far, in order;</span>
+<span class="k">           nums[k .. i-1] are all zeros</span>
+nums[i] != 0   <span class="k">→ swap nums[k] and nums[i], ${inc}</span>
+nums[i] == 0   <span class="k">→ skip it, k stays</span>`;
 
   AlgoLab.register({
     id: 'move-zeroes',
@@ -88,10 +93,7 @@
     goal: 'Push every 0 in a list to the end, in place, keeping the other numbers in order.',
     complexity: 'O(n) time · O(1) space',
     idea: 'Move all zeros to the end of an array without a second array and without changing the order of the other numbers. Removing each zero by sliding the rest left costs up to n moves per zero. Instead keep two positions: <code>i</code> reads every number once, and <code>k</code> marks where the next non-zero number belongs. Each non-zero number is swapped to <code>k</code>.',
-    insight: `<span class="k">invariant: nums[0 .. k-1] are the non-zeros read so far, in order;</span>
-<span class="k">           nums[k .. i-1] are all zeros</span>
-nums[i] != 0   <span class="k">→ swap nums[k] and nums[i], k++</span>
-nums[i] == 0   <span class="k">→ skip it, k stays</span>`,
+    insight: both(insight('k++'), insight('k += 1')),
     code: {
       lang: 'Java',
       lines: [

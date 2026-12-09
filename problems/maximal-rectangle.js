@@ -1,7 +1,7 @@
 /* Maximal Rectangle: treat every row as the ground of a histogram (heights = unbroken 1s going up from that row),
    then find the largest rectangle in that histogram with a stack of bar indices. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const MAXR = 3, MAXC = 4;
 
   function parse(s) {
@@ -14,7 +14,7 @@
     return rows.map(x => [...x].map(Number));
   }
 
-  function build({ matrix }) {
+  function build({ matrix }, L) {
     const M = parse(matrix), R = M.length, C = M[0].length;
     const r = recorder(['Build the heights', 'Largest rectangle on this row']);
     const heights = Array(C).fill(0);
@@ -53,6 +53,7 @@
       html: `<p><b>Reading the picture:</b> the <b>matrix</b> is the input; an arrow marks the row being used as the ground. <b>heights</b> has one bar per column: how many 1s stand in a row above the ground without a break. It starts as all 0. The pointer <b>i</b> marks the bar being read. The <b>stack</b> (a pile: last in, first out) holds the columns whose rectangle is not measured yet. The chips show the current <code>row</code>, the bar height <code>h</code> at <code>i</code>, the <code>height</code> and <code>width</code> of the rectangle being measured, the best area found on this row, and <code>best</code> overall.</p>`,
     });
 
+    const fn = L('largestRectangle', 'largest_rectangle');
     const shown = { push: 0, pop: 0 };
     let saidTernary = false, saidReset = false, saidGrow = false, saidPop = false, saidEnd = false, saidPush = false, saidCall = false;
 
@@ -68,7 +69,7 @@
       let note = '';
       if (!saidTernary) {
         saidTernary = true;
-        note += `<p>The line <code>row[c] == '1' ? heights[c] + 1 : 0</code> is a short if/else: when the cell is 1, the bar grows by one; otherwise the bar becomes 0.</p>`;
+        note += `<p>The line <code>${L("row[c] == '1' ? heights[c] + 1 : 0", 'heights[c] + 1 if row[c] == "1" else 0')}</code> is a short if/else: when the cell is 1, the bar grows by one; otherwise the bar becomes 0.</p>`;
       }
       if (hasZero && !saidReset) {
         saidReset = true;
@@ -91,7 +92,7 @@
         let pops = 0;
         const call = () => {
           if (!firstScan) return '';
-          const t = `<p>${saidCall ? `<code>largestRectangle(heights)</code> starts again for row ${row}, with an empty stack.` : `Now <code>largestRectangle(heights)</code> is called: a second method that finds the largest rectangle under these bars. It reads the bars left to right and keeps a stack of columns still waiting to be measured.`}</p>`;
+          const t = `<p>${saidCall ? `<code>${fn}(heights)</code> starts again for row ${row}, with an empty stack.` : `Now <code>${fn}(heights)</code> is called: a second ${L('method', 'function')} that finds the largest rectangle under these bars. It reads the bars left to right and keeps a stack of columns still waiting to be measured.${L('', ' In Python that stack is a plain list: its end is the top.')}`}</p>`;
           saidCall = true;
           return t;
         };
@@ -169,7 +170,7 @@
       r.step({
         phase: 1, lines: [25, 8], views: views(null, { rowBest, grid: rectMarks(bestRect, 'match'), hot: up ? ['best in this row', 'best'] : ['best in this row'] }),
         answer: { label: 'Best so far', text: best },
-        html: `<p>Every bar of row ${row} has been measured. <code>largestRectangle</code> returns ${rowBest}${rowBest === 0 ? ': every bar has height 0, so no rectangle of 1s stands on this row' : `, the largest rectangle with its bottom edge on row ${row}`}.</p>`
+        html: `<p>Every bar of row ${row} has been measured. <code>${fn}</code> returns ${rowBest}${rowBest === 0 ? ': every bar has height 0, so no rectangle of 1s stands on this row' : `, the largest rectangle with its bottom edge on row ${row}`}.</p>`
           + `<div class="calc">best = max(${was}, ${rowBest}) = <b>${best}</b></div>`
           + `<p>${up ? `<span class="eq">A new overall best: the green cells, ${bestRect[1] - bestRect[0] + 1} row${bestRect[1] === bestRect[0] ? '' : 's'} by ${bestRect[3] - bestRect[2] + 1} column${bestRect[3] === bestRect[2] ? '' : 's'}.</span>` : best ? `That does not beat ${was}, so the overall best stays the green rectangle.` : 'There is still no rectangle of 1s.'}${row < R - 1 ? ` Next, row ${row + 1} becomes the ground.` : ''}</p>`,
       });
@@ -194,10 +195,10 @@
     goal: 'Find the area of the largest rectangle that contains only 1s in a grid of 0s and 1s.',
     complexity: 'O(rows × cols) time · O(cols) space',
     idea: 'Given a grid of 0s and 1s, find the largest all-1 rectangle. Checking every pair of corners is far too slow. Go row by row and keep, for each column, how many 1s stand unbroken above the current row. Those numbers form a histogram, and the largest rectangle under a histogram is found in one pass with a stack (the Largest Rectangle In Histogram problem).',
-    insight: `<span class="k">per row:</span> heights[c] = cell is 1 ? heights[c] + 1 : 0
+    insight: both(...['cell is 1 ? heights[c] + 1 : 0', 'heights[c] + 1 if cell is 1 else 0'].map(t => `<span class="k">per row:</span> heights[c] = ${t}
 <span class="k">then the histogram rule: bar i lower than the top → pop and measure</span>
 area = height * (i - left)   <span class="k">left = new top + 1 (0 if empty)</span>
-<span class="k">answer = the best area over all rows</span>`,
+<span class="k">answer = the best area over all rows</span>`)),
     code: {
       lang: 'Java',
       lines: [

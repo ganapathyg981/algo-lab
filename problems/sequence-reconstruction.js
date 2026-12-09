@@ -1,8 +1,9 @@
 /* Sequence Reconstruction: the order is unique exactly when Kahn's queue never holds two numbers at once. Inputs come from presets. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums, sequences }) {
+  function build({ nums, sequences }, L) {
+    const T = L('true', 'True'), F = L('false', 'False'), QSIZE = L('queue.size()', 'len(queue)');
     const n = nums.length;
     if (n < 1 || n > 7) throw new Error('nums needs 1 to 7 numbers.');
     if (nums.slice().sort((a, b) => a - b).some((v, i) => v !== i + 1)) throw new Error('nums must use each number from 1 to n exactly once.');
@@ -43,13 +44,13 @@
 
     r.step({
       phase: 0, lines: [1, 2, 3, 4, 5], views: views({ noPtr: true }),
-      html: `<p><b>Goal:</b> each of the sequences ${seqText || '(none)'} is a clue: its numbers appear in <code>nums = [${list(nums)}]</code> in the same left-to-right order. Decide whether <code>nums</code> is the <b>only</b> ordering of 1..${n} that agrees with all the clues. If another ordering agrees too, the clues cannot rebuild <code>nums</code>, and the answer is false.</p>`
+      html: `<p><b>Goal:</b> each of the sequences ${seqText || '(none)'} is a clue: its numbers appear in <code>nums = [${list(nums)}]</code> in the same left-to-right order. Decide whether <code>nums</code> is the <b>only</b> ordering of 1..${n} that agrees with all the clues. If another ordering agrees too, the clues cannot rebuild <code>nums</code>, and the answer is ${F}.</p>`
         + `<p>Testing every ordering of ${n} numbers means ${[1, 1, 2, 6, 24, 120, 720, 5040][n]} orderings. <b>The plan:</b> turn the clues into "comes before" arrows and build the ordering one number at a time. If at some moment two numbers could both come next, there are at least two orderings.</p>`,
     });
     r.step({
       lines: [1, 2, 3, 4, 5], views: views({ noPtr: true }),
       html: `<p><b>Reading the picture:</b> <code>nums</code> is on top; the pointer <code>index</code> will mark the position we expect to fill next. Below is a <b>graph</b>: one circle (node) per number, drawn in <code>nums</code> order, and soon an arrow (directed edge) <code>a → b</code> for every "a comes before b".</p>`
-        + `<p><code>indegree</code> will hold, for each number, how many arrows point at it: the numbers that must still come before it (cell 0 is unused, numbers start at 1). The <b>queue</b> is a waiting line holding the numbers that are free to come next. The chips show <code>n</code>, <code>index</code> and the number <code>num</code> just taken.</p>`,
+        + `<p><code>indegree</code> will hold, for each number, how many arrows point at it: the numbers that must still come before it (cell 0 is unused, numbers start at 1). The <b>queue</b> is a waiting line${L('', ' (in Python a <code>deque</code>, a list built for use at both ends)')} holding the numbers that are free to come next. The chips show <code>n</code>, <code>index</code> and the number <code>num</code> just taken.</p>`,
     });
 
     pairs.forEach(([a, b]) => { adj[a].push(b); indeg[b]++; });
@@ -65,7 +66,7 @@
     for (let i = 1; i <= n; i++) if (indeg[i] === 0) { queue.push(i); state[i] = 'path'; }
     r.step({
       lines: [12, 13, 14, 15], views: views({ inMarks: Object.fromEntries(queue.map(i => [i, 'read'])), hot: ['index'] }),
-      html: `<p>A number with indegree 0 has nothing that must come before it, so it is free to be placed next. Right now that is true for <b>${list(queue)}</b>. ${queue.length === 1 ? 'It goes' : 'They go'} into the queue (<code>offer</code> adds at the back), and <code>index</code> starts at 0.</p>`,
+      html: `<p>A number with indegree 0 has nothing that must come before it, so it is free to be placed next. Right now that is true for <b>${list(queue)}</b>. ${queue.length === 1 ? 'It goes' : 'They go'} into the queue (<code>${L('offer', 'append')}</code> adds at the back), and <code>index</code> starts at 0.</p>`,
     });
 
     /* a full valid ordering that continues from the current state, taking `first` next */
@@ -84,10 +85,10 @@
         const o1 = finishWith(a), o2 = finishWith(b);
         const bad = Object.fromEntries(queue.map(x => [x, 'bad']));
         r.step({
-          phase: 2, lines: [16, 17], done: true, answer: { label: 'Only one order', text: 'false' },
+          phase: 2, lines: [16, 17], done: true, answer: { label: 'Only one order', text: F },
           views: views({ marks: bad, qMarks: Object.fromEntries(queue.map((_, k) => [k, 'bad'])), inMarks: bad }),
-          html: `<p>Before taking a number, the code counts the queue.</p><div class="calc">queue.size() = ${queue.length} &gt; 1</div>`
-            + `<p><span class="no">${queue.length === 2 ? `Both ${a} and ${b}` : `All of ${list(queue)}`} are free to come next, so the clues do not say which goes first. Return false.</span></p>`
+          html: `<p>Before taking a number, the code counts the queue.</p><div class="calc">${QSIZE} = ${queue.length} &gt; 1</div>`
+            + `<p><span class="no">${queue.length === 2 ? `Both ${a} and ${b}` : `All of ${list(queue)}`} are free to come next, so the clues do not say which goes first. Return ${F}.</span></p>`
             + `<div class="calc">[${list(o1)}]<br>[${list(o2)}]</div>`
             + `<p>This is correct because both of these orderings agree with every clue (every arrow points from left to right in each), so <code>nums</code> is not the only one.</p>`,
         });
@@ -96,10 +97,10 @@
       const num = queue.shift();
       if (num !== nums[index]) {
         r.step({
-          phase: 2, lines: [18, 19], done: true, answer: { label: 'Only one order', text: 'false' },
+          phase: 2, lines: [18, 19], done: true, answer: { label: 'Only one order', text: F },
           views: views({ num, marks: { [num]: 'bad' }, numsMarks: { [index]: 'bad' } }),
           html: `<p>The only free number is <b>${num}</b>, but <code>nums[${index}] = ${nums[index]}</code>.</p>`
-            + `<p><span class="no">The clues force ${num} into this position, so they disagree with <code>nums</code>. Return false.</span> This is correct because any ordering that follows the arrows must place ${num} here.</p>`,
+            + `<p><span class="no">The clues force ${num} into this position, so they disagree with <code>nums</code>. Return ${F}.</span> This is correct because any ordering that follows the arrows must place ${num} here.</p>`,
         });
         return r.finish();
       }
@@ -111,8 +112,8 @@
       saidOne = true;
       r.step({
         phase: 1, lines: [16, 17, 18, 19, 20], views: views({ num, numsMarks: { [at]: 'read' }, hot: ['num', 'index'] }),
-        html: `<p>${first ? `The queue holds exactly one number, <b>${num}</b>. That is the key check: with one free number there is no choice about what comes next.` : `The queue holds exactly one number, <b>${num}</b>: no choice.`} Take it out (<code>poll</code>) and compare it with <code>nums</code>.</p>`
-          + `<div class="calc">queue.size() = 1 &nbsp; num = ${num} &nbsp; nums[${at}] = ${nums[at]} → equal, index = ${at} + 1 = <b>${index}</b></div>`
+        html: `<p>${first ? `The queue holds exactly one number, <b>${num}</b>. That is the key check: with one free number there is no choice about what comes next.` : `The queue holds exactly one number, <b>${num}</b>: no choice.`} Take it out (<code>${L('poll', 'popleft')}</code>) and compare it with <code>nums</code>.</p>`
+          + `<div class="calc">${QSIZE} = 1 &nbsp; num = ${num} &nbsp; nums[${at}] = ${nums[at]} → equal, index = ${at} + 1 = <b>${index}</b></div>`
           + (outs.length
             ? `<p>Next, cross off the ${outs.length === 1 ? 'arrow' : plural(outs.length, 'arrow')} leaving ${num}: ${outs.map(v => `${num} → ${v}`).join(', ')}.</p>`
             : `<p>No arrows leave ${num}, so it frees nothing.</p>`),
@@ -140,9 +141,9 @@
       const all = {};
       for (let i = 1; i <= n; i++) all[i] = 'match';
       r.step({
-        phase: 2, lines: [26], done: true, answer: { label: 'Only one order', text: 'true' },
+        phase: 2, lines: [26], done: true, answer: { label: 'Only one order', text: T },
         views: views({ noPtr: true, marks: all, numsMarks: Object.fromEntries(nums.map((_, k) => [k, 'match'])), hot: ['index'] }),
-        html: `<p>The queue is empty and <code>index = ${index}</code> equals <code>n = ${n}</code>: every number was placed. <span class="eq">Return true.</span></p>`
+        html: `<p>The queue is empty and <code>index = ${index}</code> equals <code>n = ${n}</code>: every number was placed. <span class="eq">Return ${T}.</span></p>`
           + `<div class="calc">[${list(order)}]</div>`
           + `<p>This is correct because at every position exactly one number was free, so the clues allowed no other choice anywhere, and the forced ordering is <code>nums</code> itself.</p>`,
       });
@@ -151,9 +152,9 @@
     const stuck = [];
     for (let i = 1; i <= n; i++) if (state[i] !== 'done') stuck.push(i);
     r.step({
-      phase: 2, lines: [26], done: true, answer: { label: 'Only one order', text: 'false' },
+      phase: 2, lines: [26], done: true, answer: { label: 'Only one order', text: F },
       views: views({ marks: Object.fromEntries(stuck.map(i => [i, 'bad'])), inMarks: Object.fromEntries(stuck.map(i => [i, 'bad'])) }),
-      html: `<p>The queue is empty but <code>index = ${index}</code> is less than <code>n = ${n}</code>. <span class="no">${stuck.length === 1 ? `Number ${stuck[0]}` : `Numbers ${list(stuck)}`} never became free. Return false.</span></p>`
+      html: `<p>The queue is empty but <code>index = ${index}</code> is less than <code>n = ${n}</code>. <span class="no">${stuck.length === 1 ? `Number ${stuck[0]}` : `Numbers ${list(stuck)}`} never became free. Return ${F}.</span></p>`
         + `<p>This is correct because the left-over numbers wait for each other in a loop of arrows, so the clues contradict themselves and fit no ordering at all.</p>`,
     });
     return r.finish();
@@ -167,10 +168,13 @@
     goal: 'Decide whether a set of shorter "this comes before that" clues pins down one single ordering of the numbers.',
     complexity: 'O(V + E) time · O(V + E) space',
     idea: 'nums is an ordering of 1..n, and every given sequence lists some of those numbers in the same order as nums. The question is whether nums is the only ordering that agrees with all of them. Testing all n! orderings is too slow. Instead draw an arrow a → b for neighbours in each sequence and build the ordering by repeatedly taking a number that nothing points at (a <b>topological order</b>). The ordering is unique exactly when there is never more than one such number to choose from.',
-    insight: `<span class="k">Kahn's algorithm with one extra check</span>
+    insight: both(`<span class="k">Kahn's algorithm with one extra check</span>
 indegree[x] == 0    <span class="k">→ x is free to come next, queue it</span>
 queue.size() &gt; 1    <span class="k">→ two numbers could come next: false</span>
-queue.size() == 1   <span class="k">→ forced; it must equal nums[index]</span>`,
+queue.size() == 1   <span class="k">→ forced; it must equal nums[index]</span>`, `<span class="k">Kahn's algorithm with one extra check</span>
+indegree[x] == 0    <span class="k">→ x is free to come next, queue it</span>
+len(queue) &gt; 1      <span class="k">→ two numbers could come next: False</span>
+len(queue) == 1     <span class="k">→ forced; it must equal nums[index]</span>`),
     code: { lang: 'Java', lines: [
       'boolean sequenceReconstruction(int[] nums, List<List<Integer>> sequences) {',
       '    int n = nums.length;',
@@ -203,9 +207,9 @@ queue.size() == 1   <span class="k">→ forced; it must equal nums[index]</span>
     inputs: [],
     presets: [
       { label: 'three clues pin it down', values: { nums: [4, 1, 5, 2, 6, 3], sequences: [[4, 1, 5, 2], [1, 2, 6], [5, 6, 3]] } },
-      { label: 'a tie in the middle: false', values: { nums: [1, 2, 3, 4], sequences: [[1, 2], [1, 3], [2, 4], [3, 4]] } },
-      { label: 'three pairs: true', values: { nums: [1, 2, 3], sequences: [[1, 2], [1, 3], [2, 3]] } },
-      { label: 'a number no clue mentions: false', values: { nums: [1, 2, 3], sequences: [[1, 2]] } },
+      { label: both('a tie in the middle: false', 'a tie in the middle: False'), values: { nums: [1, 2, 3, 4], sequences: [[1, 2], [1, 3], [2, 4], [3, 4]] } },
+      { label: both('three pairs: true', 'three pairs: True'), values: { nums: [1, 2, 3], sequences: [[1, 2], [1, 3], [2, 3]] } },
+      { label: both('a number no clue mentions: false', 'a number no clue mentions: False'), values: { nums: [1, 2, 3], sequences: [[1, 2]] } },
     ],
     legend: [
       { tone: 'cur', label: 'working on: the number being placed, the arrow being crossed off' },
@@ -216,7 +220,7 @@ queue.size() == 1   <span class="k">→ forced; it must equal nums[index]</span>
       { tone: 'done', label: 'finished: number already placed' },
       { tone: 'dim', label: 'ruled out: arrow crossed off; the unused cell 0' },
     ],
-    answerHint: 'false the moment the queue holds two numbers.',
+    answerHint: both('false the moment the queue holds two numbers.', 'False the moment the queue holds two numbers.'),
     openAt: 4,
     build,
   });

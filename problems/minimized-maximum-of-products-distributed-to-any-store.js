@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ n, quantities }) {
+  function build({ n, quantities }, L) {
     const t = quantities.length;
     if (n < t) throw new Error('n must be at least the number of product types: a store holds only one type.');
     const max = Math.max(...quantities);
@@ -15,6 +15,7 @@
     const marks = {};                            /* index into caps -> tone */
     const ceil = (q, x) => Math.floor((q + x - 1) / x);
     const pl = (v, word) => `${v} ${word}${v === 1 ? '' : 's'}`;
+    const DIV = L('/', '//');
 
     const views = (x, stores, extra, hot, usedTone) => [
       { type: 'array', label: 'quantities (how many products of each type)', items: quantities },
@@ -43,7 +44,7 @@
     r.step({
       phase: 0, lines: [2, 3, 4], views: views(null, null, {}, ['lo', 'hi', 'ans']),
       html: `<p>First decide which caps are worth looking at. The smallest cap that makes sense is 1 item per store: <code>lo = 1</code>.</p>`
-        + `<p>The loop <code>for (int q : quantities)</code> means "take each type in turn and call its amount <code>q</code>"; <code>Math.max(a, b)</code> gives the larger of two numbers, so the loop leaves the biggest amount in <code>hi</code>: <b>${max}</b>. With a cap of ${max} every type fits in a single store, ${pl(t, 'store')} in total, and we have ${n}. A bigger cap never helps.</p>`
+        + `<p>The loop <code>${L('for (int q : quantities)', 'for q in quantities')}</code> means "take each type in turn and call its amount <code>q</code>"; <code>${L('Math.max(a, b)', 'max(a, b)')}</code> gives the larger of two numbers, so the loop leaves the biggest amount in <code>hi</code>: <b>${max}</b>. With a cap of ${max} every type fits in a single store, ${pl(t, 'store')} in total, and we have ${n}. A bigger cap never helps.</p>`
         + `<p>So cap ${max} is a sure yes. Remember it as the answer so far: <code>ans = ${max}</code> (purple).</p>`,
     });
 
@@ -54,8 +55,9 @@
       used = quantities.map(() => '');
       r.step({
         phase: 1, lines: [5, 6], views: views(x, null, { [x - 1]: 'read' }, ['x']),
-        html: `<p>${lo === hi ? `Only cap ${lo} is still in play. Test it.` : `Caps ${lo} to ${hi} are still in play. Test the middle one.`}</p><div class="calc">x = ${lo} + (${hi} - ${lo}) / 2 = <b>${x}</b>${rounds ? ' (integer division rounds down)' : ''}</div>`
-          + (rounds ? `<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>` : ''),
+        html: `<p>${lo === hi ? `Only cap ${lo} is still in play. Test it.` : `Caps ${lo} to ${hi} are still in play. Test the middle one.`}</p><div class="calc">${L(`x = ${lo} + (${hi} - ${lo}) / 2`, `x = (${lo} + ${hi}) // 2`)} = <b>${x}</b>${rounds ? ' (integer division rounds down)' : ''}</div>`
+          + (rounds ? L(`<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>`,
+            `<p>${lo + hi} / 2 is ${(lo + hi) / 2}, but <code>//</code> is Python's integer division: it drops the fraction, so the result is ${x}.</p>`) : ''),
       });
 
       used = quantities.map(q => ceil(q, x));
@@ -65,9 +67,10 @@
       r.step({
         phase: 1, lines: [7, 8], views: views(x, stores, { [x - 1]: 'read' }, ['stores'], 'cur'),
         html: `<p>How many stores are needed if none may hold more than ${pl(x, 'item')}? Work it out type by type and add up.</p>`
-          + quantities.map(q => `<div class="calc">${q} items: (${q} + ${x} - 1) / ${x} = ${q + x - 1} / ${x} = <b>${ceil(q, x)}</b> ${ceil(q, x) === 1 ? 'store' : 'stores'}</div>`).join('')
+          + quantities.map(q => `<div class="calc">${q} items: (${q} + ${x} - 1) ${DIV} ${x} = ${q + x - 1} ${DIV} ${x} = <b>${ceil(q, x)}</b> ${ceil(q, x) === 1 ? 'store' : 'stores'}</div>`).join('')
           + `<div class="calc">stores = ${used.join(' + ')}${t > 1 ? ` = <b>${stores}</b>` : ''}</div>`
-          + (firstCeil ? `<p>A type with <code>q</code> items fills <code>q / x</code> stores <b>rounded up</b>: a few leftover items still take a whole store, because types cannot share one. Java's integer division rounds down, so the code first adds <code>x - 1</code>; that pushes any leftover over the next whole number. <code>long</code> is a whole-number type with a bigger range than <code>int</code>, used because the total could outgrow an <code>int</code>.</p>` : ''),
+          + (firstCeil ? `<p>A type with <code>q</code> items fills <code>q / x</code> stores <b>rounded up</b>: a few leftover items still take a whole store, because types cannot share one. ${L('Java\'s integer division rounds down, so the code first adds <code>x - 1</code>; that pushes any leftover over the next whole number. <code>long</code> is a whole-number type with a bigger range than <code>int</code>, used because the total could outgrow an <code>int</code>.',
+            'The code divides with <code>//</code>, Python\'s integer division, which rounds down. So it first adds <code>x - 1</code>; that pushes any leftover over the next whole number.')}</p>` : ''),
       });
 
       if (stores <= n) {

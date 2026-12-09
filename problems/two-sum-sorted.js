@@ -1,18 +1,19 @@
 /* Two Sum II (sorted input): two pointers moving inward from both ends. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums, target }) {
+  function build({ nums, target }, L) {
     if (nums.length < 2) throw new Error('Give at least two numbers.');
     const a = nums.slice().sort((x, y) => x - y);   /* the algorithm needs sorted input */
     const r = recorder(['Search']);
     let lo = 0, hi = a.length - 1;
     const marks = {};                               /* ruled-out cells stay dimmed */
 
+    const SUM = L('sum', 'total');   /* the variable holding the sum: sum in Java, total in Python */
     const views = (sum, extra) => [
       { type: 'array', label: 'nums (sorted, 0-based indices)', items: a, marks: { ...marks, ...extra },
         pointers: { l: lo, r: hi }, window: lo <= hi ? [lo, hi] : undefined },
-      { type: 'vars', items: { target, l: lo, r: hi, sum: sum ?? '–' }, hot: sum == null ? [] : ['sum'] },
+      { type: 'vars', items: { target, l: lo, r: hi, [SUM]: sum ?? '–' }, hot: sum == null ? [] : [SUM] },
     ];
 
     r.step({
@@ -22,7 +23,7 @@
     });
     r.step({
       lines: [2], views: views(null),
-      html: `<p><b>Reading the picture:</b> the row <code>nums</code> is the list, smallest to largest, with positions (indices) counted from 0. <code>l</code> and <code>r</code> are pointers, markers that each remember one position: <code>l</code> starts on the smallest number, ${a[lo]}, and <code>r</code> on the largest, ${a[hi]}. The shaded band covers the numbers still in play. The chips show <code>target</code>, the positions <code>l</code> and <code>r</code>, and <code>sum</code>, the two marked numbers added together.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>nums</code> is the list, smallest to largest, with positions (indices) counted from 0. <code>l</code> and <code>r</code> are pointers, markers that each remember one position: <code>l</code> starts on the smallest number, ${a[lo]}, and <code>r</code> on the largest, ${a[hi]}. The shaded band covers the numbers still in play. The chips show <code>target</code>, the positions <code>l</code> and <code>r</code>, and <code>${SUM}</code>, the two marked numbers added together.</p>`,
     });
 
     let found = false;
@@ -32,14 +33,14 @@
       const was = `${calc} (just computed, before the move)`;
       r.step({
         lines: [3, 4], views: views(calc, { [lo]: 'read', [hi]: 'read' }),
-        html: `<p>Add the two numbers under the pointers and compare with the target.</p><div class="calc">sum = nums[${lo}] + nums[${hi}] = ${a[lo]} + ${a[hi]} = <b>${sum}</b></div>`,
+        html: `<p>Add the two numbers under the pointers and compare with the target.</p><div class="calc">${SUM} = nums[${lo}] + nums[${hi}] = ${a[lo]} + ${a[hi]} = <b>${sum}</b></div>`,
       });
       if (sum === target) {
         found = true;
         r.step({
           lines: [5], views: views(calc, { [lo]: 'match', [hi]: 'match' }), done: true,
           answer: { label: 'Indices', text: `[${lo}, ${hi}] (${a[lo]} + ${a[hi]} = ${target})` },
-          html: `<p><span class="eq">${a[lo]} + ${a[hi]} = ${target}, exactly the target.</span> Return the two indices <code>[${lo}, ${hi}]</code>. They are 0-based positions in the sorted array.</p>`,
+          html: `<p><span class="eq">${a[lo]} + ${a[hi]} = ${target}, exactly the target.</span> Return the two indices <code>[${lo}, ${hi}]</code>. They are 0-based positions in the sorted ${L('array', 'list')}.</p>`,
         });
         break;
       }
@@ -71,6 +72,10 @@
     return r.finish();
   }
 
+  const insight = (inc, dec, sum) => `<span class="k">invariant: if a pair exists, both numbers are inside [l, r]</span>
+${sum} &lt; target   <span class="k">→ nums[l] is too small even with the largest: ${inc}</span>
+${sum} &gt; target   <span class="k">→ nums[r] is too big even with the smallest: ${dec}</span>`;
+
   AlgoLab.register({
     id: 'two-sum-sorted',
     category: 'Two Pointers',
@@ -79,9 +84,7 @@
     goal: 'Find two numbers in a sorted list that add up to a target.',
     complexity: 'O(n) time · O(1) space',
     idea: 'Find two numbers in a sorted array that add up to a target. Trying every pair takes n² checks. Because the array is sorted, start with the smallest and largest: each comparison proves one of the two can never be in the answer, so one pointer moves inward every step.',
-    insight: `<span class="k">invariant: if a pair exists, both numbers are inside [l, r]</span>
-sum &lt; target   <span class="k">→ nums[l] is too small even with the largest: l++</span>
-sum &gt; target   <span class="k">→ nums[r] is too big even with the smallest: r--</span>`,
+    insight: both(insight('l++', 'r--', 'sum'), insight('l += 1', 'r -= 1', 'total')),
     code: {
       lang: 'Java',
       lines: [
@@ -107,7 +110,7 @@ sum &gt; target   <span class="k">→ nums[r] is too big even with the smallest:
       { label: 'no solution', values: { nums: [1, 2, 5, 9, 12, 16], target: 20 } },
     ],
     legend: [
-      { tone: 'read', label: 'comparing: the two numbers being added (sum chip)' },
+      { tone: 'read', label: both('comparing: the two numbers being added (sum chip)', 'comparing: the two numbers being added (total chip)') },
       { tone: 'match', label: 'accepted: the answer pair' },
       { tone: 'bad', label: 'rejected: the last number left, with no partner to pair with' },
       { tone: 'dim', label: 'ruled out: cannot be part of any answer' },

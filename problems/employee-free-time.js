@@ -2,7 +2,7 @@
    remembering how far the busy time reaches; a shift that starts after that point reveals a gap.
    Shifts are drawn as rows of a grid whose columns are hours, which reads as a timeline. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const T = 12, MAX = 7, MAXEMP = 4;   /* 12 columns is what fits the picture pane without scrolling */
   const COLS = Array.from({ length: T }, (_, c) => String(c));
   const show = iv => `[${iv[0]}, ${iv[1]}]`;
@@ -48,7 +48,8 @@
     return { type: 'grid', label, cells, marks, rowLabels, colLabels: COLS };
   }
 
-  function build({ schedule }) {
+  function build({ schedule }, L) {
+    const BU = L('busyUntil', 'busy_until'), ALL = L('all', 'all_shifts');
     let all = parse(schedule);
     const n = all.length;
     const emps = [...new Set(all.map(x => x.emp))].length;
@@ -63,10 +64,10 @@
       if (busyUntil != null) for (let c = first; c < busyUntil; c++) row[c] = 'path';
       free.forEach(g => { for (let c = g[0]; c < g[1]; c++) row[c] = 'match'; });
       return [
-        timeline(sorted ? 'all: every shift, sorted by start' : 'schedule: every shift, grouped by employee', all.map((x, k) => ({
+        timeline(sorted ? `${ALL}: every shift, sorted by start` : 'schedule: every shift, grouped by employee', all.map((x, k) => ({
           name: NAME[x.emp], iv: x.iv, tone: o.final ? 'done' : k === i ? 'cur' : (i != null && k < i) ? 'done' : undefined,
         }))),
-        { type: 'vars', items: [['i', i ?? '–'], ['cur', i != null && !o.final ? show(all[i].iv) : '–'], ['busyUntil', busyUntil ?? '–'], ['free', free.length ? free.map(show).join(', ') : 'none yet']], hot: o.hot || [] },
+        { type: 'vars', items: [['i', i ?? '–'], ['cur', i != null && !o.final ? show(all[i].iv) : '–'], [BU, busyUntil ?? '–'], ['free', free.length ? free.map(show).join(', ') : 'none yet']], hot: o.hot || [] },
         timeline('everyone together: time covered so far, and the gaps found', [{ name: 'together', cells: row }]),
       ];
     };
@@ -79,13 +80,13 @@
     });
     r.step({
       lines: [1], views: views(null),
-      html: `<p><b>Reading the picture:</b> each row of the top grid is one shift, labelled with its employee (A, B, ...) and its [start,end]. Each column is one hour: column 3 is the hour from 3 to 4, so [1, 3] fills columns 1 and 2. The bottom row shows everyone together: purple for time already known to be busy, green for free time found. The chips show <code>i</code> (the position being read), <code>cur</code> (the shift there), <code>busyUntil</code> (the latest end seen so far) and the list <code>free</code>.</p>`,
+      html: `<p><b>Reading the picture:</b> each row of the top grid is one shift, labelled with its employee (A, B, ...) and its [start,end]. Each column is one hour: column 3 is the hour from 3 to 4, so [1, 3] fills columns 1 and 2. The bottom row shows everyone together: purple for time already known to be busy, green for free time found. The chips show <code>i</code> (the position being read), <code>cur</code> (the shift there), <code>${BU}</code> (the latest end seen so far) and the list <code>free</code>.</p>`,
     });
 
     r.step({
       lines: [2, 3, 4, 5], views: views(null),
-      html: `<p><code>schedule</code> is a list of lists: one list of shifts per employee. The loop takes each employee's list in turn and <code>addAll</code> copies all of its shifts into the single list <code>all</code>.</p>`
-        + `<p><code>all</code> now holds ${n} shift${n === 1 ? '' : 's'}. The picture already draws them as one list of rows; the letter is only there so you can see where each came from.</p>`,
+      html: `<p><code>schedule</code> is a list of lists: one list of shifts per employee. The loop takes each employee's list in turn and <code>${L('addAll', 'extend')}</code> copies all of its shifts into the single list <code>${ALL}</code>.</p>`
+        + `<p><code>${ALL}</code> now holds ${n} shift${n === 1 ? '' : 's'}. The picture already draws them as one list of rows; the letter is only there so you can see where each came from.</p>`,
     });
 
     const before = all.map(nm).join(', ');
@@ -94,16 +95,16 @@
     const same = all.map(nm).join(', ') === before;
     r.step({
       lines: [6], views: views(null),
-      html: `<p>Sort <code>all</code> by start time. The part <code>(a, b) -&gt; a.start - b.start</code> is a small rule handed to <code>sort</code>: "to order two shifts a and b, compare their starts".</p>`
+      html: `<p>Sort <code>${ALL}</code> by start time. ${L('The part <code>(a, b) -&gt; a.start - b.start</code> is a small rule handed to <code>sort</code>: "to order two shifts a and b, compare their starts".', 'The part <code>key=lambda a: a.start</code> is a small rule handed to <code>sort</code>: "to place a shift a, look at its start".')}</p>`
         + `<p>${same ? 'These were already in that order, so nothing moved.' : `The rows are now in start order: ${all.map(nm).join(', ')}.`} From here on, a shift lower in the grid never starts before one above it.</p>`,
     });
 
     busyUntil = all[0].iv[1]; first = all[0].iv[0];
     r.step({
-      phase: 1, lines: [7, 8], views: views(0, { hot: ['busyUntil'] }),
+      phase: 1, lines: [7, 8], views: views(0, { hot: [BU] }),
       html: `<p><code>free</code> is the list of answers, empty for now. The earliest shift, ${nm(all[0])}, starts the busy time. Nothing before it counts, because nobody has started work yet.</p>`
-        + `<div class="calc">busyUntil = ${all[0].iv[1]}</div>`
-        + `<p><code>busyUntil</code> is the latest moment at which somebody is known to be working. The purple cells in the bottom row show it.</p>`,
+        + `<div class="calc">${BU} = ${all[0].iv[1]}</div>`
+        + `<p><code>${BU}</code> is the latest moment at which somebody is known to be working. The purple cells in the bottom row show it.</p>`,
     });
 
     let saidGap = false, saidIn = false;
@@ -113,24 +114,24 @@
         free.push([was, cur[0]]);
         busyUntil = Math.max(was, cur[1]);
         r.step({
-          lines: [9, 10, 11, 12, 14], views: views(i, { hot: ['i', 'cur', 'busyUntil', 'free'] }),
+          lines: [9, 10, 11, 12, 14], views: views(i, { hot: ['i', 'cur', BU, 'free'] }),
           answer: { label: 'Free time so far', text: free.map(show).join(', ') },
           html: `<p><code>cur</code> = ${nm(all[i])}. Does it start after the busy time ends?</p>`
-            + `<div class="calc">cur.start &gt; busyUntil → ${cur[0]} &gt; ${was} → <b>yes, there is a gap</b></div>`
-            + `<p><span class="eq">Nobody works from ${was} to ${cur[0]}: add ${show([was, cur[0]])} to <code>free</code>.</span> ${saidGap ? '' : `This is safe because of the sorting: every shift not read yet starts at ${cur[0]} or later, so none of them can fill this gap. `}Then the busy time moves on: <code>busyUntil = max(${was}, ${cur[1]}) = ${busyUntil}</code>.</p>`,
+            + `<div class="calc">cur.start &gt; ${BU} → ${cur[0]} &gt; ${was} → <b>yes, there is a gap</b></div>`
+            + `<p><span class="eq">Nobody works from ${was} to ${cur[0]}: add ${show([was, cur[0]])} to <code>free</code>.</span> ${saidGap ? '' : `This is safe because of the sorting: every shift not read yet starts at ${cur[0]} or later, so none of them can fill this gap. `}Then the busy time moves on: <code>${BU} = max(${was}, ${cur[1]}) = ${busyUntil}</code>.</p>`,
         });
         saidGap = true;
       } else {
         busyUntil = Math.max(was, cur[1]);
         const grew = busyUntil > was;
         r.step({
-          lines: [9, 10, 11, 14], views: views(i, { hot: ['i', 'cur', 'busyUntil'] }),
+          lines: [9, 10, 11, 14], views: views(i, { hot: ['i', 'cur', BU] }),
           answer: free.length ? { label: 'Free time so far', text: free.map(show).join(', ') } : undefined,
           html: `<p><code>cur</code> = ${nm(all[i])}. Does it start after the busy time ends?</p>`
-            + `<div class="calc">cur.start &gt; busyUntil → ${cur[0]} &gt; ${was} → <b>no</b></div>`
+            + `<div class="calc">cur.start &gt; ${BU} → ${cur[0]} &gt; ${was} → <b>no</b></div>`
             + `<p>${cur[0] === was ? `It starts exactly when the busy time ends, so there is no free moment in between.` : `It starts while somebody is still working, so there is no gap.`}</p>`
-            + `<div class="calc">busyUntil = max(${was}, ${cur[1]}) = <b>${busyUntil}</b></div>`
-            + `<p>${grew ? `This shift ends later, so the busy time now reaches ${busyUntil}.` : `This shift ends at ${cur[1]}, inside time that is already busy, so <code>busyUntil</code> stays ${busyUntil}.${saidIn ? '' : ' Taking the larger value (<code>max</code>) is what stops a short shift from pulling it backwards.'}`}</p>`,
+            + `<div class="calc">${BU} = max(${was}, ${cur[1]}) = <b>${busyUntil}</b></div>`
+            + `<p>${grew ? `This shift ends later, so the busy time now reaches ${busyUntil}.` : `This shift ends at ${cur[1]}, inside time that is already busy, so <code>${BU}</code> stays ${busyUntil}.${saidIn ? '' : ' Taking the larger value (<code>max</code>) is what stops a short shift from pulling it backwards.'}`}</p>`,
         });
         if (!grew) saidIn = true;
       }
@@ -140,7 +141,7 @@
       lines: [16], views: views(null, { final: true }), done: true,
       answer: { label: 'Free time', text: free.length ? free.map(show).join(', ') : 'none' },
       html: `<p><span class="eq">All ${n} shift${n === 1 ? ' has' : 's have'} been read. ${free.length ? `Free time for everyone: ${free.map(show).join(', ')}.` : `No gap was found: from ${first} to ${busyUntil} somebody is always working, so the answer is an empty list.`}</span></p>`
-        + `<p>This is correct because, in start order, <code>busyUntil</code> is the furthest point any shift read so far reaches, so the time between it and a later start is covered by nobody, and every other moment lies inside some shift.</p>`,
+        + `<p>This is correct because, in start order, <code>${BU}</code> is the furthest point any shift read so far reaches, so the time between it and a later start is covered by nobody, and every other moment lies inside some shift.</p>`,
     });
     return r.finish();
   }
@@ -153,9 +154,11 @@
     goal: 'Find the stretches of time when no employee is working.',
     complexity: 'O(n log n) time · O(n) space',
     idea: 'Each employee has a list of working shifts. Find the time between the first and last shift when nobody works. Testing every moment against every employee is slow. Put all shifts in one list, sort by start, and sweep once: remember the latest end seen, and whenever the next shift starts after it, the stretch in between is free.',
-    insight: `<span class="k">all shifts in one list, sorted by start; busyUntil = latest end seen</span>
+    insight: both(`<span class="k">all shifts in one list, sorted by start; busyUntil = latest end seen</span>
 cur.start &gt; busyUntil    <span class="k">→ gap: free.add([busyUntil, cur.start])</span>
-busyUntil = max(busyUntil, cur.end)   <span class="k">always</span>`,
+busyUntil = max(busyUntil, cur.end)   <span class="k">always</span>`, `<span class="k">all shifts in one list, sorted by start; busy_until = latest end seen</span>
+cur.start &gt; busy_until    <span class="k">→ gap: free.append([busy_until, cur.start])</span>
+busy_until = max(busy_until, cur.end)   <span class="k">always</span>`),
     code: {
       lang: 'Java',
       lines: [
@@ -190,7 +193,7 @@ busyUntil = max(busyUntil, cur.end)   <span class="k">always</span>`,
     legend: [
       { tone: 'cur', label: 'working on: the shift being read' },
       { tone: 'match', label: 'accepted: free time, part of the answer' },
-      { tone: 'path', label: 'remembered: time covered so far, up to busyUntil' },
+      { tone: 'path', label: both('remembered: time covered so far, up to busyUntil', 'remembered: time covered so far, up to busy_until') },
       { tone: 'done', label: 'finished: shifts already read' },
       { label: '• = not read yet' },
     ],

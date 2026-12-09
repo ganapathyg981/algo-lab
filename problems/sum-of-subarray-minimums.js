@@ -3,7 +3,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ arr }) {
+  function build({ arr }, L) {
     const A = arr, n = A.length;
     const r = recorder(['Scan']);
     const stack = [];                         /* indices still waiting, values strictly rising toward the top */
@@ -35,7 +35,7 @@
     });
     r.step({
       lines: [1, 2, 3, 4], views: views(null),
-      html: `<p><b>Reading the picture:</b> each bar is one element of <code>arr</code>, with its index underneath; the pointer <b>i</b> marks the element being read and <b>j</b> the one being counted. The row <b>count</b> fills in with the number of subarrays each element is the minimum of. The <b>stack</b> holds the indices of elements still waiting, written as <code>[index] value</code>. The chips show <code>x</code> (the value at <code>i</code>), the spans <code>left</code> and <code>right</code>, what the counted element <code>adds</code>, and the running <code>total</code>.</p>`,
+      html: `<p><b>Reading the picture:</b> each bar is one element of <code>arr</code>, with its index underneath; the pointer <b>i</b> marks the element being read and <b>j</b> the one being counted. The row <b>count</b> fills in with the number of subarrays each element is the minimum of. The <b>stack</b>${L('', ' (in the Python code a plain list, with the top at its end)')} holds the indices of elements still waiting, written as <code>[index] value</code>. The chips show <code>x</code> (the value at <code>i</code>), the spans <code>left</code> and <code>right</code>, what the counted element <code>adds</code>, and the running <code>total</code>.</p>`,
     });
 
     const shown = {};
@@ -118,7 +118,7 @@
       lines: [16], views: views(null, { countMarks: cm, hot: ['total'] }), done: true,
       answer: { label: 'Sum of minimums', text: total },
       html: `<p>Every element has been counted.</p><div class="calc">${A.map((v, k) => `${v}×${count[k]}`).join(' + ')} = <b>${total}</b></div>`
-        + `<p><span class="eq">Return ${total}.</span> The counts add up to ${count.reduce((s, c) => s + c, 0)}, the number of subarrays, so each subarray was counted exactly once, for its minimum: that is why the sum is correct. The last line, <code>total % 1_000_000_007</code>, keeps only the remainder after dividing by 1,000,000,007 because the sum can become enormous for long arrays; here it changes nothing.</p>`,
+        + `<p><span class="eq">Return ${total}.</span> The counts add up to ${count.reduce((s, c) => s + c, 0)}, the number of subarrays, so each subarray was counted exactly once, for its minimum: that is why the sum is correct. The last line, <code>total % 1_000_000_007</code>, keeps only the remainder after dividing by 1,000,000,007 because the sum can become enormous for long ${L('arrays', 'lists, and the problem asks for the answer in that form')}; here it changes nothing.</p>`,
     });
     return r.finish();
   }

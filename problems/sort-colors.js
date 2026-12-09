@@ -1,8 +1,8 @@
 /* Sort Colors: Dutch national flag. Three pointers split the array into 0s | 1s | unknown | 2s. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums }) {
+  function build({ nums }, L) {
     const a = nums.slice(), n = a.length;
     const start = a.slice();
     const r = recorder(['Partition']);
@@ -21,7 +21,7 @@
         { type: 'vars', items: { low, mid, high, 'unknown cells': Math.max(0, high - mid + 1) } },
       ];
     };
-    const ans = () => ({ label: 'Array so far', text: `[${a.join(', ')}]` });
+    const ans = () => ({ label: L('Array so far', 'List so far'), text: `[${a.join(', ')}]` });
 
     r.step({
       lines: [1, 2], views: views(),
@@ -98,6 +98,12 @@
     return r.finish();
   }
 
+  const idea = what => `Sort ${what} of 0s, 1s and 2s in place. A general sort takes n log n steps, and counting the colours then rewriting takes two passes. Because there are only three values, one pass with three pointers is enough: send each 0 to the left end, each 2 to the right end, and the 1s collect in the middle.`;
+  const insight = (lowUp, midUp, highDown) => `<span class="k">left of low: 0s · low to mid-1: 1s · mid to high: unknown · right of high: 2s</span>
+nums[mid] == 0   <span class="k">→ swap with low, ${lowUp}, ${midUp}</span>
+nums[mid] == 1   <span class="k">→ ${midUp}</span>
+nums[mid] == 2   <span class="k">→ swap with high, ${highDown} (mid stays)</span>`;
+
   AlgoLab.register({
     id: 'sort-colors',
     category: 'Arrays & Hashing',
@@ -105,11 +111,8 @@
     subtitle: 'Dutch national flag: three pointers, one pass',
     goal: 'Sort a list that holds only 0s, 1s and 2s, in place and in one pass.',
     complexity: 'O(n) time · O(1) space',
-    idea: 'Sort an array of 0s, 1s and 2s in place. A general sort takes n log n steps, and counting the colours then rewriting takes two passes. Because there are only three values, one pass with three pointers is enough: send each 0 to the left end, each 2 to the right end, and the 1s collect in the middle.',
-    insight: `<span class="k">left of low: 0s · low to mid-1: 1s · mid to high: unknown · right of high: 2s</span>
-nums[mid] == 0   <span class="k">→ swap with low, low++, mid++</span>
-nums[mid] == 1   <span class="k">→ mid++</span>
-nums[mid] == 2   <span class="k">→ swap with high, high-- (mid stays)</span>`,
+    idea: both(idea('an array'), idea('a list')),
+    insight: both(insight('low++', 'mid++', 'high--'), insight('low += 1', 'mid += 1', 'high -= 1')),
     code: {
       lang: 'Java',
       lines: [

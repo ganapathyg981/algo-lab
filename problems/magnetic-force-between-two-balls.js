@@ -1,8 +1,8 @@
 /* Magnetic Force Between Two Balls: binary search on the answer. Gaps 1..(last - first) form a yes…yes no…no line for "m balls fit at least this far apart". */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ position, m }) {
+  function build({ position, m }, L) {
     const n = position.length;
     if (new Set(position).size !== n) throw new Error('Every basket needs a different position.');
     if (m > n) throw new Error(`m must be at most the number of baskets (${n}).`);
@@ -58,7 +58,7 @@
     sorted = true; lo = 1; hi = span; ans = 0;
     r.step({
       phase: 0, lines: [2, 3, 4, 5], views: views(null, null, {}, ['lo', 'hi', 'ans']),
-      html: `<p><code>Arrays.sort(position)</code> puts the baskets in order from left to right${wasSorted ? ' (they already were)' : `: [${pos.join(', ')}]`}. Walking them in order is what makes the counting below simple.</p>`
+      html: `<p><code>${L('Arrays.sort(position)', 'position.sort()')}</code> puts the baskets in order from left to right${wasSorted ? ' (they already were)' : `: [${pos.join(', ')}]`}. Walking them in order is what makes the counting below simple.</p>`
         + `<p>Now decide which gaps are worth looking at. Positions are whole numbers and all different, so the smallest gap is <code>lo = 1</code>. No two balls can be further apart than the first and last basket: <code>hi = ${pos[n - 1]} - ${pos[0]} = ${span}</code>.</p>`
         + `<p><code>ans = 0</code> means "nothing found yet".</p>`,
     });
@@ -70,8 +70,9 @@
       balls = pos.map(() => '');
       r.step({
         phase: 1, lines: [6, 7], views: views(d, null, { [d - 1]: 'read' }, ['d']),
-        html: `<p>${lo === hi ? `Only gap ${lo} is still in play. Test it.` : `Gaps ${lo} to ${hi} are still in play. Test the middle one.`}</p><div class="calc">d = ${lo} + (${hi} - ${lo}) / 2 = <b>${d}</b>${rounds ? ' (integer division rounds down)' : ''}</div>`
-          + (rounds ? `<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>` : ''),
+        html: `<p>${lo === hi ? `Only gap ${lo} is still in play. Test it.` : `Gaps ${lo} to ${hi} are still in play. Test the middle one.`}</p><div class="calc">${L(`d = ${lo} + (${hi} - ${lo}) / 2`, `d = (${lo} + ${hi}) // 2`)} = <b>${d}</b>${rounds ? ' (integer division rounds down)' : ''}</div>`
+          + (rounds ? L(`<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>`,
+            `<p>${lo + hi} / 2 is ${(lo + hi) / 2}, but <code>//</code> is Python's integer division: it drops the fraction, so the result is ${d}.</p>`) : ''),
       });
 
       const { taken, notes } = place(d);
@@ -139,7 +140,7 @@
     title: 'Magnetic Force Between Two Balls',
     subtitle: 'Binary search over the gap between neighbouring balls',
     goal: 'Place m balls into baskets on a line so that the two closest balls are as far apart as possible.',
-    complexity: 'O(n log n + n × log(span)) time · O(1) extra space',
+    complexity: both('O(n log n + n × log(span)) time · O(1) extra space', 'O(n log n + n × log(span)) time · O(n) extra space (the working memory of the sort)'),
     idea: 'Put m balls into baskets at given positions so that the smallest distance between any two balls is as large as possible. Trying every set of m baskets is far too slow. Instead guess the gap: "do m balls fit at least d apart?" is one left-to-right walk, it says yes for small d and no for large d, so binary search finds the last yes.',
     insight: `<span class="k">question asked of each gap d:</span>  walk the sorted baskets, place a ball whenever
                               position - last &gt;= d;  placed &gt;= m ?

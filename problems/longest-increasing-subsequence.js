@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ nums }) {
+  function build({ nums }, L) {
     const a = nums.slice(), n = a.length;
     const r = recorder(['Fill dp']);
     const dp = Array(n).fill(null);                  /* null = not reached yet, drawn as an empty cell */
@@ -46,7 +46,7 @@
           answer: { label: 'Longest so far', text: best },
           html: `<p>Start with <code>nums[0]</code> = ${a[0]}. <code>dp[0]</code> must hold the length of the longest increasing subsequence that <b>ends</b> on ${a[0]}. Any number on its own is an increasing subsequence of length 1, and nothing stands to the left of ${a[0]}, so that is all there is.</p>`
             + `<div class="calc">dp[0] = <b>1</b> · best = max(0, 1) = <b>1</b></div>`
-            + `<p>Why "ends on"? To decide whether a later number can be added to a subsequence, only its last number matters: the new one just has to be bigger. <code>Math.max(a, b)</code> is Java for "the larger of the two".</p>`,
+            + `<p>Why "ends on"? To decide whether a later number can be added to a subsequence, only its last number matters: the new one just has to be bigger. ${L('<code>Math.max(a, b)</code> is Java for "the larger of the two".', '<code>max(a, b)</code> gives the larger of the two.')}</p>`,
         });
         continue;
       }
@@ -81,7 +81,7 @@
             + (eq ? `<span class="no">They are equal</span>, and increasing means strictly bigger, so ${a[i]} cannot come after ${a[j]}.`
               : `<span class="no">${a[j]} is bigger than ${a[i]}</span>, so ${a[i]} cannot come after it in an increasing subsequence.`)
             + ` <code>dp[${i}]</code> stays ${old}.</p>`
-            + `<div class="calc">nums[${j}] &lt; nums[${i}] ? ${a[j]} &lt; ${a[i]} is <span class="no">false</span> · dp[${i}] stays <b>${old}</b></div>`;
+            + `<div class="calc">nums[${j}] &lt; nums[${i}] ? ${a[j]} &lt; ${a[i]} is <span class="no">${L('false', 'False')}</span> · dp[${i}] stays <b>${old}</b></div>`;
           recap = `${a[j]} (index ${j}) is not smaller than ${a[i]}, dp[${i}] stays ${old}`;
           marks = { nums: { [i]: 'cur', [j]: 'bad' }, dp: { [i]: 'cur' } };
         }

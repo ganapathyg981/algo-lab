@@ -8,7 +8,7 @@
   const nb = labels => labels.map(l => String(l).replace(/ /g, '\u00a0'));   /* row labels must not wrap */
   const places = v => { const p = []; for (let k = W - 1; k >= 0; k--) if ((v >> k) & 1) p.push(1 << k); return p.length ? p.join(' + ') : '0'; };
 
-  function build({ n, x }) {
+  function build({ n, x }, L) {
     const r = recorder(['Fill the 0-bits of x']);
     const arr = [x];
     for (let k = 1; k < n; k++) arr.push((arr[k - 1] + 1) | x);
@@ -31,7 +31,7 @@
       return [
         { type: 'grid', label: 'what the code holds, as bits', cells: [bits(x), bits(k), bits(bit), bits(ans)],
           rowLabels: nb([`x = ${x}`, `k = ${k}`, `bit = ${bit}`, `ans = ${ans}`]), colLabels: COLS, marks: m },
-        { type: 'grid', label: `the array the answer belongs to: the ${n} smallest number${n === 1 ? '' : 's'} that keep every 1 of x`, cells: arr.map(bits),
+        { type: 'grid', label: `the ${L('array', 'list')} the answer belongs to: the ${n} smallest number${n === 1 ? '' : 's'} that keep every 1 of x`, cells: arr.map(bits),
           rowLabels: nb(arr.map((v, i) => `nums[${i}] = ${v}`)), colLabels: COLS, marks: am },
         { type: 'vars', items: { n, x, k, bit, ans }, hot: o.hot || [] },
       ];
@@ -52,7 +52,7 @@
     r.step({
       lines: [2, 3, 4], views: views({ hot: ['ans', 'k', 'bit'] }),
       html: `<p>Set up. <code>ans</code> starts as x = ${x}. <code>k</code> = n − 1 = <b>${k}</b> (${bin(k)}) is the number still to be written into the free positions. <code>bit</code> = 1 has a single 1; it marks the column being looked at (blue), starting at column 0.</p>`
-        + `<p><code>long</code> is a whole-number type with 64 bits instead of the 32 of <code>int</code>; the answer can be too big for an int.</p>`
+        + L(`<p><code>long</code> is a whole-number type with 64 bits instead of the 32 of <code>int</code>; the answer can be too big for an int.</p>`, `<p>A Python <code>int</code> grows to as many bits as it needs, so the answer always fits, however big it gets.</p>`)
         + (k === 0 ? `<p>k is 0: a list of one number is just x itself, so there is nothing to write.</p>` : ''),
     });
 

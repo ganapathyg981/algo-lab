@@ -1,6 +1,6 @@
 /* Number of Islands: scan the grid; each unvisited land cell starts a depth-first flood fill that sinks its whole island. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const CODE = [
     'static int numIslands(char[][] grid) {',
@@ -29,7 +29,7 @@
   ];
   const DIRS = [['down', 1, 0, 19], ['up', -1, 0, 20], ['right', 0, 1, 21], ['left', 0, -1, 22]];
 
-  function build({ grid }) {
+  function build({ grid }, L) {
     if (!Array.isArray(grid) || !grid.length || !Array.isArray(grid[0]) || !grid[0].length) throw new Error('The grid needs at least one cell.');
     const m = grid.length, n = grid[0].length;
     if (m > 5 || n > 6) throw new Error('The grid can have at most 5 rows and 6 columns.');
@@ -148,7 +148,7 @@
           html: `<p>The main loop reaches ${at(row, col)}, which holds 1: land that nobody has visited. That is a new island.</p><div class="calc">count = ${count - 1} + 1 = <b>${count}</b></div>`
             + (first
               ? `<p>Now the whole island must be marked as <b>visited</b>, meaning "already counted, do not count again". The code does that by overwriting each 1 with 0, as if the land sank; the picture shows sunk land in grey.</p>`
-                + `<p>Spreading from one cell to everything joined to it is called a <b>flood fill</b>. Here it is done by <b>depth-first search (DFS)</b>: keep stepping to a neighbour as far as possible, and only then come back and try the other directions. <code>dfs</code> does this with <b>recursion</b>: the method calls itself for a neighbour and comes back here when that call has finished. <code>dfs${at(row, col)}</code> has just sunk its own cell and will look down, up, right and left, in that order.</p>`
+                + `<p>Spreading from one cell to everything joined to it is called a <b>flood fill</b>. Here it is done by <b>depth-first search (DFS)</b>: keep stepping to a neighbour as far as possible, and only then come back and try the other directions. <code>dfs</code> does this with <b>recursion</b>: the ${L('method', 'function')} calls itself for a neighbour and comes back here when that call has finished. <code>dfs${at(row, col)}</code> has just sunk its own cell and will look down, up, right and left, in that order.</p>`
               : `<p><code>dfs${at(row, col)}</code> sinks this cell and then flood-fills the rest of island ${count} in the same way: down, up, right, left.</p>`),
         });
         dfs(row, col, first);
@@ -169,6 +169,10 @@
     return r.finish();
   }
 
+  const insight = add => `<span class="k">unvisited land found by the scan = a new island</span>
+${add}, then dfs sinks every cell joined to it
+<span class="k">a sunk cell holds 0, so nothing visits it twice</span>`;
+
   AlgoLab.register({
     id: 'number-of-islands',
     category: 'Graphs',
@@ -177,9 +181,7 @@
     goal: 'Count the separate groups of land in a grid of land and water.',
     complexity: 'O(m × n) time · O(m × n) space',
     idea: 'A grid holds 1 for land and 0 for water, and land cells that touch up, down, left or right form one island. Counting land cells counts the same island many times. So scan the grid, and whenever an unvisited land cell turns up, count one island and <b>flood-fill</b> it: visit every cell joined to it and mark each as visited, so the scan skips them later.',
-    insight: `<span class="k">unvisited land found by the scan = a new island</span>
-count++, then dfs sinks every cell joined to it
-<span class="k">a sunk cell holds 0, so nothing visits it twice</span>`,
+    insight: both(insight('count++'), insight('count += 1')),
     code: { lang: 'Java', lines: CODE },
     inputs: [],
     presets: [

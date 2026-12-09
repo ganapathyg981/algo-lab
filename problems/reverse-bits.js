@@ -1,6 +1,6 @@
 /* Reverse Bits: read bit i of n, place it at the mirrored column. Drawn with 8 columns; the real code uses 32. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const W = 8, COLS = ['7', '6', '5', '4', '3', '2', '1', '0'], WORTH = [128, 64, 32, 16, 8, 4, 2, 1];
   const bs = n => n.toString(2).padStart(W, '0');
   const bits = n => bs(n).split('');
@@ -8,13 +8,14 @@
   const BLANK = Array(W).fill('');
   const TOP = W - 1;                                 /* 7 in the picture, 31 in the real code */
 
-  function build({ n }) {
+  function build({ n }, L) {
+    const SHR = L('>>>', '>>');                        /* Python has one right shift; n is never negative here */
     const r = recorder(['Move one bit per round']);
     let res = 0;
     const readMarks = {}, resMarks = {};
     const views = (shifted, moved, marks, vars, hot) => [
-      { type: 'grid', label: '8-bit picture (columns 7..0); the real int has 32 columns', colLabels: COLS,
-        rowLabels: ['worth', 'n', 'n\u00a0>>>\u00a0i', 'bit\u00a0moved', 'res'],
+      { type: 'grid', label: L('8-bit picture (columns 7..0); the real int has 32 columns', '8-bit picture (columns 7..0); the real code works on 32 columns'), colLabels: COLS,
+        rowLabels: ['worth', 'n', `n\u00a0${SHR}\u00a0i`, 'bit\u00a0moved', 'res'],
         cells: [WORTH.map(String), bits(n), shifted == null ? BLANK : bits(shifted), moved == null ? BLANK : bits(moved), bits(res)],
         marks: { ...readMarks, ...resMarks, ...marks } },
       { type: 'vars', items: vars, hot: hot || [] },
@@ -25,7 +26,7 @@
       lines: [1, 2], views: views(null, null, {}, none),
       html: `<p><b>Goal:</b> write the bits of <b>${n}</b> in the opposite order: the rightmost bit becomes the leftmost, and so on.</p>`
         + `<p><b>The plan:</b> start with an empty result. Take the bits of <code>n</code> one at a time from the right, and drop each one into the mirrored column of the result.</p>`
-        + `<p>The picture uses <b>8 columns</b> so it fits on the screen, so a bit from column i goes to column 7 - i. A real Java <code>int</code> has 32 columns: the code on the left runs its loop <b>32 times</b> and uses 31 - i.</p>`,
+        + `<p>The picture uses <b>8 columns</b> so it fits on the screen, so a bit from column i goes to column 7 - i. ${L('A real Java <code>int</code> has 32 columns: the code on the left', 'The problem gives a number of 32 columns: the code')} runs its loop <b>32 times</b> and uses 31 - i.</p>`,
     });
     const ex = n === 0 ? 5 : n;
     const m1 = {};
@@ -35,7 +36,7 @@
       html: `<p><b>Reading the picture:</b> a computer stores a number as a row of <b>bits</b>, switches that are each 0 or 1. Every column has a place value, shown in the <code>worth</code> row: column 0 is worth 1, column 1 is worth 2, column 2 is worth 4, doubling each time. A number is the sum of the columns that hold a 1.</p>`
         + `<div class="calc">${ex} = ${bs(ex)} = ${sumOf(ex)}</div>`
         + (n === 0 ? `<p>Here n is 0, so every bit is 0.</p>` : '')
-        + `<p>Row <code>n</code> is the input and row <code>res</code> is the result, all zeros for now. The two rows between them show the working of one round: <code>n >>> i</code> (n slid to the right) and <code>bit moved</code> (the one bit after it is slid left to its new column).</p>`,
+        + `<p>Row <code>n</code> is the input and row <code>res</code> is the result, all zeros for now. The two rows between them show the working of one round: <code>n ${SHR} i</code> (n slid to the right) and <code>bit moved</code> (the one bit after it is slid left to its new column).</p>`,
     });
 
     for (let i = 0; i < W; i++) {
@@ -43,15 +44,15 @@
       const cFrom = W - 1 - i, cTo = W - 1 - to;      /* grid columns */
       const mA = { ['1,' + cFrom]: 'read', ['2,' + (W - 1)]: 'cur' };
       const mB = { ['3,' + cTo]: 'cur', ['4,' + cTo]: 'match' };
-      const calcA = `<div class="calc">n >>> ${i}&nbsp;&nbsp;= ${bs(shifted)}</div><div class="calc">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;& 1 = ${bs(bit)} → bit = <b>${bit}</b></div>`;
+      const calcA = `<div class="calc">n ${SHR} ${i}&nbsp;&nbsp;= ${bs(shifted)}</div><div class="calc">${L('&nbsp;', '')}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;& 1 = ${bs(bit)} → bit = <b>${bit}</b></div>`;
       const calcB = `<div class="calc">bit &lt;&lt; ${to} = ${bs(moved)}</div><div class="calc">res&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= ${bs(before)} | ${bs(moved)} = <b>${bs(before | moved)}</b></div>`;
       if (i < 2) {
         r.step({
           lines: [3, 4], views: views(shifted, null, mA, { i, bit, '7 - i': to, res }, ['bit']),
           html: (i === 0
-            ? `<p>Round i = 0: read the bit in column 0 of <code>n</code> (amber). Two operators do it. <code>>>></code> (shift right) slides every bit <code>i</code> columns to the right; bits pushed past column 0 fall off and 0s come in on the left. With i = 0 nothing moves yet.</p>`
+            ? `<p>Round i = 0: read the bit in column 0 of <code>n</code> (amber). Two operators do it. <code>${SHR}</code> (shift right) slides every bit <code>i</code> columns to the right; bits pushed past column 0 fall off and 0s come in on the left. With i = 0 nothing moves yet.</p>`
               + `<p>Then <code>&</code> (AND) works on each column by itself: the result bit is 1 only when <b>both</b> bits are 1.</p><div class="calc">0 & 0 = 0&nbsp;&nbsp;&nbsp;0 & 1 = 0&nbsp;&nbsp;&nbsp;1 & 0 = 0&nbsp;&nbsp;&nbsp;1 & 1 = 1</div><p>The number 1 is 00000001, so <code>& 1</code> wipes every column except column 0 (blue).</p>`
-            : `<p>Round i = 1: read the bit in column 1 of <code>n</code> (amber). <code>n >>> 1</code> slides everything one column right, so that bit now sits in column 0 (blue), and <code>& 1</code> keeps only it. Java also has <code>>></code>, which can bring in 1s on the left when the number is negative; <code>>>></code> always brings in 0s, which is what we want for plain bits.</p>`)
+            : `<p>Round i = 1: read the bit in column 1 of <code>n</code> (amber). <code>n ${SHR} 1</code> slides everything one column right, so that bit now sits in column 0 (blue), and <code>& 1</code> keeps only it. ${L('Java also has <code>>></code>, which can bring in 1s on the left when the number is negative; <code>>>></code> always brings in 0s, which is what we want for plain bits.', 'n is never negative here, so <code>>></code> always brings in 0s on the left, which is what we want for plain bits.')}</p>`)
             + calcA,
         });
         res = before | moved;
@@ -89,6 +90,12 @@
     return r.finish();
   }
 
+  const idea = shr => `Reverse the 32 bits of a number. There is no shortcut needed: read the bits one at a time from the right with <code>(n ${shr} i) &amp; 1</code> and write each into the mirrored column with <code>bit &lt;&lt; (31 - i)</code>. The picture shows an 8-bit version (7 - i); the real loop runs 32 times.`;
+  const insight = read => `${read}<span class="k">read the bit in column i</span>
+bit &lt;&lt; (31 - i)    <span class="k">move it to the mirrored column</span>
+res | ...          <span class="k">drop it into res, keep the rest</span>
+<span class="k">picture: 8 columns and 7 - i; real code: 32 columns and 31 - i</span>`;
+
   AlgoLab.register({
     id: 'reverse-bits',
     category: 'Bit Manipulation',
@@ -96,11 +103,8 @@
     subtitle: 'Bit i moves to the mirrored column',
     goal: 'Write the bits of a number in the opposite order.',
     complexity: 'O(32) = O(1) time · O(1) space',
-    idea: 'Reverse the 32 bits of a number. There is no shortcut needed: read the bits one at a time from the right with <code>(n &gt;&gt;&gt; i) &amp; 1</code> and write each into the mirrored column with <code>bit &lt;&lt; (31 - i)</code>. The picture shows an 8-bit version (7 - i); the real loop runs 32 times.',
-    insight: `(n &gt;&gt;&gt; i) &amp; 1      <span class="k">read the bit in column i</span>
-bit &lt;&lt; (31 - i)    <span class="k">move it to the mirrored column</span>
-res | ...          <span class="k">drop it into res, keep the rest</span>
-<span class="k">picture: 8 columns and 7 - i; real code: 32 columns and 31 - i</span>`,
+    idea: both(idea('&gt;&gt;&gt;'), idea('&gt;&gt;')),
+    insight: both(insight('(n &gt;&gt;&gt; i) &amp; 1      '), insight('(n &gt;&gt; i) &amp; 1       ')),
     code: {
       lang: 'Java',
       lines: [

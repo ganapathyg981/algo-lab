@@ -1,8 +1,9 @@
 /* Top K Frequent Elements: count with a hash map, then bucket sort by frequency (index = how many times). */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums, k }) {
+  function build({ nums, k }, L) {
+    const MAP = L('map', 'dictionary');
     const n = nums.length;
     const keys = [...new Set(nums)];                 /* distinct numbers in first-seen order: fixed columns */
     if (k < 1 || k > keys.length) throw new Error(`k must be between 1 and the number of different values (${keys.length}).`);
@@ -19,7 +20,7 @@
     /* o: i (pointer on nums), numMarks, countMarks, bucketMarks, resMarks, vars, hot */
     const views = (o = {}) => [
       { type: 'array', label: 'nums', items: nums, marks: o.numMarks || {}, pointers: { x: o.i ?? null } },
-      { type: 'grid', label: 'count: hash map from a number to how many times it was seen', rowLabels: ['times seen'],
+      { type: 'grid', label: L('count: hash map from a number to how many times it was seen', 'count: dictionary from a number to how many times it was seen'), rowLabels: ['times seen'],
         colLabels: keys.map(String), cells: [keys.map(x => (count[x] == null ? '–' : count[x]))], marks: o.countMarks || {} },
       { type: 'grid', label: 'bucket: position f holds the numbers that were seen exactly f times', rowLabels: ['numbers'],
         colLabels: Array.from({ length: n + 1 }, (_, f) => 'f=' + f),
@@ -38,7 +39,7 @@
     });
     r.step({
       lines: [1, 2], views: views(),
-      html: `<p><b>Reading the picture:</b> the row <code>nums</code> is the input, and <code>x</code> will mark the number being read. <code>count</code> is a <b>hash map</b>: a lookup table that finds the value stored for a key in one step; here the key is a number and the value is how many times it was seen. <code>bucket</code> is an array of lists: the list at position <code>f</code> will hold every number seen exactly <code>f</code> times (f for frequency, "how often"). <code>res</code> is the answer being filled, and <code>filled</code> counts how many answers are in it.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>nums</code> is the input, and <code>x</code> will mark the number being read. <code>count</code> is a ${L('<b>hash map</b>', '<b>dictionary</b> (a <code>dict</code>, Python\'s hash map)')}: a lookup table that finds the value stored for a key in one step; here the key is a number and the value is how many times it was seen. <code>bucket</code> is ${L('an array of lists', 'a list of lists')}: the list at position <code>f</code> will hold every number seen exactly <code>f</code> times (f for frequency, "how often"). <code>res</code> is the answer being filled, and <code>filled</code> counts how many answers are in it.</p>`,
     });
 
     /* Phase 0: count */
@@ -52,12 +53,12 @@
         routine: repeat(isNew ? 'new' : 'again', 2), recap: `count[${x}] went from ${old} to ${old + 1}`,
         views: views({ i, x, numMarks: { ...doneMarks(i), [i]: 'cur' }, countMarks: { ['0,' + col]: 'cur' }, hot: ['x'] }),
         html: (first
-          ? `<p><code>for (int x : nums)</code> means "do this once for every number <code>x</code> in <code>nums</code>, left to right". The first is <b>${x}</b>. The map has no entry for ${x} yet, and <code>getOrDefault(x, 0)</code> answers "the stored value, or 0 if there is none". So the old count is 0, and one more makes 1.</p>`
+          ? `<p><code>${L('for (int x : nums)', 'for x in nums')}</code> means "do this once for every number <code>x</code> in <code>nums</code>, left to right". The first is <b>${x}</b>. The ${MAP} has no entry for ${x} yet, and <code>${L('getOrDefault(x, 0)', 'count.get(x, 0)')}</code> answers "the stored value, or 0 if there is none". So the old count is 0, and one more makes 1.</p>`
           : isNew
-            ? `<p>Read <b>${x}</b>. It is not in the map yet, so its old count is taken as 0 and it gets its first tick.</p>`
-            : `<p>Read <b>${x}</b>. The map already says ${x} was seen ${times(old)}, so add one more.</p>`)
+            ? `<p>Read <b>${x}</b>. It is not in the ${MAP} yet, so its old count is taken as 0 and it gets its first tick.</p>`
+            : `<p>Read <b>${x}</b>. The ${MAP} already says ${x} was seen ${times(old)}, so add one more.</p>`)
           + `<div class="calc">count[${x}] = ${old} + 1 = <b>${old + 1}</b></div>`
-          + (firstAgain ? `<p>This is what the map is for: finding the old count of ${x} takes one step, no matter how many different numbers it holds.</p>` : ''),
+          + (firstAgain ? `<p>This is what the ${MAP} is for: finding the old count of ${x} takes one step, no matter how many different numbers it holds.</p>` : ''),
       });
     });
 
@@ -66,7 +67,7 @@
     r.step({
       phase: 1, lines: [6, 7, 8], views: views({ numMarks: doneMarks(n) }),
       html: `<p>Counting is done: ${keys.map(x => `${x} was seen ${times(count[x])}`).join(', ')}.</p>`
-        + `<p>Now make <code>bucket</code>: ${n + 1} empty lists, at positions 0 to ${n}. <code>List&lt;Integer&gt;[]</code> is an array in which every slot is itself a list of numbers. Position ${n} is the largest that could ever be needed, because no number can appear more than ${n} times in a list of ${n}.</p>`,
+        + `<p>Now make <code>bucket</code>: ${n + 1} empty lists, at positions 0 to ${n}. ${L('<code>List&lt;Integer&gt;[]</code> is an array in which every slot is itself a list of numbers.', '<code>[[] for _ in range(len(nums) + 1)]</code> builds a list in which every slot is its own empty list of numbers.')} Position ${n} is the largest that could ever be needed, because no number can appear more than ${n} times in a list of ${n}.</p>`,
     });
     let saidShare = false;
     keys.forEach((x, col) => {
@@ -77,8 +78,8 @@
       r.step({
         phase: 1, lines: [10, 11],
         views: views({ x, f, numMarks: doneMarks(n), countMarks: { ['0,' + col]: 'read' }, bucketMarks: { ['0,' + f]: 'cur' }, hot: ['x', 'f'] }),
-        html: `<p>${col === 0 ? `<code>count.keySet()</code> is the set of keys of the map: every different number, each one once. Take <b>${x}</b>. ` : `Take <b>${x}</b>. `}It was seen ${times(f)}, so it goes into the list at position ${f}.</p>`
-          + `<div class="calc">bucket[count[${x}]] = bucket[${f}]  ← add ${x}   now [${bucket[f].join(', ')}]</div>`
+        html: `<p>${col === 0 ? L(`<code>count.keySet()</code> is the set of keys of the map: every different number, each one once. Take <b>${x}</b>. `, `<code>for x in count</code> walks over the keys of the dictionary: every different number, each one once. Take <b>${x}</b>. `) : `Take <b>${x}</b>. `}It was seen ${times(f)}, so it goes into the list at position ${f}.</p>`
+          + `<div class="calc">bucket[count[${x}]] = bucket[${f}]  ← ${L('add', 'append')} ${x}   now [${bucket[f].join(', ')}]</div>`
           + (share ? `<p>Position ${f} now holds more than one number. That is why each position is a list: several numbers can have the same count.</p>` : ''),
       });
     });
@@ -87,7 +88,7 @@
     res = Array(k).fill(null);
     r.step({
       phase: 2, lines: [13, 14], views: views({ numMarks: doneMarks(n), hot: ['filled'] }),
-      html: `<p>Every number now sits at the position equal to its count, so the positions are already in order of "how often" without any sorting. Create <code>res</code> with room for ${k} number${k > 1 ? 's' : ''}, and <code>filled = 0</code> to count how many are in.</p>`
+      html: `<p>Every number now sits at the position equal to its count, so the positions are already in order of "how often" without any sorting. Create <code>res</code> with room for ${k} number${k > 1 ? 's' : ''}${L('', ` (<code>[0] * k</code>: each slot holds 0 until it is filled, and the picture draws those slots empty)`)}, and <code>filled = 0</code> to count how many are in.</p>`
         + `<p>Next: walk <code>f</code> from the highest position, ${n}, down to 1, and take whatever is found, until <code>res</code> is full.</p>`,
     });
     const dimB = {};
@@ -134,6 +135,11 @@
     return r.finish();
   }
 
+  const idea = map => `Find the k numbers that appear most often. Counting is easy with ${map}, but then sorting the numbers by count costs n log n. A count can never exceed the length of the list, so make one bucket per possible count, drop every number into the bucket of its count, and read the buckets from the highest down until k numbers are collected.`;
+  const insight = len => `count[x]  = how many times x appears
+bucket[f] = every x with count[x] == f      <span class="k">f is at most ${len}</span>
+<span class="k">read f = n, n-1, ... 1 and stop after k numbers: no sorting needed</span>`;
+
   AlgoLab.register({
     id: 'top-k-frequent-elements',
     category: 'Arrays & Hashing',
@@ -141,10 +147,8 @@
     subtitle: 'Count, then use each count as a position (bucket sort)',
     goal: 'Find the k numbers that appear most often in a list.',
     complexity: 'O(n) time · O(n) space',
-    idea: 'Find the k numbers that appear most often. Counting is easy with a hash map, but then sorting the numbers by count costs n log n. A count can never exceed the length of the list, so make one bucket per possible count, drop every number into the bucket of its count, and read the buckets from the highest down until k numbers are collected.',
-    insight: `count[x]  = how many times x appears
-bucket[f] = every x with count[x] == f      <span class="k">f is at most nums.length</span>
-<span class="k">read f = n, n-1, ... 1 and stop after k numbers: no sorting needed</span>`,
+    idea: both(idea('a hash map'), idea('a dictionary')),
+    insight: both(insight('nums.length'), insight('len(nums)')),
     code: {
       lang: 'Java',
       lines: [

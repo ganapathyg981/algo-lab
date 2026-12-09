@@ -1,8 +1,9 @@
 /* Rotate Array: reverse everything, then reverse the first k and the rest. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums, k: k0 }) {
+  function build({ nums, k: k0 }, L) {
+    const arr = L('array', 'list');
     const a = nums.slice(), n = a.length;
     const k = k0 % n;
     const r = recorder(['Reverse all', 'Reverse first k', 'Reverse the rest']);
@@ -26,11 +27,11 @@
     r.step({
       phase: 0, lines: [1], views: views({ kRaw: true }),
       html: `<p><b>Goal:</b> rotate this list to the right by <b>${k0}</b> step${k0 === 1 ? '' : 's'}. One step moves every number one place right, and the last number wraps around to the front.</p>`
-        + `<p><b>The plan:</b> moving everything one place, ${k0} time${k0 === 1 ? '' : 's'} over, is slow, and copying into a second array costs extra memory. Instead, reverse the whole list, then reverse its first k numbers, then reverse the rest. Three reversals, no extra array.</p>`,
+        + `<p><b>The plan:</b> moving everything one place, ${k0} time${k0 === 1 ? '' : 's'} over, is slow, and copying into a second ${arr} costs extra memory. Instead, reverse the whole list, then reverse its first k numbers, then reverse the rest. Three reversals, no extra ${arr}.</p>`,
     });
     r.step({
       phase: 0, lines: [1], views: views({ kRaw: true }),
-      html: `<p><b>Reading the picture:</b> the row <code>original</code> is the list as given and never changes${k > 0 ? `; its last ${k} number${k === 1 ? '' : 's'}, shown in purple, ${k === 1 ? 'is the one' : 'are the ones'} that must wrap around to the front` : ''}. The row <code>nums</code> is the same array being changed in place. <code>l</code> and <code>r</code> are pointers, markers on the two positions being swapped, and the shaded band is the part being reversed right now. The chips show <code>n</code> (how many numbers), <code>k</code>, and the range being reversed.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>original</code> is the list as given and never changes${k > 0 ? `; its last ${k} number${k === 1 ? '' : 's'}, shown in purple, ${k === 1 ? 'is the one' : 'are the ones'} that must wrap around to the front` : ''}. The row <code>nums</code> is the same ${arr} being changed in place. <code>l</code> and <code>r</code> are pointers, markers on the two positions being swapped, and the shaded band is the part being reversed right now. The chips show <code>n</code> (how many numbers), <code>k</code>, and the range being reversed.</p>`,
     });
     r.step({
       phase: 0, lines: [2, 3], views: views({ hot: ['k'] }),
@@ -60,7 +61,7 @@
         r.step({
           phase, routine: repeat('swap') && !first && !last, recap: `swapped ${x} and ${y}`,
           lines: [11, 12, 13, 14], views: views({ lo, hi, l, r: h }, { [l]: 'cur', [h]: 'cur' }),
-          html: `<p>Swap <code>nums[${l}]</code> and <code>nums[${h}]</code>: <b>${y}</b> goes to index ${l} and <b>${x}</b> to index ${h}.${saidT ? '' : ` The variable <code>t</code> holds ${x} for a moment so it is not lost when ${y} is written over it.`}</p>`
+          html: `<p>Swap <code>nums[${l}]</code> and <code>nums[${h}]</code>: <b>${y}</b> goes to index ${l} and <b>${x}</b> to index ${h}.${saidT ? '' : L(` The variable <code>t</code> holds ${x} for a moment so it is not lost when ${y} is written over it.`, ` Python does it in one line: <code>nums[l], nums[r] = nums[r], nums[l]</code>. The right side is read first, so ${x} is not lost when ${y} is written over it.`)}</p>`
             + (last ? `<p>Then <code>l</code> moves to ${l + 1} and <code>r</code> to ${h - 1}. ${l + 1 === h - 1 ? `They meet on the middle number, ${a[l + 1]}, which stays where it is.` : 'They have crossed.'} The range <code>[${lo}..${hi}]</code> is reversed.</p>${outro()}`
               : `<p>Then both pointers step inward: <code>l</code> to ${l + 1}, <code>r</code> to ${h - 1}.</p>`),
         });
@@ -88,19 +89,21 @@
       phase: 2, lines: [7], views: views({}), done: true, answer: { label: 'Rotated', text: `[${a.join(', ')}]` },
       html: `<p><span class="eq">Rotated right by ${k0}: ${a.join(', ')}.</span></p>`
         + (k === 0 ? `<p>It is correct because ${k0} is a multiple of the length ${n}, so every number must land back where it started, and reversing the whole list twice does exactly that.</p>`
-          : `<p>It is correct because the first reversal carried the last ${k} number${k === 1 ? '' : 's'} to the front and the rest to the back, and the two smaller reversals undid the back-to-front order inside each group. Nothing was copied to a second array.</p>`),
+          : `<p>It is correct because the first reversal carried the last ${k} number${k === 1 ? '' : 's'} to the front and the rest to the back, and the two smaller reversals undid the back-to-front order inside each group. Nothing was copied to a second ${arr}.</p>`),
     });
     return r.finish();
   }
+
+  const idea = (an, arr) => `Rotate ${an} to the right by k steps, in place. Shifting by one place k times costs n × k moves, and a second ${arr} costs extra memory. Reversing the whole ${arr} puts the last k numbers at the front (backwards); reversing the first k and then the rest puts each group back in order.`;
 
   AlgoLab.register({
     id: 'rotate-array',
     category: 'Two Pointers',
     title: 'Rotate Array',
-    subtitle: 'Three reversals, no extra array',
+    subtitle: both('Three reversals, no extra array', 'Three reversals, no extra list'),
     goal: 'Shift every number in a list k places to the right, with the ones that fall off the end wrapping around to the front.',
     complexity: 'O(n) time · O(1) space',
-    idea: 'Rotate an array to the right by k steps, in place. Shifting by one place k times costs n × k moves, and a second array costs extra memory. Reversing the whole array puts the last k numbers at the front (backwards); reversing the first k and then the rest puts each group back in order.',
+    idea: both(idea('an array', 'array'), idea('a list', 'list')),
     insight: `<span class="k">k = k % n, then three in-place reversals</span>
 reverse [0 .. n-1]   <span class="k">last k numbers come to the front, all backwards</span>
 reverse [0 .. k-1]   <span class="k">front group back in order</span>

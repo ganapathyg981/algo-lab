@@ -1,6 +1,6 @@
 /* Car Pooling: a difference array over the stops (how the load changes at each stop), then one drive along the road. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const CODE = [
     'static boolean carPooling(int[][] trips, int capacity) {',
@@ -19,7 +19,8 @@
   ];
   const signed = v => (v > 0 ? '+' + v : v < 0 ? '−' + (-v) : '0');
 
-  function build({ people, from, to, capacity }) {
+  function build({ people, from, to, capacity }, L) {
+    const FALSE = L('false', 'False'), TRUE = L('true', 'True');
     if (from.length !== people.length || to.length !== people.length) throw new Error('People, from and to need the same number of entries: one per trip.');
     const T = people.length;
     for (let k = 0; k < T; k++) if (from[k] >= to[k]) throw new Error(`Trip ${k}: the drop-off stop must come after the pick-up stop.`);
@@ -62,7 +63,7 @@
         lines: [3, 4, 5], views: views({ grid: { [`${k},0`]: 'cur', [`${k},1`]: 'cur', [`${k},2`]: 'cur' }, change: { [f]: 'cur', [t]: 'cur' } }),
         html: `<p>Trip ${k}: ${P(p)} get${p === 1 ? 's' : ''} in at stop ${f} and out at stop ${t}. Record just those two events.${k === 0 ? ' In the code, <code>t[0]</code> is the number of people, <code>t[1]</code> the pick-up stop and <code>t[2]</code> the drop-off stop.' : ''}</p>`
           + `<div class="calc">change[${f}] = ${bf} + ${p} = <b>${change[f]}</b> &nbsp; change[${t}] = ${bt} - ${p} = <b>${change[t]}</b></div>`
-          + (k === 0 ? `<p>Nothing is written for the stops in between: the passengers simply stay in the car there. An array that stores only the changes like this is called a <b>difference array</b>.</p>` : '')
+          + (k === 0 ? `<p>Nothing is written for the stops in between: the passengers simply stay in the car there. ${L('An array', 'A list')} that stores only the changes like this is called a <b>difference array</b>.</p>` : '')
           + (showMix ? `<p>A cell that was already used by another trip is not overwritten. The new number is added to it, so one cell can hold the net change of several groups at the same stop.</p>` : ''),
       });
     }
@@ -88,11 +89,11 @@
         phase: 1, routine: quietZero, recap: ins ? `stop ${stop}: ${outs} out and ${ins} in, load stays ${load}` : `stop ${stop}: no change, load stays ${load}`,
         lines: firstDrive ? [7, 8, 9, 10] : [8, 9, 10],
         views: views({ stop, loadNow: load, hot: ['load'], change: { [stop]: 'read' }, load: { [stop]: bad ? 'bad' : 'cur' } }),
-        done: done || undefined, answer: done ? { label: 'All trips fit', text: `false (${load} people at stop ${stop}, capacity ${capacity})` } : undefined,
+        done: done || undefined, answer: done ? { label: 'All trips fit', text: `${FALSE} (${load} people at stop ${stop}, capacity ${capacity})` } : undefined,
         html: (firstDrive ? `<p>Now drive. <code>load</code> is the number of people in the car, starting at 0. At each stop add that stop's change, then compare with the capacity.</p>` : '')
           + `<p>${what}</p><div class="calc">load = ${before} + (${ch}) = <b>${load}</b> &nbsp; ${load} &gt; ${capacity}? ${bad ? '<b>yes</b>' : 'no'}</div>`
           + (swap && !bad ? `<p>Because the people getting out are subtracted in the same cell, their seats are free for the people getting in at the same stop.</p>` : '')
-          + (bad ? `<p><span class="no">${load} people need seats but the car has only ${capacity}.</span> Return <code>false</code>. This is correct because <code>load</code> is exactly the number of passengers who have got in and not yet got out, and at stop ${stop} it is above the capacity.</p>` : ''),
+          + (bad ? `<p><span class="no">${load} people need seats but the car has only ${capacity}.</span> Return <code>${FALSE}</code>. This is correct because <code>load</code> is exactly the number of passengers who have got in and not yet got out, and at stop ${stop} it is above the capacity.</p>` : ''),
       });
       firstDrive = false;
       if (bad) { over = stop; break; }
@@ -101,9 +102,9 @@
       const peak = Math.max(...loads), m = {};
       loads.forEach((_, i) => { m[i] = 'match'; });
       r.step({
-        phase: 1, lines: [8, 12], views: views({ load: m, loadNow: load }), done: true, answer: { label: 'All trips fit', text: `true (at most ${peak} of ${capacity} seats used)` },
+        phase: 1, lines: [8, 12], views: views({ load: m, loadNow: load }), done: true, answer: { label: 'All trips fit', text: `${TRUE} (at most ${peak} of ${capacity} seats used)` },
         html: `<p>The car has passed stop ${last}, the last drop-off, and is empty again. The code keeps looping up to stop 1000, but every remaining cell of <code>change</code> is 0, so the load stays 0.</p>`
-          + `<p><span class="eq">Return true.</span> It is correct because <code>load</code> was the exact number of people in the car at every stop, and its largest value, ${peak}, never went above the capacity ${capacity}.</p>`,
+          + `<p><span class="eq">Return ${TRUE}.</span> It is correct because <code>load</code> was the exact number of people in the car at every stop, and its largest value, ${peak}, never went above the capacity ${capacity}.</p>`,
       });
     }
     return r.finish();
@@ -117,10 +118,10 @@
     goal: 'Decide whether a car with a fixed number of seats can carry every group of passengers between their stops.',
     complexity: 'O(n + stops) time · O(stops) space',
     idea: 'Each trip is a group that rides from one stop to a later one; the car must never hold more people than it has seats. Checking every stop against every trip is slow. Instead record only the change at each pick-up (+) and drop-off (−), then add the changes up along the road. The same problem can be solved with a min-heap of drop-off stops (a heap, or priority queue, is a collection that hands back its smallest item first); the difference array shown here is shorter and easier to follow.',
-    insight: `change[from] += people   <span class="k">→ they get in here</span>
+    insight: (no => both(no('false'), no('False')))(no => `change[from] += people   <span class="k">→ they get in here</span>
 change[to]   -= people   <span class="k">→ they get out here</span>
 load = sum of change[0..stop]   <span class="k">→ people in the car at that stop</span>
-load &gt; capacity anywhere   <span class="k">→ false</span>`,
+load &gt; capacity anywhere   <span class="k">→ ${no}</span>`),
     code: { lang: 'Java', lines: CODE },
     inputs: [
       { id: 'people', label: 'People per trip (up to 5 trips)', type: 'ints', max: 5, lo: 1, hi: 9, value: [2, 3] },

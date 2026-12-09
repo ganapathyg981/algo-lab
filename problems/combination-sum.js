@@ -1,6 +1,6 @@
 /* Combination Sum: backtracking over sorted candidates, each may be reused; stop a branch as soon as a number is too big. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const CODE = [
     'static List<List<Integer>> res = new ArrayList<>();',
@@ -26,11 +26,11 @@
     '    }',
     '}',
   ];
-  const L = s => CODE.findIndex(l => l.includes(s)) + 1;
+  const LN = s => CODE.findIndex(l => l.includes(s)) + 1;
   const fmt = a => (a.length ? '[' + a.join(', ') + ']' : '[] (empty)');
   const tight = a => '[' + a.join(',') + ']';
 
-  function build({ candidates, target }) {
+  function build({ candidates, target }, L) {
     const c = candidates.slice().sort((x, y) => x - y);
     const n = c.length;
     if (n < 1 || n > 4) throw new Error('Give 1 to 4 candidates.');
@@ -73,12 +73,12 @@
 
     const sortedNote = candidates.some((x, k) => x !== c[k]) ? ` The code sorts them first, so ${fmt(candidates)} becomes ${fmt(c)}.` : '';
     r.step({
-      lines: [L('combinationSum('), L('int[] c, int target'), L('Arrays.sort'), L('dfs(c, 0, target)')], views: views(null, null, target), answer: ans(),
+      lines: [LN('combinationSum('), LN('int[] c, int target'), LN('Arrays.sort'), LN('dfs(c, 0, target)')], views: views(null, null, target), answer: ans(),
       html: `<p>Goal: find every combination of numbers from ${fmt(candidates)} that adds up to <b>${target}</b>. A number may be used as many times as you like, and the order does not matter${n > 1 ? `, so ${fmt([c[0], c[1]])} and ${fmt([c[1], c[0]])} count as one` : ''}.</p>`
         + `<p>Plan: build a combination one number at a time. <b>Choose</b> a number, <b>explore</b> what can follow it, then <b>undo</b> the choice and try the next number. This choose, explore, undo pattern is called backtracking. Trying every possible list blindly would never end, since numbers can repeat; the trick is to stop a branch the moment its sum would pass ${target}.</p>`,
     });
     r.step({
-      lines: [L('combinationSum('), L('int[] c, int target'), L('Arrays.sort'), L('dfs(c, 0, target)')], views: views(null, null, target), answer: ans(),
+      lines: [LN('combinationSum('), LN('int[] c, int target'), LN('Arrays.sort'), LN('dfs(c, 0, target)')], views: views(null, null, target), answer: ans(),
       html: `<p>Reading the picture: the <b>decision tree</b> grows as the code runs. The dot is the start, with nothing chosen. Every other node is one number added, and the small number under a node is <code>remain</code>: how much is still missing to reach ${target}.${sortedNote}</p><p><b>candidates</b> is the sorted list, where the pointer <code>i</code> shows which one the loop is trying. <b>cur</b> is the one list the code adds to and removes from, and <b>res</b> collects a copy of cur each time it adds up to ${target}.</p>`,
     });
 
@@ -93,9 +93,9 @@
         state[id] = 'match';
         res.push(cur.slice());
         r.step({
-          lines: [L('remain == 0'), L('save a copy'), L('        return;')], views: views(null, null, remain, ['remain']), answer: ans(),
+          lines: [LN('remain == 0'), LN('save a copy'), LN('        return;')], views: views(null, null, remain, ['remain']), answer: ans(),
           html: firstMatch
-            ? `<p><code>remain = 0</code>: nothing is missing, so cur = ${fmt(cur)} adds up to exactly ${target}. This stopping point of a recursion is called a <b>base case</b>.</p><div class="calc">${cur.join(' + ')} = <b>${target}</b></div><p><span class="eq">Save a copy of cur in res.</span> A copy, because cur keeps changing afterwards; storing cur itself would leave res pointing at a list that is later emptied. Then return to the caller.</p>`
+            ? `<p><code>remain = 0</code>: nothing is missing, so cur = ${fmt(cur)} adds up to exactly ${target}. This stopping point of a recursion is called a <b>base case</b>.</p><div class="calc">${cur.join(' + ')} = <b>${target}</b></div><p><span class="eq">Save a copy of cur in res.</span> ${L('', '<code>cur[:]</code> makes that copy. ')}A copy, because cur keeps changing afterwards; storing cur itself would leave res pointing at a list that is later emptied. Then return to the caller.</p>`
             : `<p><code>remain = 0</code>: <span class="eq">cur = ${fmt(cur)} adds up to ${target}.</span> Save a copy in res and return.</p><div class="calc">${cur.join(' + ')} = <b>${target}</b></div>`,
         });
         firstMatch = false;
@@ -109,7 +109,7 @@
           const routine = rep('prune', 3);
           r.step({
             routine, recap: `${v} is more than the ${remain} still missing after ${fmt(cur)}: pruned`,
-            lines: [L('for (int i = start'), L('too big: prune')], views: views(i, 'bad', remain, []), answer: ans(),
+            lines: [LN('for (int i = start'), LN('too big: prune')], views: views(i, 'bad', remain, []), answer: ans(),
             html: firstPrune
               ? `<p>With cur = ${fmt(cur)}, ${remain} is still missing. Try <code>c[${i}] = ${v}</code>.</p><div class="calc"><span class="no">${v} &gt; ${remain}</span> → the sum would pass ${target}</div><p><span class="no">Pruned.</span> The red node is a branch that is cut off before it is explored. The candidates are sorted, so every later one is at least as big and would fail too: <code>break</code> leaves the loop at once. This is why the code sorts first.</p>`
               : `<p>With cur = ${fmt(cur)}, ${remain} is still missing. Try <code>c[${i}] = ${v}</code>. <span class="no">${v} &gt; ${remain}, pruned.</span> Later candidates are bigger still, so <code>break</code>: nothing more can follow ${fmt(cur)}.</p>`,
@@ -123,7 +123,7 @@
         stack.push(child); cur.push(v);
         let extra = '';
         if (firstChoose) {
-          extra = `<p><b>Explore.</b> <code>dfs(c, ${i}, ${remain - v})</code>: the method calls itself to pick the next number. That is recursion: a method calling itself, and when the inner call finishes, the code comes back to this exact line and carries on.</p>`;
+          extra = `<p><b>Explore.</b> <code>${L(`dfs(c, ${i}, ${remain - v})`, `dfs(${i}, ${remain - v})`)}</code>: the ${L('method', 'function')} calls itself to pick the next number. That is recursion: a ${L('method', 'function')} calling itself, and when the inner call finishes, the code comes back to this exact line and carries on.</p>`;
         } else if (firstReuse && i === start && cur.length > 1 && cur[cur.length - 2] === v) {
           firstReuse = false;
           extra = `<p>${v} again: the inner call was started with <code>start = i = ${i}</code>, not <code>i + 1</code>, which is what lets a number be reused.</p>`;
@@ -132,7 +132,7 @@
           extra = `<p>The loop here begins at <code>start = ${start}</code>, so it never goes back to ${c.slice(0, start).join(' or ')}. A combination is always built smallest number first, which is why [${c[0]}, ${v}] can appear but [${v}, ${c[0]}] cannot, and no combination is found twice.</p>`;
         }
         r.step({
-          lines: [L('for (int i = start'), L('// choose'), L('// explore')], views: views(i, 'cur', remain - v, ['remain']), answer: ans(),
+          lines: [LN('for (int i = start'), LN('// choose'), LN('// explore')], views: views(i, 'cur', remain - v, ['remain']), answer: ans(),
           html: (firstChoose
             ? `<p><b>Choose.</b> The loop starts at <code>c[${i}] = ${v}</code>. It is not bigger than the ${remain} still missing, so add it: cur = ${fmt(cur)}, and a node "${v}" appears in the tree.</p>`
             : `<p>With cur = ${before}, ${remain} is still missing. Try <code>c[${i}] = ${v}</code>: it fits, so choose it. cur = ${fmt(cur)}.</p>`)
@@ -151,9 +151,9 @@
             : `Every candidate after ${fmt(cur.concat(v))} has been tried.`;
         r.step({
           routine, recap: `removed ${v}, cur back to ${fmt(cur)}`,
-          lines: [L('// undo')], views: views(i, null, remain, []), answer: ans(),
+          lines: [LN('// undo')], views: views(i, null, remain, []), answer: ans(),
           html: firstUndo
-            ? `<p>${reason} The inner call has returned, and the code is back in the call where cur was ${fmt(cur)}.</p><p><b>Undo.</b> <code>cur.remove(cur.size() - 1)</code> removes the last element, ${v}, so cur is ${fmt(cur)} again, exactly as it was before the choice. cur is one shared list, so without this line the ${v} would wrongly stay in everything tried next. The grey node is a branch that is finished.</p>`
+            ? `<p>${reason} The inner call has returned, and the code is back in the call where cur was ${fmt(cur)}.</p><p><b>Undo.</b> <code>${L('cur.remove(cur.size() - 1)', 'cur.pop()')}</code> removes the last element, ${v}, so cur is ${fmt(cur)} again, exactly as it was before the choice. cur is one shared list, so without this line the ${v} would wrongly stay in everything tried next. The grey node is a branch that is finished.</p>`
             : `<p>${reason} <b>Undo</b>: remove ${v}, so cur is back to ${fmt(cur)} with ${remain} missing. ${last ? `${v} was the last candidate, so this call is finished too.` : `The loop moves on to <code>c[${i + 1}] = ${c[i + 1]}</code>.`}</p>`,
         });
         firstUndo = false;
@@ -165,7 +165,7 @@
     state[0] = 'done';
     stack.length = 0;
     r.step({
-      lines: [L('return res')], views: views(null, null, target, []), done: true,
+      lines: [LN('return res')], views: views(null, null, target, []), done: true,
       answer: { label: 'Combinations', text: res.length ? res.map(tight).join(' ') : 'none' },
       html: res.length
         ? `<p>The loop at the start has finished, so every branch has been explored or pruned.</p><p><span class="eq">${res.length} combination${res.length > 1 ? 's add' : ' adds'} up to ${target}: ${res.map(fmt).join(' and ')}.</span> Nothing is missed, because a branch is only cut when its sum would pass ${target}, and nothing is repeated, because each combination is built smallest number first in exactly one way.</p>`
@@ -173,6 +173,11 @@
     });
     return r.finish();
   }
+
+  const insight = call => `remain = target - sum of cur
+remain == 0      <span class="k">→ save a copy of cur</span>
+c[i] &gt; remain    <span class="k">→ break (sorted: the rest are bigger too)</span>
+${call}   <span class="k">→ i, not i + 1: the same number may be used again</span>`;
 
   AlgoLab.register({
     id: 'combination-sum',
@@ -182,10 +187,7 @@
     goal: 'Find every way to reach a target by adding numbers from a list, using each as often as you like.',
     complexity: 'O(2ᵗ) time · O(t) space, t = target / smallest',
     idea: 'Find all combinations of the candidates that add up to the target; a candidate may be used any number of times. Trying every possible list never ends, because numbers can repeat. Build the combination one number at a time instead, cut a branch the moment the next number is bigger than what is still missing, and never go back to an earlier candidate so that each combination is found once.',
-    insight: `remain = target - sum of cur
-remain == 0      <span class="k">→ save a copy of cur</span>
-c[i] &gt; remain    <span class="k">→ break (sorted: the rest are bigger too)</span>
-dfs(c, i, ...)   <span class="k">→ i, not i + 1: the same number may be used again</span>`,
+    insight: both(insight('dfs(c, i, ...)'), insight('dfs(i, ...)   ')),
     code: { lang: 'Java', lines: CODE },
     inputs: [
       { id: 'candidates', label: 'candidates (1 to 4 different numbers, 2 to 9)', type: 'ints', max: 4, min: 1, lo: 2, hi: 9, value: [2, 3, 6, 7] },

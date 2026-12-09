@@ -1,6 +1,6 @@
 /* Merge Triplets to Form Target Triplet: skip any triplet with a value above the target, use all the others. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const MAX = 6, HI = 20;
 
   function parse(text) {
@@ -13,7 +13,8 @@
     });
   }
 
-  function build({ triplets, target }) {
+  function build({ triplets, target }, L) {
+    const T = L('true', 'True'), F = L('false', 'False'), B = v => (v ? T : F);
     const ts = typeof triplets === 'string' ? parse(triplets) : triplets.map(t => t.slice());
     const tg = target.slice();
     if (tg.length !== 3) throw new Error('Target: enter exactly 3 numbers.');
@@ -33,7 +34,7 @@
       return [
         { type: 'grid', label: 'triplets (one per row)', cells: ts, marks: gm, rowLabels: ts.map((_, k) => 't' + k), colLabels: ['[0]', '[1]', '[2]'] },
         { type: 'array', label: 'target', items: tg, marks: o.target || {} },
-        { type: 'array', label: 'found (is each target value supplied yet?)', items: found.map(String), marks: { ...fm, ...o.found } },
+        { type: 'array', label: 'found (is each target value supplied yet?)', items: found.map(B), marks: { ...fm, ...o.found } },
         { type: 'array', label: 'merge of all triplets kept so far', items: merged.map(v => (v == null ? '–' : v)), marks: mm },
         { type: 'vars', items: { t: o.t != null ? `t${o.t} = [${ts[o.t].join(', ')}]` : '–' }, hot: o.t != null ? ['t'] : [] },
       ];
@@ -46,7 +47,7 @@
     });
     r.step({
       lines: [2], views: views(),
-      html: `<p><b>Reading the picture:</b> the table shows the triplets, one per row, with positions [0], [1], [2] across the top. Below it is the <code>target</code>. <code>found</code> has one true/false flag per position: it turns true once a usable triplet has exactly the target number there. The last row is not in the code: it shows what merging all kept triplets gives so far, so you can watch it grow toward the target. The chip <code>t</code> is the triplet being examined.</p>`,
+      html: `<p><b>Reading the picture:</b> the table shows the triplets, one per row, with positions [0], [1], [2] across the top. Below it is the <code>target</code>. <code>found</code> has one ${T}/${F} flag per position: it turns ${T} once a usable triplet has exactly the target number there. The last row is not in the code: it shows what merging all kept triplets gives so far, so you can watch it grow toward the target. The chip <code>t</code> is the triplet being examined.</p>`,
     });
 
     let skips = 0;
@@ -61,7 +62,7 @@
           routine: skips >= 2, recap: `t${row} = [${t.join(', ')}] skipped: ${t[k]} is above target ${tg[k]}`,
           lines: [3, 4, 5], views: views({ t: row, cells, target: tm }),
           html: `<p>Compare t${row} = [${t.join(', ')}] with the target, position by position.</p><div class="calc">t[${k}] = ${t[k]} &gt; target[${k}] = ${tg[k]}  <span class="no">too big: skip</span></div>`
-            + `<p>If this triplet were ever merged in, position [${k}] would become at least ${t[k]} and could never come back down to ${tg[k]}. So it must never be used.${skips === 0 ? ' <code>||</code> means "or": one position too big is enough. <code>continue</code> jumps straight to the next triplet.' : ''}</p>`,
+            + `<p>If this triplet were ever merged in, position [${k}] would become at least ${t[k]} and could never come back down to ${tg[k]}. So it must never be used.${skips === 0 ? ` <code>${L('||', 'or')}</code> ${L('means "or"', 'joins the three tests')}: one position too big is enough.` + ' <code>continue</code> jumps straight to the next triplet.' : ''}</p>`,
         });
         skips++;
         return;
@@ -83,7 +84,7 @@
         lines: [6, 7], views: views({ t: row, cells: c2, target: t2, found: f2 }),
         html: `<p>Now see where t${row} gives <i>exactly</i> the target number.</p><div class="calc">${[0, 1, 2].map(k => `${t[k]} ${t[k] === tg[k] ? '=' : '≠'} ${tg[k]}`).join(',  ')}</div>`
           + (hits.length
-            ? `<p>${hits.map(k => `Position [${k}] matches (${t[k]})`).join('. ')}${fresh.length ? `, so <code>found[${fresh.join('], found[')}]</code> ${fresh.length > 1 ? 'are' : 'is'} now true` : `, but ${hits.length > 1 ? 'those flags were' : 'that flag was'} already true`}.</p>`
+            ? `<p>${hits.map(k => `Position [${k}] matches (${t[k]})`).join('. ')}${fresh.length ? `, so <code>found[${fresh.join('], found[')}]</code> ${fresh.length > 1 ? 'are' : 'is'} now ${T}` : `, but ${hits.length > 1 ? 'those flags were' : 'that flag was'} already ${T}`}.</p>`
             : `<p>No position matches, so no flag changes. The triplet is harmless but adds nothing we need.</p>`)
           + `<p>Merging all kept triplets so far gives [${merged.join(', ')}].</p>`,
       });
@@ -95,15 +96,20 @@
     [0, 1, 2].forEach(k => { tm[k] = found[k] ? 'match' : 'bad'; fm[k] = found[k] ? 'match' : 'bad'; });
     r.step({
       lines: [10], views: views({ target: tm, found: fm }), done: true,
-      answer: { label: 'Target can be formed', text: String(ok) },
-      html: `<p>All triplets are scanned. <code>&amp;&amp;</code> means "and": the answer is true only if all three flags are true.</p><div class="calc">found = [${found.join(', ')}]  ${ok ? '<span class="eq">all true</span>' : '<span class="no">not all true</span>'}</div>`
+      answer: { label: 'Target can be formed', text: B(ok) },
+      html: `<p>All triplets are scanned. ${L('<code>&amp;&amp;</code> means "and": the answer is true only if all three flags are true.', '<code>and</code> joins the three flags: the answer is True only if all three flags are True.')}</p><div class="calc">found = [${found.map(B).join(', ')}]  ${ok ? `<span class="eq">all ${T}</span>` : `<span class="no">not all ${T}</span>`}</div>`
         + (ok
-          ? `<p><span class="eq">Merging the kept triplets gives exactly [${merged.join(', ')}], the target.</span> Return <code>true</code>.</p>`
-          : `<p><span class="no">No usable triplet has ${missing.map(k => `${tg[k]} at position [${k}]`).join(', and none has ')}.</span> Merging can only copy numbers that already exist, so the target cannot be built. Return <code>false</code>.</p>`)
+          ? `<p><span class="eq">Merging the kept triplets gives exactly [${merged.join(', ')}], the target.</span> Return <code>${T}</code>.</p>`
+          : `<p><span class="no">No usable triplet has ${missing.map(k => `${tg[k]} at position [${k}]`).join(', and none has ')}.</span> Merging can only copy numbers that already exist, so the target cannot be built. Return <code>${F}</code>.</p>`)
         + `<p>This is a <b>greedy</b> method: for each triplet it takes the choice that looks best right now (use it unless it is too big) and never goes back. That is safe because a merge only ever raises numbers: a too-big triplet ruins the result for good, and every other triplet can only help, so there is never a reason to leave one out.</p>`,
     });
     return r.finish();
   }
+
+  const insight = yes => `<span class="k">merge = larger number at each position; numbers only go up</span>
+any t[k] &gt; target[k]  <span class="k">→ skip the triplet, it can never be used</span>
+t[k] == target[k]     <span class="k">→ found[k] = ${yes}</span>
+<span class="k">answer: found[0] and found[1] and found[2]</span>`;
 
   AlgoLab.register({
     id: 'merge-triplets-to-form-target-triplet',
@@ -113,10 +119,7 @@
     goal: 'Decide whether some of the given triplets can be merged, taking the larger number at each position, to give exactly the target triplet.',
     complexity: 'O(n) time · O(1) space',
     idea: 'Merging two triplets keeps the larger number at each position. Trying every subset of triplets takes 2ⁿ attempts. Merging never lowers a number, so a triplet with any number above the target is poison and every other triplet is harmless. Skip the poison ones, and check that each target number appears in its position among the rest.',
-    insight: `<span class="k">merge = larger number at each position; numbers only go up</span>
-any t[k] &gt; target[k]  <span class="k">→ skip the triplet, it can never be used</span>
-t[k] == target[k]     <span class="k">→ found[k] = true</span>
-<span class="k">answer: found[0] and found[1] and found[2]</span>`,
+    insight: both(insight('true'), insight('True')),
     code: {
       lang: 'Java',
       lines: [

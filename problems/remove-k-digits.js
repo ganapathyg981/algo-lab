@@ -1,8 +1,8 @@
 /* Remove K Digits: a monotonic stack of digits. A bigger digit standing just before a smaller one is the best digit to delete. */
 (function () {
-  const { recorder, esc } = AlgoLab;
+  const { recorder, esc, both } = AlgoLab;
 
-  function build({ num, k }) {
+  function build({ num, k }, L) {
     const a = [...num];
     a.forEach((c, p) => { if (!/[0-9]/.test(c)) throw new Error(`num: use digits only. Character ${p + 1} is "${c}".`); });
     const n = a.length;
@@ -32,7 +32,7 @@
     });
     r.step({
       lines: [2], views: views(null),
-      html: `<p><b>Reading the picture:</b> the row <code>num</code> is the number, one digit per cell, and the pointer <code>i</code> will mark the digit being read (<code>d</code> in the code). The second row is a <b>stack</b>: a pile where digits are added and removed only at one end, called the top. Here it is drawn lying down, so it reads as the number kept so far, and its right end is the top. In the code it is a <code>StringBuilder</code>, a piece of text that can grow and shrink at its end. The chips show <code>d</code>, the <code>top</code> of the stack, and <code>k</code>, how many deletions are still allowed.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>num</code> is the number, one digit per cell, and the pointer <code>i</code> will mark the digit being read (<code>d</code> in the code). The second row is a <b>stack</b>: a pile where digits are added and removed only at one end, called the top. Here it is drawn lying down, so it reads as the number kept so far, and its right end is the top. ${L('In the code it is a <code>StringBuilder</code>, a piece of text that can grow and shrink at its end.', 'In the code it is a list of one-character strings, which can grow and shrink at its end; its last item is the top.')} The chips show <code>d</code>, the <code>top</code> of the stack, and <code>k</code>, how many deletions are still allowed.</p>`,
     });
 
     let pops = 0, pushes = 0, saidMono = false, saidWhyStop = false;
@@ -47,7 +47,7 @@
           phase: 0, lines: fresh ? [3, 4, 5, 6, 7] : [4, 5, 6, 7], views: views(i, { num: { [i]: 'cur', [p]: 'bad' }, hot: ['k (removals left)'] }),
           html: `<p>${fresh ? `Read digit <b>${d}</b>. ` : ''}The top of the stack is ${t}, and ${t} is bigger than ${d}.</p><div class="calc">top &gt; d → ${t} &gt; ${d} → <b>yes</b>, and k = ${k + 1} &gt; 0</div>`
             + `<p><span class="no">Delete ${t}.</span> ${pops === 1
-              ? `With ${t} gone, ${d} slides into its place, and a smaller digit further left always makes a smaller number. In the code: <code>deleteCharAt</code> removes the last character of the stack, and <code>k--</code> uses up one deletion.`
+              ? `With ${t} gone, ${d} slides into its place, and a smaller digit further left always makes a smaller number. In the code: ${L('<code>deleteCharAt</code> removes the last character of the stack, and <code>k--</code> uses up one deletion.', '<code>stack.pop()</code> removes the last item of the stack, and <code>k -= 1</code> uses up one deletion.')}`
               : `${d} moves one place to the left, which makes the number smaller.`}</p><div class="calc">k = ${k + 1} - 1 = <b>${k}</b></div>`
             + (pops === 2 && !fresh ? `<p>The <code>while</code> loop keeps deleting as long as the new top is still bigger than ${d} and deletions remain.</p>` : ''),
         });
@@ -80,7 +80,8 @@
       r.step({
         phase: 1, lines: [11], views: views(n, { hot: ['k (removals left)'] }),
         html: `<p>All digits are read, but ${was} deletion${was === 1 ? ' is' : 's are'} still owed. The stack never goes down from left to right, so its biggest digits sit at the right end. <span class="no">Cut the last ${was === 1 ? 'digit' : was + ' digits'}: ${cut.map(p => a[p]).join(', ')}.</span></p>`
-          + `<p><code>setLength</code> shortens the text to the given length, dropping what is past it.</p><div class="calc">new length = ${stack.length + was} - ${was} = <b>${stack.length}</b></div>`,
+          + L(`<p><code>setLength</code> shortens the text to the given length, dropping what is past it.</p><div class="calc">new length = ${stack.length + was} - ${was} = <b>${stack.length}</b></div>`,
+            `<p><code>del stack[len(stack) - k:]</code> deletes every item from that position to the end of the list.</p><div class="calc">len(stack) - k = ${stack.length + was} - ${was} = <b>${stack.length}</b></div>`),
       });
     }
     let start = 0;
@@ -90,7 +91,7 @@
       z.forEach(p => { gone[p] = 'dim'; });
       r.step({
         phase: 1, lines: [12, 13, 14, 15], views: views(n),
-        html: `<p>The digits kept start with ${start === 1 ? 'a zero' : `${start} zeros`}. A number is not written with zeros in front, so skip ${start === 1 ? 'it' : 'them'}: <code>start</code> moves to ${start} and <code>substring(${start})</code> keeps the text from that position on.</p>`,
+        html: `<p>The digits kept start with ${start === 1 ? 'a zero' : `${start} zeros`}. A number is not written with zeros in front, so skip ${start === 1 ? 'it' : 'them'}: <code>start</code> moves to ${start} and ${L(`<code>substring(${start})</code> keeps the text from that position on.`, `<code>stack[${start}:]</code> keeps the items from that position on. <code>\"\".join</code> glues them into one string.`)}</p>`,
       });
     }
     const res = stack.length ? stack.map(p => a[p]).join('') : '0';
@@ -98,11 +99,16 @@
       phase: 1, lines: [16], views: views(n, { final: true }), done: true, answer: { label: 'Smallest number', text: res },
       html: (stack.length
         ? `<p><span class="eq">What is left on the stack is the answer: ${res}.</span> ${K} digit${K === 1 ? ' was' : 's were'} deleted from ${esc(num)}.</p>`
-        : `<p>Every digit was deleted, so nothing is left. An empty text is not a number, so the code returns <span class="eq">"0"</span>. (<code>res.isEmpty() ? "0" : res</code> reads: if <code>res</code> is empty use "0", otherwise use <code>res</code>.)</p>`)
+        : `<p>Every digit was deleted, so nothing is left. An empty text is not a number, so the code returns <span class="eq">"0"</span>. (<code>${L('res.isEmpty() ? "0" : res', '"0" if res == "" else res')}</code> reads: if <code>res</code> is empty use "0", otherwise use <code>res</code>.)</p>`)
         + `<p><b>Why the greedy choice is safe:</b> two numbers of the same length are decided by the first place where they differ. Deleting a digit that is bigger than its right neighbour makes that place smaller, and no choice further right can ever make up for a bigger digit further left. So the first such digit is always the best one to delete.</p>`,
     });
     return r.finish();
   }
+
+  const insight = dec => `<span class="k">for each digit d, while k &gt; 0:</span>
+top &gt; d    <span class="k">→ pop top, ${dec}(d moves left: smaller number)</span>
+top &lt;= d   <span class="k">→ stop, push d</span>
+<span class="k">after the scan: cut k more from the end, then skip leading zeros</span>`;
 
   AlgoLab.register({
     id: 'remove-k-digits',
@@ -112,10 +118,7 @@
     goal: 'Delete exactly k digits from a number so that what is left is as small as possible.',
     complexity: 'O(n) time · O(n) space',
     idea: 'Remove <code>k</code> digits from a number, keeping the rest in order, to get the smallest result. Trying every choice of k digits is exponential. The leftmost digits weigh the most, so keep the digits on a stack and pop the top whenever the next digit is smaller. The stack stays in rising order: a monotonic stack.',
-    insight: `<span class="k">for each digit d, while k &gt; 0:</span>
-top &gt; d    <span class="k">→ pop top, k--   (d moves left: smaller number)</span>
-top &lt;= d   <span class="k">→ stop, push d</span>
-<span class="k">after the scan: cut k more from the end, then skip leading zeros</span>`,
+    insight: both(insight('k--   '), insight('k -= 1 ')),
     code: {
       lang: 'Java',
       lines: [

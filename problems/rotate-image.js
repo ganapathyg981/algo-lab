@@ -1,8 +1,8 @@
 /* Rotate Image: turn a square matrix 90° clockwise in place. Transpose (swap across the diagonal), then reverse each row. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ matrix }) {
+  function build({ matrix }, L) {
     if (!Array.isArray(matrix) || !matrix.length) throw new Error('The matrix needs at least one cell.');
     const n = matrix.length;
     if (n > 4) throw new Error('The matrix can be at most 4 × 4.');
@@ -48,9 +48,9 @@
           routine: k > 2 && !rowStart, recap: `swapped ${x} and ${y} across the diagonal`,
           html: (k === 1
             ? `<p>Transposing means the cell at row r, column c trades places with the cell at row c, column r: its mirror image across the purple diagonal. Start with <code>matrix${at(row, col)}</code> and <code>matrix${at(col, row)}</code>, the two blue cells. They held ${x} and ${y}; now they hold ${y} and ${x}.</p>`
-              + `<p>A swap needs a spare variable, <code>tmp</code>, to hold one value while the other is copied over it. <code>c</code> starts at <code>r + 1</code> so that only cells to the right of the diagonal are visited: each pair is swapped once, never swapped back.</p>`
+              + `<p>${L('A swap needs a spare variable, <code>tmp</code>, to hold one value while the other is copied over it.', 'Python swaps two values in one line, <code>a, b = b, a</code>: it reads both values on the right first, then stores them on the left, so no spare variable is needed.')} <code>c</code> starts at <code>r + 1</code> so that only cells to the right of the diagonal are visited: each pair is swapped once, never swapped back.</p>`
             : `<p>${rowStart ? `Row ${row}: start just right of the diagonal, at column ${col}. ` : ''}Swap <code>matrix${at(row, col)}</code> with its mirror image <code>matrix${at(col, row)}</code>. They held ${x} and ${y}; now they hold ${y} and ${x}.</p>`)
-            + `<div class="calc">tmp = ${x}; matrix${at(row, col)} = <b>${y}</b>; matrix${at(col, row)} = <b>${x}</b></div>`,
+            + `<div class="calc">${L(`tmp = ${x}; matrix${at(row, col)} = <b>${y}</b>; matrix${at(col, row)} = <b>${x}</b>`, `matrix${at(row, col)}, matrix${at(col, row)} = <b>${y}</b>, <b>${x}</b>`)}</div>`,
         });
       }
     }
@@ -82,7 +82,7 @@
           html: (k === 1
             ? `<p>Reverse row ${row}. <code>lo</code> starts at the first column, 0, and <code>hi</code> at the last, ${n - 1}. Swap the two blue cells: they held ${x} and ${y}; now they hold ${y} and ${x}. After each swap <code>lo</code> steps right and <code>hi</code> steps left, and the loop stops when they meet, because a middle cell has nothing to swap with.</p>`
             : `<p>${first ? `Reverse row ${row}: <code>lo = ${lo}</code>, <code>hi = ${hi}</code>.` : `Still row ${row}: <code>lo</code> and <code>hi</code> have stepped inward to ${lo} and ${hi}.`} Swap the two blue cells. They held ${x} and ${y}; now they hold ${y} and ${x}.</p>`)
-            + `<div class="calc">tmp = ${x}; matrix${at(row, lo)} = <b>${y}</b>; matrix${at(row, hi)} = <b>${x}</b></div>`
+            + `<div class="calc">${L(`tmp = ${x}; matrix${at(row, lo)} = <b>${y}</b>; matrix${at(row, hi)} = <b>${x}</b>`, `matrix${at(row, lo)}, matrix${at(row, hi)} = <b>${y}</b>, <b>${x}</b>`)}</div>`
             + (lo + 1 >= hi - 1 ? `<p>Row ${row} now reads ${m[row].join(', ')}.</p>` : ''),
         });
         first = false;
@@ -109,7 +109,8 @@
     subtitle: 'Transpose, then reverse each row, all with swaps',
     goal: 'Turn a square grid of numbers a quarter turn clockwise without using a second grid.',
     complexity: 'O(n²) time · O(1) extra space',
-    idea: 'Rotate an n × n matrix 90° clockwise in place. Writing each number into a fresh grid is easy but costs a whole extra grid. The same turn is two mirror flips: swap every cell with its mirror image across the diagonal (a transpose), then reverse each row. Both are done with swaps, so the only extra memory is one spare variable.',
+    idea: both('Rotate an n × n matrix 90° clockwise in place. Writing each number into a fresh grid is easy but costs a whole extra grid. The same turn is two mirror flips: swap every cell with its mirror image across the diagonal (a transpose), then reverse each row. Both are done with swaps, so the only extra memory is one spare variable.',
+      'Rotate an n × n matrix 90° clockwise in place. Writing each number into a fresh grid is easy but costs a whole extra grid. The same turn is two mirror flips: swap every cell with its mirror image across the diagonal (a transpose), then reverse each row. Both are done with swaps, so no second grid is ever built.'),
     insight: `transpose:      (r, c) ↔ (c, r)        <span class="k">→ only for c &gt; r, or pairs swap back</span>
 reverse rows:   (r, c) ↔ (r, n-1-c)
 together:       (r, c) → (c, n-1-r)    <span class="k">→ 90° clockwise</span>`,

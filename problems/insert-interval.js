@@ -33,7 +33,7 @@
     return { type: 'grid', label, cells, marks, rowLabels, colLabels: COLS };
   }
 
-  function build({ intervals, newInterval }) {
+  function build({ intervals, newInterval }, L) {
     const a = parse(intervals, 'Intervals');
     const nw = parse(newInterval, 'New interval');
     if (a.length > MAX) throw new Error(`Intervals: enter at most ${MAX} intervals.`);
@@ -71,7 +71,7 @@
         phase: 0, lines: [6, 7, 8], views: views(i, { i, added: true, hot: ['i'] }),
         html: `<p>Interval ${i} is ${show(a[i])}. Does it end before the new interval starts?</p>`
           + `<div class="calc">intervals[${i}][1] &lt; s → ${a[i][1]} &lt; ${s} → <b>yes</b></div>`
-          + `<p>It is entirely to the left of ${show([s, e])}, so the two cannot overlap. Copy it into <code>res</code> unchanged${copied ? '' : ' (<code>res</code> is an <code>ArrayList</code>, a list that grows as items are added)'} and move on: <code>i = ${i + 1}</code>.</p>`,
+          + `<p>It is entirely to the left of ${show([s, e])}, so the two cannot overlap. Copy it into <code>res</code> unchanged${copied ? '' : L(' (<code>res</code> is an <code>ArrayList</code>, a list that grows as items are added)', ' (<code>res</code> is a list, and <code>append</code> adds an item at its end)')} and move on: <code>i = ${i + 1}</code>.</p>`,
       });
       i++; copied++;
     }

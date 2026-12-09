@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ nums }) {
+  function build({ nums }, L) {
     const a = nums.slice(), n = a.length;
     let p = 0;
     while (p + 1 < n && a[p] < a[p + 1]) p++;
@@ -39,8 +39,8 @@
       r.step({
         lines: [3, 4, 5], views: views(mid, { [mid]: 'read', [mid + 1]: 'read' }),
         html: `<p>The peak is somewhere in ${range(lo, hi)}. Compare the middle number with its right neighbour to see which way the ground slopes there.</p>`
-          + `<div class="calc">mid = ${lo} + (${hi} - ${lo}) / 2 = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}, arr[${mid}] = <b>${a[mid]}</b>, arr[${mid + 1}] = <b>${a[mid + 1]}</b></div>`
-          + (rounds ? `<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}. Rounding down also means <code>mid</code> is always left of <code>hi</code>, so the neighbour <code>mid + 1</code> always exists.</p>` : ''),
+          + `<div class="calc">${L(`mid = ${lo} + (${hi} - ${lo}) / 2`, `mid = (${lo} + ${hi}) // 2`)} = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}, arr[${mid}] = <b>${a[mid]}</b>, arr[${mid + 1}] = <b>${a[mid + 1]}</b></div>`
+          + (rounds ? `<p>${L(`${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.`, `${lo + hi} / 2 is ${(lo + hi) / 2}, but <code>//</code> is Python's integer division: it drops the fraction, so the result is ${mid}.`)} Rounding down also means <code>mid</code> is always left of <code>hi</code>, so the neighbour <code>mid + 1</code> always exists.</p>` : ''),
       });
       if (a[mid] < a[mid + 1]) {
         upSeen++;

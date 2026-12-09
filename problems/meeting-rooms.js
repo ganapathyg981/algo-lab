@@ -1,7 +1,7 @@
 /* Meeting Rooms. Sort by start, then check each meeting against the one right before it.
    Meetings are drawn as rows of a grid whose columns are hours, which reads as a timeline. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const T = 12, MAX = 6;   /* 12 columns is what fits the picture pane without scrolling */
   const COLS = Array.from({ length: T }, (_, c) => String(c));
   const show = iv => `[${iv[0]}, ${iv[1]}]`;
@@ -35,7 +35,8 @@
     return { type: 'grid', label, cells, marks, rowLabels, colLabels: COLS };
   }
 
-  function build({ intervals }) {
+  function build({ intervals }, L) {
+    const FALSE = L('false', 'False'), TRUE = L('true', 'True');
     let a = parse(intervals);
     const n = a.length;
     const r = recorder(['Sort by start', 'Check neighbours']);
@@ -65,7 +66,7 @@
     sorted = true;
     r.step({
       lines: [2], views: views(null),
-      html: `<p>Sort the meetings by start time. The part <code>(a, b) -&gt; a[0] - b[0]</code> is a small rule handed to <code>sort</code>: "to order two meetings a and b, compare their first numbers".</p>`
+      html: `<p>Sort the meetings by start time. ${L('The part <code>(a, b) -&gt; a[0] - b[0]</code> is a small rule handed to <code>sort</code>: "to order two meetings a and b, compare their first numbers".', 'The part <code>key=lambda a: a[0]</code> is a small rule handed to <code>sort</code>: "to place a meeting a, look at its first number".')}</p>`
         + `<p>${n < 2 ? 'There is nothing to reorder here.' : a.map(show).join(', ') === before ? 'These were already in that order, so nothing moved.' : `The rows are now in the order the day happens: ${a.map(show).join(', ')}.`}</p>`,
     });
 
@@ -76,10 +77,10 @@
         clash = true;
         r.step({
           phase: 1, lines: [3, 4, 5, 6], views: views(i, { clash: true, hot: ['i', 'prev', 'cur'] }), done: true,
-          answer: { label: 'Can attend all', text: 'false' },
+          answer: { label: 'Can attend all', text: FALSE },
           html: `<p><code>prev</code> = ${show(prev)}, <code>cur</code> = ${show(cur)}. Does <code>cur</code> start before <code>prev</code> has ended?</p>`
             + `<div class="calc">cur[0] &lt; prev[1] → ${cur[0]} &lt; ${prev[1]} → <b>yes</b></div>`
-            + `<p><span class="no">At time ${cur[0]} the person is still in ${show(prev)}, which runs until ${prev[1]}, so they cannot attend both.</span> Return <code>false</code> straight away: one clash is enough, and the answer is correct because these two meetings really do share time.</p>`,
+            + `<p><span class="no">At time ${cur[0]} the person is still in ${show(prev)}, which runs until ${prev[1]}, so they cannot attend both.</span> Return <code>${FALSE}</code> straight away: one clash is enough, and the answer is correct because these two meetings really do share time.</p>`,
         });
       } else {
         r.step({
@@ -95,10 +96,10 @@
     if (!clash) {
       r.step({
         phase: 1, lines: [8], views: views(null, { final: true }), done: true,
-        answer: { label: 'Can attend all', text: 'true' },
+        answer: { label: 'Can attend all', text: TRUE },
         html: n < 2
-          ? `<p><span class="eq">With ${n === 1 ? 'a single meeting' : 'no meetings'} there is no pair that could clash, so the loop never runs. Return <code>true</code>.</span></p>`
-          : `<p><span class="eq">Every meeting starts at or after the end of the one before it. Return <code>true</code>.</span></p><p>This is correct because the meetings are in start order: if each one waits for its neighbour to finish, no two bars anywhere in the grid can share a column.</p>`,
+          ? `<p><span class="eq">With ${n === 1 ? 'a single meeting' : 'no meetings'} there is no pair that could clash, so the loop never runs. Return <code>${TRUE}</code>.</span></p>`
+          : `<p><span class="eq">Every meeting starts at or after the end of the one before it. Return <code>${TRUE}</code>.</span></p><p>This is correct because the meetings are in start order: if each one waits for its neighbour to finish, no two bars anywhere in the grid can share a column.</p>`,
       });
     }
     return r.finish();
@@ -112,9 +113,9 @@
     goal: 'Decide whether one person can attend every meeting, with no two at the same time.',
     complexity: 'O(n log n) time · O(1) extra space',
     idea: 'Given meeting times as [start, end], can one person attend them all? Comparing every pair is O(n²). Sort by start time instead: if any two meetings overlap, then some meeting starts before the one right before it in the list has ended, so checking neighbours is enough.',
-    insight: `<span class="k">sorted by start; prev = the meeting just before cur</span>
-cur.start &lt; prev.end    <span class="k">→ clash: return false</span>
-cur.start &gt;= prev.end   <span class="k">→ fine (back to back is allowed)</span>`,
+    insight: (no => both(no('false'), no('False')))(no => `<span class="k">sorted by start; prev = the meeting just before cur</span>
+cur.start &lt; prev.end    <span class="k">→ clash: return ${no}</span>
+cur.start &gt;= prev.end   <span class="k">→ fine (back to back is allowed)</span>`),
     code: {
       lang: 'Java',
       lines: [
@@ -146,7 +147,7 @@ cur.start &gt;= prev.end   <span class="k">→ fine (back to back is allowed)</s
       { tone: 'done', label: 'finished: already checked' },
       { label: '• = not checked yet' },
     ],
-    answerHint: 'true unless a clash is found.',
+    answerHint: both('true unless a clash is found.', 'True unless a clash is found.'),
     openAt: 3,
     build,
   });

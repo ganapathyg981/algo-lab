@@ -1,8 +1,8 @@
 /* Merge Sorted Array: three pointers, fill nums1 from the back so nothing unread is overwritten. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums1, nums2 }) {
+  function build({ nums1, nums2 }, L) {
     const srt = xs => xs.slice().sort((x, y) => x - y);
     const A = srt(nums1), B = srt(nums2), m = A.length, n = B.length;
     if (m + n === 0) throw new Error('Give at least one number in nums1 or nums2.');
@@ -44,7 +44,7 @@
       const cmpHtml = i < 0 && seen.out > 1
         ? `<p><code>i</code> is still −1, so <code>nums1</code> has nothing left to compare and the <code>else</code> branch runs again: <code>nums2[${j}] = ${B[j]}</code> goes into slot <code>k = ${k}</code>.</p>`
         : i < 0
-        ? `<p><code>i = −1</code>: <code>nums1</code> has no unread numbers left to compare. <code>&amp;&amp;</code> means "and", and Java stops at the first false part, so it never tries to read <code>nums1[−1]</code>. The <code>else</code> branch runs: the next number comes from <code>nums2</code>.</p>`
+        ? `<p><code>i = −1</code>: <code>nums1</code> has no unread numbers left to compare. ${L('<code>&amp;&amp;</code> means "and", and Java stops at the first false part, so it never tries to read <code>nums1[−1]</code>.', '<code>and</code> needs both parts to hold, and Python stops at the first false part, so it never reads <code>nums1[−1]</code>. (In Python that would mean the last cell of the list, the wrong number.)')} The <code>else</code> branch runs: the next number comes from <code>nums2</code>.</p>`
         : `<p>Which is larger, the last unread number of <code>nums1</code> or of <code>nums2</code>? The larger one is the biggest number not yet placed, so it belongs in slot <code>k = ${k}</code>.</p>`
           + `<div class="calc">nums1[${i}] = <b>${a[i]}</b> ${a[i] > B[j] ? '&gt;' : a[i] === B[j] ? '=' : '&lt;'} nums2[${j}] = <b>${B[j]}</b></div>`
           + (a[i] === B[j] && takeOne === false ? `<p>They are equal, so either may go first; the code takes the one from <code>nums2</code>.</p>` : '');
@@ -89,6 +89,11 @@
     return r.finish();
   }
 
+  const insight = (di, dj) => `<span class="k">k = next free slot, i = last unread of nums1, j = last unread of nums2</span>
+nums1[i] &gt; nums2[j]   <span class="k">→ nums1[k] = nums1[i], ${di}</span>
+otherwise (or i &lt; 0)  <span class="k">→ nums1[k] = nums2[j], ${dj}</span>
+<span class="k">free slots (k − i) always equal numbers left in nums2 (j + 1)</span>`;
+
   AlgoLab.register({
     id: 'merge-sorted-array',
     category: 'Two Pointers',
@@ -97,10 +102,7 @@
     goal: 'Combine two sorted lists into one sorted list, stored inside the first list, which has spare room at its end.',
     complexity: 'O(m + n) time · O(1) space',
     idea: 'nums1 has m sorted numbers followed by n empty slots; nums2 has n sorted numbers. Merging from the front would overwrite nums1 numbers before they are read. The empty slots are at the back, so compare the two largest unread numbers and write the bigger one into the last free slot, moving backwards.',
-    insight: `<span class="k">k = next free slot, i = last unread of nums1, j = last unread of nums2</span>
-nums1[i] &gt; nums2[j]   <span class="k">→ nums1[k] = nums1[i], i--</span>
-otherwise (or i &lt; 0)  <span class="k">→ nums1[k] = nums2[j], j--</span>
-<span class="k">free slots (k − i) always equal numbers left in nums2 (j + 1)</span>`,
+    insight: both(insight('i--', 'j--'), insight('i -= 1', 'j -= 1')),
     code: {
       lang: 'Java',
       lines: [

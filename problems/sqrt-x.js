@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ x }) {
+  function build({ x }, L) {
     const cand = Array.from({ length: x + 1 }, (_, i) => i);
     const known = cand.map(() => '');           /* 'yes' / 'no' once the search knows whether k × k ≤ x */
     const r = recorder(['Search']);
@@ -37,9 +37,11 @@
       r.step({
         lines: [3, 4, 5], views: views(mid, { [mid]: 'read' }, ['mid']),
         html: `<p>${lo === hi ? `Only candidate ${lo} is still in play. Test it` : `Candidates ${lo} to ${hi} are still in play. Test the middle one`}: does its square fit inside ${x}?</p>`
-          + `<div class="calc">mid = ${lo} + (${hi} - ${lo}) / 2 = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}</div><div class="calc">${mid} × ${mid} = <b>${sq}</b>, and ${sq} ≤ ${x} is <b>${yes ? 'true' : 'false'}</b></div>`
-          + (rounds ? `<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>` : '')
-          + (long ? `<p>In the code, <code>(long)</code> turns <code>mid</code> into a <code>long</code>, a whole-number type with a much bigger range than <code>int</code>, before multiplying. For a huge x, <code>mid * mid</code> would not fit in an <code>int</code> and would give a wrong number.</p>` : ''),
+          + `<div class="calc">${L(`mid = ${lo} + (${hi} - ${lo}) / 2`, `mid = (${lo} + ${hi}) // 2`)} = <b>${mid}</b>${rounds ? L(' (integer division rounds down)', ' (// rounds down)') : ''}</div><div class="calc">${mid} × ${mid} = <b>${sq}</b>, and ${sq} ≤ ${x} is <b>${yes ? L('true', 'True') : L('false', 'False')}</b></div>`
+          + (rounds ? L(`<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>`,
+            `<p>${lo + hi} / 2 is ${(lo + hi) / 2}, but <code>//</code> is Python's floor division: it drops the fraction, so the result is ${mid}.</p>`) : '')
+          + (long ? L(`<p>In the code, <code>(long)</code> turns <code>mid</code> into a <code>long</code>, a whole-number type with a much bigger range than <code>int</code>, before multiplying. For a huge x, <code>mid * mid</code> would not fit in an <code>int</code> and would give a wrong number.</p>`,
+            `<p>In the code, <code>mid * mid</code> needs no special care. A Python whole number grows as large as it needs to, so the square is exact even for a huge x.</p>`) : ''),
       });
       if (yes) {
         const prev = hasAns ? ans : null;

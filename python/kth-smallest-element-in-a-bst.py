@@ -1,27 +1,23 @@
 # TreeNode has val, left, right
-count = 0  #@2
-answer = -1  #@2
-
-
 def kth_smallest(root: "TreeNode | None", k: int) -> int:  #@4
-    global count
-    count = 0  #@5
-    inorder(root, k)  #@6
+    count = 0  #@2,5
+    answer = -1  #@2
+
+    def inorder(node: "TreeNode | None") -> None:  #@10
+        nonlocal count, answer
+        if node is None:  #@11
+            return  #@11
+        inorder(node.left)  #@12
+        if count == k:  #@13
+            return  #@13
+        count += 1  #@14
+        if count == k:  #@15
+            answer = node.val  #@15
+            return  #@15
+        inorder(node.right)  #@16
+
+    inorder(root)  #@6
     return answer  #@7
-
-
-def inorder(node: "TreeNode | None", k: int) -> None:  #@10
-    global count, answer
-    if node is None:  #@11
-        return  #@11
-    inorder(node.left, k)  #@12
-    if count == k:  #@13
-        return  #@13
-    count += 1  #@14
-    if count == k:  #@15
-        answer = node.val  #@15
-        return  #@15
-    inorder(node.right, k)  #@16
 
 # ---- tests (not shown in the app) ----
 class TreeNode:

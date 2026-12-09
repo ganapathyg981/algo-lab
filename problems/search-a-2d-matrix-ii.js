@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ matrix, target }) {
+  function build({ matrix, target }, L) {
     if (!Array.isArray(matrix) || !matrix.length || !Array.isArray(matrix[0]) || !matrix[0].length) throw new Error('The matrix needs at least one cell.');
     const m = matrix.length, n = matrix[0].length;
     if (m > 6 || n > 6) throw new Error('The matrix can have at most 6 rows and 6 columns.');
@@ -42,9 +42,9 @@
         found = true;
         marks[key] = 'match';
         r.step({
-          lines: [3, 4], views: views({}, ['matrix[r][c]']), done: true, answer: { label: 'Target in matrix', text: 'true' },
+          lines: [3, 4], views: views({}, ['matrix[r][c]']), done: true, answer: { label: 'Target in matrix', text: L('true', 'True') },
           html: `<p>Look at the cell in row ${row}, column ${col}.</p><div class="calc">matrix[${row}][${col}] = <b>${v}</b>, target = <b>${target}</b> → equal</div>`
-            + `<p><span class="eq">${v} is the target. Return <code>true</code>.</span> This is correct because the number itself was found, in row ${row}, column ${col}.</p>`,
+            + `<p><span class="eq">${v} is the target. Return <code>${L('true', 'True')}</code>.</span> This is correct because the number itself was found, in row ${row}, column ${col}.</p>`,
         });
         break;
       }
@@ -85,8 +85,8 @@
     }
     if (!found) {
       r.step({
-        lines: [3, 8], views: views(), done: true, answer: { label: 'Target in matrix', text: 'false' },
-        html: `<p>The loop stops because ${row >= m ? `<code>r = ${row}</code> is below the last row` : `<code>c = ${col}</code> is before the first column`}. <span class="no">Return <code>false</code>: ${target} is not in the matrix.</span></p>`
+        lines: [3, 8], views: views(), done: true, answer: { label: 'Target in matrix', text: L('false', 'False') },
+        html: `<p>The loop stops because ${row >= m ? `<code>r = ${row}</code> is below the last row` : `<code>c = ${col}</code> is before the first column`}. <span class="no">Return <code>${L('false', 'False')}</code>: ${target} is not in the matrix.</span></p>`
           + `<p>This is correct because every cell has faded: each one was ruled out as part of a column that was too large or a row that was too small, so no cell can be equal to ${target}.</p>`,
       });
     }

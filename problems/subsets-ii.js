@@ -21,13 +21,13 @@
     '    }',
     '}',
   ];
-  const L = s => CODE.findIndex(l => l.includes(s)) + 1;
+  const ln = s => CODE.findIndex(l => l.includes(s)) + 1;
   const LN = {
-    sort: L('Arrays.sort'), first: L('backtrack(nums, 0'), ret: L('return res'), head: L('static void backtrack'),
-    save: L('res.add'), loop: L('for (int i'), skip: L('continue'), add: L('cur.add'), rec: L('backtrack(nums, i + 1'), undo: L('cur.remove'),
+    sort: ln('Arrays.sort'), first: ln('backtrack(nums, 0'), ret: ln('return res'), head: ln('static void backtrack'),
+    save: ln('res.add'), loop: ln('for (int i'), skip: ln('continue'), add: ln('cur.add'), rec: ln('backtrack(nums, i + 1'), undo: ln('cur.remove'),
   };
 
-  function build({ nums }) {
+  function build({ nums }, L) {
     const a = nums.slice().sort((x, y) => x - y), n = a.length;
     const r = recorder(['Backtrack']);
     const nodes = [{ id: 0, label: '•', children: [] }];
@@ -73,7 +73,7 @@
     res.push([]);
     r.step({
       lines: [LN.head, LN.save], views: views(), answer: ans(),
-      html: `<p>The first call: <code>start = 0</code> and <code>cur</code> is empty. Every call begins by saving a copy of <code>cur</code> in <code>res</code>, because whatever has been selected so far is a subset in its own right. So the empty subset [ ] goes in first.</p><p>It has to be a copy (<code>new ArrayList&lt;&gt;(cur)</code>), because <code>cur</code> itself keeps changing afterwards.</p>`,
+      html: `<p>The first call: <code>start = 0</code> and <code>cur</code> is empty. Every call begins by saving a copy of <code>cur</code> in <code>res</code>, because whatever has been selected so far is a subset in its own right. So the empty subset [ ] goes in first.</p><p>It has to be a copy (<code>${L('new ArrayList&lt;&gt;(cur)', 'cur[:]')}</code>), because <code>cur</code> itself keeps changing afterwards.</p>`,
     });
 
     let chooseShown = 0, undoShown = 0, skipShown = 0, twinSaid = false;
@@ -103,7 +103,7 @@
         const leaf = i + 1 === n;
         let html;
         if (chooseShown === 0) {
-          html = `<p>${here} <b>Choose</b> nums[${i}] = ${v}: <code>cur</code> becomes ${fmt(cur)}. <b>Explore</b>: call <code>backtrack</code> again with start = ${i + 1}, so only numbers to the right of position ${i} can still join. This is recursion: the method calls itself and comes back to this line when that call has finished.</p><p>The new call saves ${fmt(cur)} in <code>res</code> straight away.</p>`;
+          html = `<p>${here} <b>Choose</b> nums[${i}] = ${v}: <code>cur</code> becomes ${fmt(cur)}. <b>Explore</b>: call <code>backtrack</code> again with start = ${i + 1}, so only numbers to the right of position ${i} can still join. This is recursion: the ${L('method', 'function')} calls itself and comes back to this line when that call has finished.</p><p>The new call saves ${fmt(cur)} in <code>res</code> straight away.</p>`;
         } else {
           html = `<p>${here} Choose nums[${i}] = ${v}: <code>cur</code> = ${fmt(cur)}. The new call (start = ${i + 1}) saves ${fmt(cur)} in <code>res</code>.${leaf ? ` Its start is past the last position, so its loop has nothing to try and it returns at once.` : ''}</p>`;
         }

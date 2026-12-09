@@ -1,8 +1,8 @@
 /* N-Queens: first solution by backtracking, one queen per row, with column and diagonal sets. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ n }) {
+  function build({ n }, pick) {
     if (n < 4 || n > 5) throw new Error('n must be 4 or 5.');
     const r = recorder(['Backtrack']);
     const queens = Array(n).fill(null);             /* queens[row] = column, null if the row is empty */
@@ -46,7 +46,7 @@
     });
     r.step({
       lines: [3, 4, 5, 6, 7, 8], views: views(null, null), answer: ans(),
-      html: `<p>Reading the picture: the <b>board</b> shows the queens placed so far, with row numbers on the left and column numbers on top. The chips show <b>row</b>, the row being filled, <b>col</b>, the column being tried, and <b>used columns</b>, the columns that already hold a queen. The code remembers taken columns and diagonals in three true/false arrays, <code>cols</code>, <code>diag</code> and <code>anti</code>. The chips list only the columns; the diagonals you can read off the board.</p>`,
+      html: `<p>Reading the picture: the <b>board</b> shows the queens placed so far, with row numbers on the left and column numbers on top. The chips show <b>row</b>, the row being filled, <b>col</b>, the column being tried, and <b>used columns</b>, the columns that already hold a queen. The code remembers taken columns and diagonals in three ${pick('true/false arrays', 'lists of <code>True</code> / <code>False</code> values')}, <code>cols</code>, <code>diag</code> and <code>anti</code>. The chips list only the columns; the diagonals you can read off the board.</p>`,
     });
 
     /* Pacing: a placement or an undo is never routine. A rejection is routine once its kind (column, diagonal) has
@@ -82,7 +82,7 @@
           const routine = repeat(hit.how) && seen;
           seen = true;
           let note = '';
-          if (hit.how === 'diagonal' && !plusN) { plusN = true; note = `<p>The code keeps the ↘ diagonal at index <code>row - col + n</code>; the <code>+ n</code> keeps the array index from going negative.</p>`; }
+          if (hit.how === 'diagonal' && !plusN) { plusN = true; note = `<p>The code keeps the ↘ diagonal at index <code>row - col + n</code>; the <code>+ n</code> keeps the ${pick('array index from going negative', 'list index from going negative. A negative index would not fail in Python: it would count from the end of the list and read the wrong slot')}.</p>`; }
           r.step({
             routine, recap: hit.how === 'column' ? 'a cell in a column already used' : 'a cell on a diagonal already used', lines: [13, 14, 15], views: views(row, col, { ...between(hit, row, col), [key]: 'bad', [hit.qr + ',' + hit.qc]: 'read' }, ['col']), answer: ans(),
             html: `<p>Row ${row}: try cell ${at(row, col)}. <span class="no">Rejected.</span> Cell ${at(row, col)} is ${hit.how === 'column' ? 'in' : 'on'} the <b>same ${hit.how}</b> as the queen in row ${hit.qr}, at ${at(hit.qr, hit.qc)}, so that queen attacks it.${row - hit.qr > 1 ? ' The tinted cells show the line between them.' : ' The two cells touch.'}</p><div class="calc">${hit.line}</div>${note}<p>${col + 1 < n ? 'Skip it and try the next column.' : `Skip it. Column ${col} was the last one in row ${row}.`}</p>`,
@@ -91,7 +91,7 @@
           continue;
         }
         queens[row] = col;
-        const recurse = firstPlace ? `Recurse into row ${row + 1}: the method calls itself for the next row and comes back here if that row fails.` : `Recurse into row ${row + 1}.`;
+        const recurse = firstPlace ? `Recurse into row ${row + 1}: the ${pick('method', 'function')} calls itself for the next row and comes back here if that row fails.` : `Recurse into row ${row + 1}.`;
         firstPlace = false;
         r.step({
           lines: [13, 14, 15, 16, 17, 18], views: views(row, col, {}, ['used columns']), answer: ans(),
@@ -114,6 +114,12 @@
     return r.finish();
   }
 
+  const insight = no => `<span class="k">two cells share a ↘ diagonal when row - col is equal</span>
+<span class="k">two cells share a ↙ diagonal when row + col is equal</span>
+safe when cols[col], diag[row - col + n]
+and anti[row + col] are all ${no}
+<span class="k">place → recurse → if it fails, remove and try the next column</span>`;
+
   AlgoLab.register({
     id: 'n-queens',
     category: 'Backtracking',
@@ -122,11 +128,7 @@
     goal: 'Place n queens on an n by n chessboard so that no queen can attack another.',
     complexity: 'O(n!) time · O(n) space',
     idea: 'Place n queens on an n × n board so that none attacks another. Trying every way to drop n queens on n² cells is hopeless. Put one queen in each row instead, test each column in O(1) with three sets, and the moment a row has no safe column, undo the last queen and try its next column.',
-    insight: `<span class="k">two cells share a ↘ diagonal when row - col is equal</span>
-<span class="k">two cells share a ↙ diagonal when row + col is equal</span>
-safe when cols[col], diag[row - col + n]
-and anti[row + col] are all false
-<span class="k">place → recurse → if it fails, remove and try the next column</span>`,
+    insight: both(insight('false'), insight('False')),
     code: {
       lang: 'Java',
       lines: [

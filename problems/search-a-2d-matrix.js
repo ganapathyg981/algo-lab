@@ -1,8 +1,9 @@
 /* Search a 2D Matrix: one binary search over the matrix read row by row; mid is turned back into (row, column). */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ matrix, target }) {
+  function build({ matrix, target }, L) {
+    const DIV = L('/', '//');
     if (!Array.isArray(matrix) || !matrix.length || !Array.isArray(matrix[0]) || !matrix[0].length) throw new Error('The matrix needs at least one cell.');
     const m = matrix.length, n = matrix[0].length;
     if (m * n > 16) throw new Error('The matrix can have at most 16 cells.');
@@ -49,16 +50,17 @@
       r.step({
         lines: [4, 5, 6], views: views(mid, { [mid]: 'read' }),
         html: `<p>${lo === hi ? `The window is down to position ${lo} of the long list. Work out which table cell it is.` : `The window is positions ${lo} to ${hi} of the long list. Take the middle position and work out which table cell it is.`}</p>`
-          + `<div class="calc">mid = ${lo} + (${hi} - ${lo}) / 2 = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}</div>`
-          + `<div class="calc">r = ${mid} / ${n} = <b>${row}</b>, c = ${mid} % ${n} = <b>${col}</b>, matrix[${row}][${col}] = <b>${v}</b></div>`
-          + (first ? `<p>Every row holds ${n} number${n > 1 ? 's' : ''}. So position ${mid} has ${row} full row${row === 1 ? '' : 's'} before it (<code>${mid} / ${n}</code>, where integer division drops the fraction), and is ${col} step${col === 1 ? '' : 's'} into its own row (<code>${mid} % ${n}</code>: <code>%</code> gives the remainder of the division). This is how the code reads the long list without ever building it.</p>`
-            : rounds ? `<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>` : ''),
+          + `<div class="calc">${L(`mid = ${lo} + (${hi} - ${lo}) / 2`, `mid = (${lo} + ${hi}) // 2`)} = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}</div>`
+          + `<div class="calc">r = ${mid} ${DIV} ${n} = <b>${row}</b>, c = ${mid} % ${n} = <b>${col}</b>, matrix[${row}][${col}] = <b>${v}</b></div>`
+          + (first ? `<p>Every row holds ${n} number${n > 1 ? 's' : ''}. So position ${mid} has ${row} full row${row === 1 ? '' : 's'} before it (${L(`<code>${mid} / ${n}</code>, where integer division drops the fraction`, `<code>${mid} // ${n}</code>: <code>//</code> is integer division, which drops the fraction`)}), and is ${col} step${col === 1 ? '' : 's'} into its own row (<code>${mid} % ${n}</code>: <code>%</code> gives the remainder of the division). This is how the code reads the long list without ever building it.</p>`
+            : rounds ? L(`<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>`,
+              `<p>${lo + hi} / 2 is ${(lo + hi) / 2}, but <code>//</code> drops the fraction, so the result is ${mid}.</p>`) : ''),
       });
       if (v === target) {
         found = true;
         r.step({
-          lines: [7], views: views(mid, { [mid]: 'match' }), done: true, answer: { label: 'Target in matrix', text: 'true' },
-          html: `<p><span class="eq">matrix[${row}][${col}] = ${v} is the target. Return <code>true</code>.</span> This is correct because the number itself was found, in row ${row}, column ${col}.</p>`,
+          lines: [7], views: views(mid, { [mid]: 'match' }), done: true, answer: { label: 'Target in matrix', text: L('true', 'True') },
+          html: `<p><span class="eq">matrix[${row}][${col}] = ${v} is the target. Return <code>${L('true', 'True')}</code>.</span> This is correct because the number itself was found, in row ${row}, column ${col}.</p>`,
         });
         break;
       }
@@ -81,13 +83,18 @@
     }
     if (!found) {
       r.step({
-        lines: [11], views: views(null), done: true, answer: { label: 'Target in matrix', text: 'false' },
-        html: `<p><span class="no">The window is empty</span> (<code>lo = ${lo}</code> has passed <code>hi = ${hi}</code>). <span class="no">Return <code>false</code>: ${target} is not in the matrix.</span></p>`
+        lines: [11], views: views(null), done: true, answer: { label: 'Target in matrix', text: L('false', 'False') },
+        html: `<p><span class="no">The window is empty</span> (<code>lo = ${lo}</code> has passed <code>hi = ${hi}</code>). <span class="no">Return <code>${L('false', 'False')}</code>: ${target} is not in the matrix.</span></p>`
           + `<p>This is correct because every cell was ruled out for being smaller or larger than ${target}, so no cell can be equal to it.</p>`,
       });
     }
     return r.finish();
   }
+
+  const idea = div => `Each row of the matrix is sorted, and each row starts above where the previous row ended. Checking every cell takes m × n looks. Read row after row, the numbers form one sorted list of m × n items, so a single binary search works: position <code>mid</code> of that list is the cell in row <code>mid ${div} n</code>, column <code>mid % n</code>.`;
+  const insight = div => `<span class="k">position p in the long list  ↔  cell (p ${div} n, p % n)</span>
+matrix[r][c] &lt; target   <span class="k">→ answer is after mid</span>
+matrix[r][c] &gt; target   <span class="k">→ answer is before mid</span>`;
 
   AlgoLab.register({
     id: 'search-a-2d-matrix',
@@ -96,10 +103,8 @@
     subtitle: 'Treat the rows as one long sorted list',
     goal: 'Decide whether a number appears in a table whose rows are sorted and stacked in increasing order.',
     complexity: 'O(log(m × n)) time · O(1) space',
-    idea: 'Each row of the matrix is sorted, and each row starts above where the previous row ended. Checking every cell takes m × n looks. Read row after row, the numbers form one sorted list of m × n items, so a single binary search works: position <code>mid</code> of that list is the cell in row <code>mid / n</code>, column <code>mid % n</code>.',
-    insight: `<span class="k">position p in the long list  ↔  cell (p / n, p % n)</span>
-matrix[r][c] &lt; target   <span class="k">→ answer is after mid</span>
-matrix[r][c] &gt; target   <span class="k">→ answer is before mid</span>`,
+    idea: both(idea('/'), idea('//')),
+    insight: both(insight('/'), insight('//')),
     code: {
       lang: 'Java',
       lines: [

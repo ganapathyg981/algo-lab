@@ -2,7 +2,7 @@ from collections import deque
 
 
 def walls_and_gates(rooms: list[list[int]]) -> None:  #@1
-    INF = 2**31 - 1  # Java's Integer.MAX_VALUE marks an empty room  #@2
+    INF = 2**31 - 1  # 2147483647: the input marks an empty room with it  #@2
     DIRS = [(-1, 0), (1, 0), (0, -1), (0, 1)]  #@3
     queue = deque()  #@4
     for r in range(len(rooms)):  #@5

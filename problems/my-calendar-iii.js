@@ -1,9 +1,11 @@
 /* My Calendar III (design). Every booking is accepted; book() returns the largest number of events that share
    a moment. A sorted map holds +1 at each start and -1 at each end; adding the changes in time order (a sweep
    line) gives the number of events running, and its peak is the answer.
-   Each call is a row of a grid whose columns are times; the map is drawn under them in the same columns. */
+   Each call is a row of a grid whose columns are times; the map is drawn under them in the same columns.
+   Python has no sorted map: it keeps a dict plus self.times, a sorted list of the dict's keys (bisect.insort),
+   shown as a chip in Python mode. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const T = 11, MAX = 5;   /* columns 0..11: 12 columns is what fits the picture pane without scrolling */
   const COLS = Array.from({ length: T + 1 }, (_, c) => String(c));
   const show = iv => `[${iv[0]}, ${iv[1]})`;
@@ -25,7 +27,8 @@
     return out;
   }
 
-  function build({ calls }) {
+  function build({ calls }, L) {
+    const dn = L('diff', 'self.diff');
     const a = parse(calls), n = a.length;
     const r = recorder(['book() calls']);
     const diff = new Map();               /* time -> change; read in sorted key order, like a TreeMap */
@@ -62,8 +65,8 @@
       const rm = {};
       ret.forEach((_, j) => { rm[j] = 'match'; });
       return [
-        { type: 'grid', label: 'events (one row per call), then the sorted map diff: row "change" is the value stored at each time, blank = no entry', cells, marks, rowLabels, colLabels: COLS },
-        { type: 'vars', items: [['start', k != null ? a[k][0] : '–'], ['end', k != null ? a[k][1] : '–'], ['running', o.running ?? '–'], ['best', o.best ?? '–']], hot: o.hot || [] },
+        { type: 'grid', label: L('events (one row per call), then the sorted map diff: row "change" is the value stored at each time, blank = no entry', 'events (one row per call), then the dict self.diff in the order of the sorted list self.times: row "change" is the value stored at each time, blank = no entry'), cells, marks, rowLabels, colLabels: COLS },
+        { type: 'vars', items: [['start', k != null ? a[k][0] : '–'], ['end', k != null ? a[k][1] : '–'], ...L([], [['self.times', '[' + keys().join(', ') + ']']]), ['running', o.running ?? '–'], ['best', o.best ?? '–']], hot: o.hot || [] },
         { type: 'array', label: 'what each call returned', items: ret.slice(), marks: rm, emptyText: '(no call yet)' },
       ];
     };
@@ -76,30 +79,38 @@
     });
     r.step({
       lines: [1, 2], views: views(null),
-      html: `<p><b>Reading the picture:</b> the top rows are the events, one per call; column 3 is the hour from 3 to 4, so [1, 3) fills columns 1 and 2. The code does not store the events themselves. It stores the row <b>change</b>: the map <code>diff</code>, which holds a number for some times (its "keys") and nothing for the others. A <code>TreeMap</code> is a map that always hands its keys back in sorted order, here left to right. The row <b>running</b> is the total being added up during a sweep. The chips show the request, <code>running</code> and <code>best</code>; the bottom row collects what each call returned.</p>`,
+      html: `<p><b>Reading the picture:</b> the top rows are the events, one per call; column 3 is the hour from 3 to 4, so [1, 3) fills columns 1 and 2. The code does not store the events themselves. It stores the row <b>change</b>: ${L('the map <code>diff</code>', 'the dictionary <code>self.diff</code> (a <code>dict</code>, Python\'s hash map; <code>self</code> is the calendar object itself)')}, which holds a number for some times (its "keys") and nothing for the others. ${L('A <code>TreeMap</code> is a map that always hands its keys back in sorted order, here left to right.', 'A dict does not keep its keys sorted, so the code also keeps <code>self.times</code>: a list of the times that have an entry, always in sorted order. The picture shows the entries in that order, left to right.')} The row <b>running</b> is the total being added up during a sweep. The chips show the request, ${L('', 'the list <code>self.times</code>, ')}<code>running</code> and <code>best</code>; the bottom row collects what each call returned.</p>`,
     });
 
     const seen = { up: 0, down: 0, zero: 0 };
-    let saidPut = false, saidOld = false;
+    let saidPut = false, saidOld = false, saidInsort = false;
     for (let k = 0; k < n; k++) {
       const [s, e] = a[k];
       called = k + 1;
       run = {};
       const had = diff.has(s) || diff.has(e);
+      const fresh = [];                   /* times that get their first entry now: Python inserts these into self.times */
+      if (!diff.has(s)) fresh.push(s);
       const os = diff.get(s) || 0;
       diff.set(s, os + 1);
+      if (!diff.has(e)) fresh.push(e);
       const oe = diff.get(e) || 0;
       diff.set(e, oe - 1);
+      const timesNow = '[' + keys().join(', ') + ']';
       r.step({
-        lines: [4, 5, 6], views: views(k, { put: [s, e], hot: ['start', 'end'] }),
+        lines: [4, 5, 6], views: views(k, { put: [s, e], hot: L.py && fresh.length ? ['start', 'end', 'self.times'] : ['start', 'end'] }),
         answer: ans(),
-        html: `<p>Call ${k + 1}: <code>book(${s}, ${e})</code>. Record its two changes in the map.</p>`
-          + `<div class="calc">diff[${s}] = ${os} + 1 = <b>${sign(os + 1)}</b>    (one more event from time ${s})</div>`
-          + `<div class="calc">diff[${e}] = ${oe} − 1 = <b>${sign(oe - 1)}</b>    (one fewer from time ${e})</div>`
-          + (saidPut ? '' : `<p><code>getOrDefault(start, 0)</code> reads the number already stored at that time, or 0 if there is none; <code>put</code> stores the new number.</p>`)
-          + (had && !saidOld ? `<p>A time that already had an entry keeps one entry: the new change is added to the old one.</p>` : ''),
+        html: `<p>Call ${k + 1}: <code>book(${s}, ${e})</code>. Record its two changes in the ${L('map', 'dictionary')}.</p>`
+          + `<div class="calc">${dn}[${s}] = ${os} + 1 = <b>${sign(os + 1)}</b>    (one more event from time ${s})</div>`
+          + `<div class="calc">${dn}[${e}] = ${oe} − 1 = <b>${sign(oe - 1)}</b>    (one fewer from time ${e})</div>`
+          + (saidPut ? '' : L(`<p><code>getOrDefault(start, 0)</code> reads the number already stored at that time, or 0 if there is none; <code>put</code> stores the new number.</p>`, `<p><code>self.diff.get(start, 0)</code> reads the number already stored at that time, or 0 if there is none; assigning to <code>self.diff[start]</code> stores the new number.</p>`))
+          + (had && !saidOld ? `<p>A time that already had an entry keeps one entry: the new change is added to the old one.</p>` : '')
+          + L('', fresh.length
+            ? `<p>${fresh.length === 2 ? `Times ${s} and ${e} have` : `Time ${fresh[0]} has`} no entry yet. So, just before writing, <code>bisect.insort</code> puts ${fresh.length === 2 ? 'each of them' : 'it'} into the list <code>self.times</code> at its sorted place: <code>self.times</code> is now ${timesNow}.${saidInsort ? '' : ' <code>bisect.insort</code> finds the place with a binary search and inserts there, so the list stays sorted and never has to be sorted again.'}</p>`
+            : `<p>Both times already have an entry, so <code>self.times</code> does not change.</p>`),
       });
       saidPut = true;
+      if (fresh.length) saidInsort = true;
       if (had) saidOld = true;
 
       const ks = keys();
@@ -126,7 +137,7 @@
           lines: q === 0 ? [7, 8, 9, 10] : [8, 9, 10],
           views: views(k, { at: t, running, best, hot: best > wasBest ? ['running', 'best'] : ['running'] }),
           answer: ans(),
-          html: (q === 0 ? `<p>Now sweep: start with <code>running = 0</code> and <code>best = 0</code>, then visit the entries of <code>diff</code> from the earliest time to the latest${k === 0 ? '. <code>diff.values()</code> hands over the stored changes in that order' : ''}.</p>` : '')
+          html: (q === 0 ? `<p>Now sweep: start with <code>running = 0</code> and <code>best = 0</code>, then visit the entries of <code>${dn}</code> from the earliest time to the latest${k === 0 ? L('. <code>diff.values()</code> hands over the stored changes in that order', '. The loop <code>for t in self.times</code> walks the sorted list of times, and <code>self.diff[t]</code> is the change stored at each one') : ''}.</p>` : '')
             + `<div class="calc">time ${t}: running = ${was} ${ch < 0 ? '−' : '+'} ${Math.abs(ch)} = <b>${running}</b>    best = max(${wasBest}, ${running}) = <b>${best}</b></div>`
             + `<p>${why} ${best > wasBest ? `<span class="eq">That is the most seen in this sweep: <code>best = ${best}</code>.</span>` : `<code>best</code> stays ${best}.`}</p>`,
         });
@@ -151,17 +162,20 @@
     return r.finish();
   }
 
+  const idea = store => `Every booking is accepted; <code>book</code> must return the highest number of events overlapping at one moment. Instead of comparing events, store only where the count changes: +1 at each start, −1 at each end, in ${store}. Adding the changes from left to right gives the number of events running at each time, and the largest total is the answer.`;
+  const insight = (head, dn, sweep) => `<span class="k">${head} time → change in the number of running events</span>
+book(start, end)   <span class="k">→ ${dn}[start] += 1, ${dn}[end] -= 1</span>
+${sweep} <span class="k">→ running += change; best = max(best, running)</span>`;
+
   AlgoLab.register({
     id: 'my-calendar-iii',
     category: 'Intervals',
     title: 'My Calendar III',
-    subtitle: 'A sorted map of +1 and −1, swept in time order',
+    subtitle: both('A sorted map of +1 and −1, swept in time order', 'A dictionary of +1 and −1, swept along a sorted list of its times'),
     goal: 'After each booking, report the largest number of events that share a moment.',
-    complexity: 'O(n) time per call (plus O(log n) for the map) · O(n) space',
-    idea: 'Every booking is accepted; <code>book</code> must return the highest number of events overlapping at one moment. Instead of comparing events, store only where the count changes: +1 at each start, −1 at each end, in a map that keeps its keys sorted. Adding the changes from left to right gives the number of events running at each time, and the largest total is the answer.',
-    insight: `<span class="k">diff: sorted map, time → change in the number of running events</span>
-book(start, end)   <span class="k">→ diff[start] += 1, diff[end] -= 1</span>
-sweep in key order <span class="k">→ running += change; best = max(best, running)</span>`,
+    complexity: both('O(n) time per call (plus O(log n) for the map) · O(n) space', 'O(n) time per call (the sweep, plus one O(n) insert for a new time) · O(n) space'),
+    idea: both(idea('a map that keeps its keys sorted'), idea('a dictionary, with its keys also kept in a sorted list')),
+    insight: both(insight('diff: sorted map,', 'diff', 'sweep in key order'), insight('self.diff: dict (keys also in the sorted list self.times),', 'self.diff', 'sweep self.times  ')),
     code: {
       lang: 'Java',
       lines: [

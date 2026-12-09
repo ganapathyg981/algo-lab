@@ -1,9 +1,9 @@
 /* Search In Rotated Sorted Array II: duplicates can hide which half is sorted; then shrink the window by one. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums, target }) {
-    const a = nums.slice(), n = a.length;
+  function build({ nums, target }, L) {
+    const a = nums.slice(), n = a.length, INC = L('lo++', 'lo += 1');
     let drops = 0;
     for (let k = 0; k + 1 < n; k++) if (a[k] > a[k + 1]) drops++;
     if (drops > 1 || (drops === 1 && a[n - 1] > a[0])) throw new Error('nums: enter a sorted list that was rotated, for example 2, 5, 6, 0, 0, 1, 2.');
@@ -37,9 +37,9 @@
       if (a[mid] === target) {
         found = mid;
         r.step({
-          lines: [3, 4, 5], views: views(mid, { [mid]: 'match' }), done: true, answer: { label: 'Target present', text: 'true' },
-          html: `<div class="calc">mid = ${lo} + (${hi} - ${lo}) / 2 = <b>${mid}</b>, nums[${mid}] = <b>${a[mid]}</b></div>`
-            + `<p><span class="eq">nums[${mid}] = ${a[mid]} is the target, so the answer is true.</span> It is correct because the code read this exact cell and saw ${target} in it.</p>`,
+          lines: [3, 4, 5], views: views(mid, { [mid]: 'match' }), done: true, answer: { label: 'Target present', text: L('true', 'True') },
+          html: `<div class="calc">${L(`mid = ${lo} + (${hi} - ${lo}) / 2`, `mid = (${lo} + ${hi}) // 2`)} = <b>${mid}</b>, nums[${mid}] = <b>${a[mid]}</b></div>`
+            + `<p><span class="eq">nums[${mid}] = ${a[mid]} is the target, so the answer is ${L('true', 'True')}.</span> It is correct because the code read this exact cell and saw ${target} in it.</p>`,
         });
         break;
       }
@@ -50,9 +50,10 @@
       r.step({
         lines: [3, 4, 5], views: views(mid, { [mid]: 'read' }),
         routine: quiet, recap: quiet ? `looked at mid = ${mid}: nums[${mid}] = ${a[mid]}, not ${target}` : '',
-        html: `<p>Look at the middle of the window (${range(lo, hi)}).</p><div class="calc">mid = ${lo} + (${hi} - ${lo}) / 2 = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}, nums[${mid}] = <b>${a[mid]}</b></div>`
+        html: `<p>Look at the middle of the window (${range(lo, hi)}).</p><div class="calc">${L(`mid = ${lo} + (${hi} - ${lo}) / 2`, `mid = (${lo} + ${hi}) // 2`)} = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}, nums[${mid}] = <b>${a[mid]}</b></div>`
           + `<p>${a[mid]} is not ${target}, so the search goes on.</p>`
-          + (rounds ? `<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>` : ''),
+          + (rounds ? L(`<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>`,
+            `<p>${lo + hi} / 2 is ${(lo + hi) / 2}, but <code>//</code> is Python's integer division: it drops the fraction, so the result is ${mid}.</p>`) : ''),
       });
 
       if (a[lo] < a[mid]) {
@@ -125,25 +126,30 @@
           routine, recap: routine ? `nums[${oldLo}] = nums[${mid}] = ${a[mid]}: cannot tell, dropped position ${oldLo}, lo = ${lo}` : '',
           html: single
             ? `<p><b>Which half is sorted?</b> <code>lo</code> and <code>mid</code> are the same position (${mid}), so the two numbers compared are the same cell, ${a[mid]}. Neither "smaller" nor "larger" is true, and the code lands in the last branch.</p>`
-              + `<p>That cell was already checked and is not ${target}, so dropping it is safe: <code>lo++</code> makes <code>lo = ${lo}</code>.</p>`
+              + `<p>That cell was already checked and is not ${target}, so dropping it is safe: <code>${INC}</code> makes <code>lo = ${lo}</code>.</p>`
             : `<p><b>Which half is sorted?</b> Compare the first number of the window with the middle one.</p>`
               + `<div class="calc">nums[lo] = nums[${oldLo}] = <b>${a[oldLo]}</b> = nums[mid] = nums[${mid}] = <b>${a[mid]}</b></div>`
               + (tieSeen === 1
                 ? `<p><b>Cannot tell.</b> When the two are equal, the drop could be on either side. For example <code>[1, 0, 1, 1, 1]</code> and <code>[1, 1, 1, 0, 1]</code> both start with 1 and have 1 in the middle, but the 0 is on different sides. So neither half can be trusted to be sorted.</p>`
-                  + `<p>One thing is still certain: <code>nums[${oldLo}]</code> equals <code>nums[${mid}]</code>, and that value, ${a[mid]}, was just found not to be ${target}. So position ${oldLo} can be dropped without losing the target. <code>lo++</code> shrinks the window by one: <code>lo = ${lo}</code>.</p>`
-                : `<p><b>Cannot tell</b> which half is sorted, because the two numbers are equal. But ${a[mid]} is not ${target}, so position ${oldLo} is safe to drop: <code>lo++</code> makes <code>lo = ${lo}</code>.</p>`),
+                  + `<p>One thing is still certain: <code>nums[${oldLo}]</code> equals <code>nums[${mid}]</code>, and that value, ${a[mid]}, was just found not to be ${target}. So position ${oldLo} can be dropped without losing the target. <code>${INC}</code> shrinks the window by one: <code>lo = ${lo}</code>.</p>`
+                : `<p><b>Cannot tell</b> which half is sorted, because the two numbers are equal. But ${a[mid]} is not ${target}, so position ${oldLo} is safe to drop: <code>${INC}</code> makes <code>lo = ${lo}</code>.</p>`),
         });
       }
     }
     if (found < 0) {
       r.step({
-        lines: [16], views: views(null), done: true, answer: { label: 'Target present', text: 'false' },
-        html: `<p><span class="no">The window is empty</span> (<code>lo = ${lo}</code> passed <code>hi = ${hi}</code>), so ${target} is not in the list and the answer is false. This is correct because every round dropped only numbers that could not be ${target}, and now nothing is left.</p>`
+        lines: [16], views: views(null), done: true, answer: { label: 'Target present', text: L('false', 'False') },
+        html: `<p><span class="no">The window is empty</span> (<code>lo = ${lo}</code> passed <code>hi = ${hi}</code>), so ${target} is not in the list and the answer is ${L('false', 'False')}. This is correct because every round dropped only numbers that could not be ${target}, and now nothing is left.</p>`
           + (tieSeen > 2 ? `<p>Notice the cost: the "cannot tell" case removed one number at a time, ${tieSeen} times. With many repeats this search can take n steps instead of log n.</p>` : ''),
       });
     }
     return r.finish();
   }
+
+  const insight = inc => `<span class="k">invariant: if target exists, a copy is inside [lo, hi]</span>
+nums[lo] &lt; nums[mid]   <span class="k">→ left half is sorted</span>
+nums[lo] &gt; nums[mid]   <span class="k">→ right half is sorted</span>
+nums[lo] == nums[mid]  <span class="k">→ cannot tell: drop nums[lo], ${inc}</span>`;
 
   AlgoLab.register({
     id: 'search-in-rotated-sorted-array-ii',
@@ -153,10 +159,7 @@
     goal: 'Decide whether a number is in a rotated sorted list that may contain the same number several times.',
     complexity: 'O(log n) time usually, O(n) with many repeats · O(1) space',
     idea: 'The same search as in a rotated sorted list, but numbers may repeat. Checking every number takes n steps. Cutting the window in the middle still works when the first and middle numbers differ: they show which half is sorted. When they are equal the code cannot tell, so it drops one number that is known not to be the target and tries again.',
-    insight: `<span class="k">invariant: if target exists, a copy is inside [lo, hi]</span>
-nums[lo] &lt; nums[mid]   <span class="k">→ left half is sorted</span>
-nums[lo] &gt; nums[mid]   <span class="k">→ right half is sorted</span>
-nums[lo] == nums[mid]  <span class="k">→ cannot tell: drop nums[lo], lo++</span>`,
+    insight: both(insight('lo++'), insight('lo += 1')),
     code: {
       lang: 'Java',
       lines: [

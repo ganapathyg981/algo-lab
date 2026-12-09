@@ -1,8 +1,8 @@
 /* Find All Anagrams in a String: a fixed-size window over s whose letter counts are compared with p's. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ s: inS, p: inP }) {
+  function build({ s: inS, p: inP }, L) {
     const s = String(inS).toLowerCase(), p = String(inP).toLowerCase();
     if (!/^[a-z]+$/.test(s) || !/^[a-z]+$/.test(p)) throw new Error('Use letters a to z only.');
     const m = p.length, n = s.length;
@@ -58,7 +58,8 @@
     r.step({
       lines: [4, 5], views: views(null, null, { gridMarks: gm0 }),
       html: `<p>Count the letters of "${p}" into the row <code>need</code>: ${letters.filter(c => need[c]).map(c => `'${c}' × ${need[c]}`).join(', ')}. A window is an anagram of "${p}" exactly when its row <code>have</code> is equal to this row.</p>`
-        + `<p>In the code, <code>p.toCharArray()</code> walks through the letters one at a time, and <code>c - 'a'</code> turns a letter into a slot number: 'a' gives 0, 'b' gives 1, and so on up to 25. Only the letters that appear in this input are drawn.</p>`,
+        + L(`<p>In the code, <code>p.toCharArray()</code> walks through the letters one at a time, and <code>c - 'a'</code> turns a letter into a slot number: 'a' gives 0, 'b' gives 1, and so on up to 25. Only the letters that appear in this input are drawn.</p>`,
+          `<p>In the code, <code>for c in p</code> walks through the letters one at a time. <code>ord(c)</code> is the number Python stores for a letter, so <code>ord(c) - ord("a")</code> turns a letter into a slot number: 'a' gives 0, 'b' gives 1, and so on up to 25. Only the letters that appear in this input are drawn.</p>`),
     });
 
     let saidEquals = false;
@@ -92,7 +93,7 @@
         lines: left > 0 ? [6, 7, 8, 9] : [6, 7, 8], views: views(left, right, { showLeft: true, marks: { [right]: 'cur' }, gridMarks: gm, left, hot: ['left', 'window'] }), answer: soFar(),
         html: `<p>Take in <code>s[${right}] = '${c}'</code>: <code>have['${c}']</code> becomes ${same ? `${have[c] + 1} for a moment` : have[c]}.${dropText}</p><div class="calc">left = ${right} - ${m} + 1 = <b>${left}</b></div><p>The window is now ${sub(left, right)}, indices ${left}..${right}${left === 0 ? ', full for the first time' : ''}.</p>`,
       });
-      const eqNote = saidEquals ? '' : ` <code>Arrays.equals(need, have)</code> compares the two rows slot by slot.`;
+      const eqNote = saidEquals ? '' : L(` <code>Arrays.equals(need, have)</code> compares the two rows slot by slot.`, ` <code>need == have</code> compares the two lists slot by slot.`);
       saidEquals = true;
       if (equal) {
         res.push(left);
@@ -134,9 +135,12 @@
     goal: 'Find every position in a string where a rearrangement of a shorter string starts.',
     complexity: 'O(26 · n) time · O(26) space',
     idea: 'List every start index in <code>s</code> of an anagram (a rearrangement) of <code>p</code>. Sorting each stretch of s and comparing costs far more than needed. An anagram keeps the length and the letter counts, so slide a window of length p over s, keep its letter counts up to date with one letter in and one letter out, and record the start whenever the counts equal those of p.',
-    insight: `<span class="k">the window always has exactly p.length() letters</span>
+    insight: both(`<span class="k">the window always has exactly p.length() letters</span>
 slide right by one    <span class="k">→ have[new letter]++, have[letter that left]--</span>
 need equals have      <span class="k">→ the window is an anagram: res.add(left), keep going</span>`,
+      `<span class="k">the window always has exactly len(p) letters</span>
+slide right by one    <span class="k">→ have[new letter] += 1, have[letter that left] -= 1</span>
+need == have          <span class="k">→ the window is an anagram: res.append(left), keep going</span>`),
     code: {
       lang: 'Java',
       lines: [

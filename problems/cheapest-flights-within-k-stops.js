@@ -1,9 +1,10 @@
 /* Cheapest Flights Within K Stops: Bellman-Ford for k + 1 rounds, writing each round into a copy. Graphs come from presets. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const INF = Infinity;
 
-  function build({ nodes, flights, src, dst, k }) {
+  function build({ nodes, flights, src, dst, k }, L) {
+    const RN = L('round', 'round_no');
     const n = nodes.length;
     if (n > 6 || flights.length > 7) throw new Error('At most 6 cities and 7 flights.');
     if (!Number.isInteger(k) || k < 0 || k > 3) throw new Error('k must be between 0 and 3.');
@@ -28,7 +29,7 @@
           marks: o.fi == null ? {} : { [o.fi]: 'cur' }, pointers: { f: o.fi ?? null }, showIndex: false },
         { type: 'grid', label: 'prices (read from) and tmp (written to)', colLabels: ids, rowLabels: ['prices', 'tmp'],
           cells: [prices.map(show), tmp ? tmp.map(show) : prices.map(() => '')], marks: tmarks },
-        { type: 'vars', items: { src, dst, k, round: o.round ?? '–', 'flights allowed': o.round == null ? '–' : o.round + 1 }, hot: o.hot || [] },
+        { type: 'vars', items: { src, dst, k, [RN]: o.round ?? '–', 'flights allowed': o.round == null ? '–' : o.round + 1 }, hot: o.hot || [] },
       ];
     };
 
@@ -39,13 +40,13 @@
     });
     r.step({
       lines: [1, 2], views: views(),
-      html: `<p><b>Reading the picture:</b> each circle is a city and each arrow is a one-way flight; the number beside it is its price, which makes it a <b>weighted edge</b> (a link with a number on it). The row <code>flights</code> lists them in input order, and <code>f</code> will mark the one being checked. The table has two rows: <code>prices</code>, the cheapest price known for each city before the current round, and <code>tmp</code>, the copy this round writes into. The chips show <code>src</code>, <code>dst</code>, <code>k</code>, the <code>round</code> number and how many flights a route may use in it.</p>`,
+      html: `<p><b>Reading the picture:</b> each circle is a city and each arrow is a one-way flight; the number beside it is its price, which makes it a <b>weighted edge</b> (a link with a number on it). The row <code>flights</code> lists them in input order, and <code>f</code> will mark the one being checked. The table has two rows: <code>prices</code>, the cheapest price known for each city before the current round, and <code>tmp</code>, the copy this round writes into. The chips show <code>src</code>, <code>dst</code>, <code>k</code>, the <code>${RN}</code> number and how many flights a route may use in it.</p>`,
     });
 
     prices[src] = 0;
     r.step({
       lines: [3, 4, 5, 6], views: views({ marks: { [src]: 'cur' } }),
-      html: `<p>Before any flight is taken, only city ${src} can be reached, and being there costs nothing: <code>prices[${src}] = 0</code>. Every other city starts at ∞, meaning "not reachable yet" (the code calls it <code>INF</code> and uses <code>Integer.MAX_VALUE</code>, the largest <code>int</code>, for it).</p>`,
+      html: `<p>Before any flight is taken, only city ${src} can be reached, and being there costs nothing: <code>prices[${src}] = 0</code>. Every other city starts at ∞, meaning "not reachable yet" (the code calls it <code>INF</code> and uses ${L('<code>Integer.MAX_VALUE</code>, the largest <code>int</code>', '<code>float("inf")</code>, Python\'s infinity')}, for it).</p>`,
     });
 
     const count = {};
@@ -55,8 +56,8 @@
     for (let round = 0; round <= k; round++) {
       tmp = prices.slice();
       r.step({
-        lines: [7, 8], views: views({ round, hot: ['round', 'flights allowed'] }),
-        html: `<p><b>Round ${round}</b> begins. Routes may now use up to ${round + 1} flight${round === 0 ? '' : 's'}${round === 0 ? '' : `: one more than the routes in <code>prices</code>, which use at most ${round}`}. <code>prices.clone()</code> makes a copy called <code>tmp</code>.</p>`
+        lines: [7, 8], views: views({ round, hot: [RN, 'flights allowed'] }),
+        html: `<p><b>Round ${round}</b> begins. Routes may now use up to ${round + 1} flight${round === 0 ? '' : 's'}${round === 0 ? '' : `: one more than the routes in <code>prices</code>, which use at most ${round}`}. <code>${L('prices.clone()', 'prices.copy()')}</code> makes a copy called <code>tmp</code>.</p>`
           + (round === 0
             ? `<p>For the whole round the code <b>reads</b> only from <code>prices</code> and <b>writes</b> only into <code>tmp</code>. That way every new price is an old route plus exactly one more flight.</p>`
             : `<p>As before, the round reads from <code>prices</code> and writes into <code>tmp</code>.</p>`),
@@ -108,7 +109,7 @@
       prices = tmp; tmp = null;
       r.step({
         lines: [15], views: views({ round, marks: Object.fromEntries(changed.map(i => [i, 'match'])) }),
-        html: `<p>Round ${round} has checked every flight. <code>prices = tmp</code> makes the copy the new <code>prices</code>${changed.length ? `; the green cities got cheaper in this round` : `; nothing changed in this round`}.</p><div class="calc">prices = [${prices.map(show).join(', ')}]</div><p>These are the cheapest prices using at most <b>${round + 1}</b> flight${round === 0 ? '' : 's'}. ${round < k ? `<code>round</code> ${round} is still below <code>k</code> = ${k}, so another round follows.` : `That was round <code>k</code> = ${k}, the last one.`}</p>`,
+        html: `<p>Round ${round} has checked every flight. <code>prices = tmp</code> makes the copy the new <code>prices</code>${changed.length ? `; the green cities got cheaper in this round` : `; nothing changed in this round`}.</p><div class="calc">prices = [${prices.map(show).join(', ')}]</div><p>These are the cheapest prices using at most <b>${round + 1}</b> flight${round === 0 ? '' : 's'}. ${round < k ? `<code>${RN}</code> ${round} is still below <code>k</code> = ${k}, so another round follows.` : `That was round <code>k</code> = ${k}, the last one.`}</p>`,
       });
     }
 
@@ -124,6 +125,10 @@
     return r.finish();
   }
 
+  const insight = from => `<span class="k">after round r: prices[c] = cheapest way to c with at most r + 1 flights</span>
+relax flight ${from} → to:
+  if prices[${from}] + cost &lt; tmp[to]:  tmp[to] = prices[${from}] + cost
+<span class="k">read prices, write tmp: one round = one more flight, never two</span>`;
   const triangle = [{ id: 0, x: 0, y: 85 }, { id: 1, x: 50, y: 5 }, { id: 2, x: 100, y: 85 }];
   AlgoLab.register({
     id: 'cheapest-flights-within-k-stops',
@@ -133,10 +138,7 @@
     goal: 'Find the lowest total ticket price from one city to another when you may change planes at most k times.',
     complexity: 'O(k × E) time · O(n) space',
     idea: 'Flights are one-way and have prices; find the cheapest trip from src to dst with at most k stops, so at most k + 1 flights. Listing every route is exponential, and the plain cheapest route may use too many flights. The Bellman-Ford idea: do k + 1 rounds, and in each round try every flight once, extending the routes of the previous round by one flight. Writing into a copy keeps a round from chaining two new flights.',
-    insight: `<span class="k">after round r: prices[c] = cheapest way to c with at most r + 1 flights</span>
-relax flight from → to:
-  if prices[from] + cost &lt; tmp[to]:  tmp[to] = prices[from] + cost
-<span class="k">read prices, write tmp: one round = one more flight, never two</span>`,
+    insight: both(insight('from'), insight('frm')),
     code: {
       lang: 'Java',
       lines: [

@@ -1,6 +1,6 @@
 /* Word Search II: put the words in a trie, then DFS from every cell, walking the trie in step with the board. */
 (function () {
-  const { recorder, esc } = AlgoLab;
+  const { recorder, esc, both } = AlgoLab;
 
   const RAW = [
     'List<String> res = new ArrayList<>();',
@@ -45,7 +45,8 @@
   const wrap = r0 => ({ step: o => r0.step({ ...o, lines: o.lines.flatMap(l => LMAP[l - 1]) }), finish: () => r0.finish() });
   const DIRS = [[1, 0, 'down', 30], [-1, 0, 'up', 31], [0, 1, 'right', 32], [0, -1, 'left', 33]];
 
-  function build({ board, words }) {
+  function build({ board, words }, L) {
+    const HASH = L(`'#'`, `"#"`);
     const R = board.length, C = board[0].length;
     const r = wrap(recorder(['Build the trie', 'Search the board']));
     const nodes = [{ id: 0, label: '•', children: [], kids: {}, word: null }];
@@ -111,7 +112,7 @@
       node.word = w;
       r.step({
         lines: [5, 6, 7, 8, 9, 10, 12], views: views({ trie: tm, tedge: te }),
-        html: `<p>Insert ${q(w)} letter by letter, starting at the top dot (the root).</p><p>${reused.length ? `The ${reused.length === 1 ? 'letter' : 'letters'} ${reused.map(x => `'${esc(x)}'`).join(', ')} already ${reused.length === 1 ? 'has a node' : 'have nodes'} from an earlier word, so ${reused.length === 1 ? 'it is' : 'they are'} reused. ` : ''}${made.length ? `New ${made.length === 1 ? 'node' : 'nodes'}: ${made.map(x => `'${esc(x)}'`).join(', ')}.` : 'No new node is needed.'} The last node stores the whole word in <code>node.word</code>, which marks "a word ends here".</p>${wi === 0 ? `<p>In the code each node has 26 slots, one per letter, and <code>c - 'a'</code> turns a letter into its slot number (a is 0, b is 1, …).</p>` : ''}`,
+        html: `<p>Insert ${q(w)} letter by letter, starting at the top dot (the root).</p><p>${reused.length ? `The ${reused.length === 1 ? 'letter' : 'letters'} ${reused.map(x => `'${esc(x)}'`).join(', ')} already ${reused.length === 1 ? 'has a node' : 'have nodes'} from an earlier word, so ${reused.length === 1 ? 'it is' : 'they are'} reused. ` : ''}${made.length ? `New ${made.length === 1 ? 'node' : 'nodes'}: ${made.map(x => `'${esc(x)}'`).join(', ')}.` : 'No new node is needed.'} The last node stores the whole word in <code>node.word</code>, which marks "a word ends here".</p>${wi === 0 ? L(`<p>In the code each node has 26 slots, one per letter, and <code>c - 'a'</code> turns a letter into its slot number (a is 0, b is 1, …).</p>`, `<p>In the code each node has a dictionary (a <code>dict</code>, Python's hash map) called <code>next</code>. It maps a letter to the child node for that letter, and it holds only the letters that really follow. <code>c not in node.next</code> asks "is there no child for this letter yet?".</p>`) : ''}`,
       });
     });
 
@@ -137,11 +138,11 @@
       const ch = board[a][b];
       const used = pathCells.some(([x, y]) => x === a && y === b);
       if (used) {
-        vr = a; vc = b; vch = '#';
+        vr = a; vc = b; vch = HASH;
         count({
           routine: rep('used'), recap: `${dir} from ${at(from[0], from[1])}: cell ${at(a, b)} already in use`,
           lines: [lineNo, 22, 23], views: views({ cell: [a, b, 'read'], hot: ['ch'] }),
-          html: `<p>${where} is ${at(a, b)}. <span class="no">That cell is already part of this path</span> (the code reads '#' there, not '${esc(ch)}'), and a cell may be used only once per word. Return.</p>`,
+          html: `<p>${where} is ${at(a, b)}. <span class="no">That cell is already part of this path</span> (the code reads ${HASH} there, not '${esc(ch)}'), and a cell may be used only once per word. Return.</p>`,
         });
         return;
       }
@@ -173,14 +174,14 @@
       let foundHtml = '', resMark = null;
       if (word) {
         res.push(word); cn.word = null; foundAt[child] = word; resMark = res.length - 1;
-        foundHtml = `<p><span class="eq">This trie node holds the word ${q(word)}: found.</span> Add it to <code>res</code>${saidFound ? '' : ' and wipe <code>node.word</code>, so the same word is not reported again if another path spells it'}. ${cn.children.length ? 'The node has children, so a longer word may still continue from here.' : ''}</p>`;
+        foundHtml = `<p><span class="eq">This trie node holds the word ${q(word)}: found.</span> Add it to <code>res</code>${saidFound ? '' : L(' and wipe <code>node.word</code>, so the same word is not reported again if another path spells it', ' and set <code>node.word</code> back to <code>None</code>, so the same word is not reported again if another path spells it')}. ${cn.children.length ? 'The node has children, so a longer word may still continue from here.' : ''}</p>`;
         saidFound = true;
       }
       const lead = from
         ? `<p>${where} is ${at(a, b)}, letter '${esc(ch)}'. <span class="eq">The trie node for "${esc(sofar)}" has a child '${esc(ch)}',</span> so "${esc(sofar + ch)}" still begins a word. Step onto the cell and down to that trie node.</p>`
         : `<p>${firstStart ? 'The board is scanned cell by cell, each one tried as the first letter of a word. ' : ''}Start at ${at(a, b)}, letter '${esc(ch)}'. <span class="eq">The root has a child '${esc(ch)}',</span> so some word starts with it. Step onto the cell and down to that trie node.</p>`;
       if (!from) firstStart = false;
-      const stepNote = saidStep ? '' : `<p>The cell is now marked as in use (the code writes '#' into it) so this path cannot come back to it. Next the method tries the four neighbours by calling itself. That is <b>recursion</b>: each call goes one cell further and then comes back here. Going as deep as possible before trying the next direction is called <b>DFS</b> (depth-first search).</p>`;
+      const stepNote = saidStep ? '' : `<p>The cell is now marked as in use (the code writes ${HASH} into it) so this path cannot come back to it. Next the ${L('method', 'function')} tries the four neighbours by calling itself. That is <b>recursion</b>: each call goes one cell further and then comes back here. Going as deep as possible before trying the next direction is called <b>DFS</b> (depth-first search).</p>`;
       saidStep = true;
       count({
         lines: word ? [lineNo, 22, 23, 24, 25, 26, 27, 29] : [lineNo, 22, 23, 24, 29],
@@ -207,11 +208,16 @@
     const missing = words.filter(w => !res.includes(w));
     r.step({
       phase: 1, lines: [17], done: true, views: views(),
-      answer: { label: 'Words found', text: res.length ? `[${res.join(', ')}]` : '[] (none)' },
+      answer: { label: 'Words found', text: res.length ? `[${L(res, res.map(w => `"${w}"`)).join(', ')}]` : '[] (none)' },
       html: `<p>Every cell has been tried as a starting point.</p><p>${res.length ? `<span class="eq">Found: ${res.map(q).join(', ')}.</span>` : `<span class="no">No word can be spelled on this board.</span>`}${missing.length && res.length ? ` Not on the board: ${missing.map(q).join(', ')}.` : ''}</p><p>This is complete because a path was dropped only when its letters began no word, a cell was already in use, or the board ended, and none of those can lead to a word.</p>`,
     });
     return r.finish();
   }
+
+  const insight = ends => `<span class="k">dfs(r, c, node): the path so far spells the letters from the root to node</span>
+off the board, cell in use, or no child for this letter → return
+${ends} → a whole word has been spelled: add it once
+<span class="k">mark the cell before the 4 calls, un-mark it after (backtrack)</span>`;
 
   AlgoLab.register({
     id: 'word-search-ii',
@@ -221,10 +227,7 @@
     goal: 'Find which words from a list can be traced on a letter board by moving between side-by-side cells, using each cell at most once per word.',
     complexity: 'O(R · C · 4 · 3^(L-1)) time · O(total letters) space  (L = longest word)',
     idea: 'Find every listed word that can be spelled along a path of neighbouring cells. Running a separate board search for each word repeats work. Store all words in a trie and run one depth-first search from each cell, moving down the trie with every step: if the trie has no child for the next letter, no word continues and the path is cut immediately.',
-    insight: `<span class="k">dfs(r, c, node): the path so far spells the letters from the root to node</span>
-off the board, cell in use, or no child for this letter → return
-node.word set → a whole word has been spelled: add it once
-<span class="k">mark the cell before the 4 calls, un-mark it after (backtrack)</span>`,
+    insight: both(insight('node.word set'), insight('node.word is not None')),
     code: { lang: 'Java', lines: CODE },
     presets: [
       { label: 'oath, eat, oak', values: { board: [['o', 'a', 'a', 'n'], ['e', 't', 'a', 'e'], ['i', 'h', 'k', 'r']], words: ['oath', 'eat', 'oak'] } },

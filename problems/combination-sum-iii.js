@@ -1,6 +1,6 @@
 /* Combination Sum III: pick exactly k different digits from 1..9 that add up to n. Backtracking in increasing order. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const CODE = [
     'static List<List<Integer>> res = new ArrayList<>();',
@@ -25,12 +25,13 @@
     '    }',
     '}',
   ];
-  const L = s => CODE.findIndex(l => l.includes(s)) + 1;
+  const LN = s => CODE.findIndex(l => l.includes(s)) + 1;
   const fmt = a => (a.length ? '[' + a.join(', ') + ']' : '[] (empty)');
   const tight = a => '[' + a.join(',') + ']';
   const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-  function build({ k, n }) {
+  function build({ k, n }, L) {
+    const SIZE = L('cur.size()', 'len(cur)');
     if (k < 1 || k > 4) throw new Error('k must be between 1 and 4.');
     if (n < 1 || n > 12) throw new Error('n must be between 1 and 12, so the tree fits on the page.');
     const r = recorder(['Backtrack']);
@@ -64,11 +65,11 @@
         { type: 'array', label: 'the digits 1 to 9', items: DIGITS, marks: dMarks, pointers: { d: d == null ? null : d - 1 }, showIndex: false },
         { type: 'array', label: `cur (the combination being built, needs ${k} digit${k > 1 ? 's' : ''})`, items: cur, marks: curMarks, showIndex: false, emptyText: '[ ]  (empty)' },
         { type: 'array', label: 'res (combinations saved so far)', items: res.map(tight), marks: Object.fromEntries(res.map((_, i) => [i, 'match'])), showIndex: false, emptyText: '(none yet)' },
-        { type: 'vars', items: { k, n, 'cur.size()': cur.length, remain }, hot: hot || [] },
+        { type: 'vars', items: { k, n, [SIZE]: cur.length, remain }, hot: hot || [] },
       ];
     };
     const ans = () => ({ label: 'Combinations saved', text: res.length ? res.map(tight).join(' ') : 'none yet' });
-    const setup = [L('combinationSum3('), L('dfs(1, k, n)')];
+    const setup = [LN('combinationSum3('), LN('dfs(1, k, n)')];
     const kd = `${k} different digit${k > 1 ? 's' : ''}`;
 
     r.step({
@@ -93,9 +94,9 @@
           state[id] = 'match';
           res.push(cur.slice());
           r.step({
-            lines: [L('cur.size() == k'), L('remain == 0'), L('save a copy'), L('        return;')], views: views(null, null, remain, ['cur.size()', 'remain']), answer: ans(),
+            lines: [LN('cur.size() == k'), LN('remain == 0'), LN('save a copy'), LN('        return;')], views: views(null, null, remain, [SIZE, 'remain']), answer: ans(),
             html: firstMatch
-              ? `<p>cur = ${fmt(cur)} now holds ${k} digit${k > 1 ? 's' : ''}, so no more may be added. This stopping point of a recursion is called a <b>base case</b>. <code>remain = 0</code>: nothing is missing.</p><div class="calc">${cur.join(' + ')} = <b>${n}</b></div><p><span class="eq">Save a copy of cur in res.</span> A copy, because cur keeps changing afterwards; storing cur itself would leave res pointing at a list that is later emptied. Then return to the caller.</p>`
+              ? `<p>cur = ${fmt(cur)} now holds ${k} digit${k > 1 ? 's' : ''}, so no more may be added. This stopping point of a recursion is called a <b>base case</b>. <code>remain = 0</code>: nothing is missing.</p><div class="calc">${cur.join(' + ')} = <b>${n}</b></div><p><span class="eq">Save a copy of cur in res.</span> ${L('', '<code>cur[:]</code> makes that copy. ')}A copy, because cur keeps changing afterwards; storing cur itself would leave res pointing at a list that is later emptied. Then return to the caller.</p>`
               : `<p>cur = ${fmt(cur)} holds ${k} digit${k > 1 ? 's' : ''} and <code>remain = 0</code>. <span class="eq">It adds up to ${n}: save a copy in res</span> and return.</p><div class="calc">${cur.join(' + ')} = <b>${n}</b></div>`,
           });
           firstMatch = false;
@@ -105,7 +106,7 @@
         const routine = rep('short', 2);
         r.step({
           routine, recap: `${fmt(cur)} has ${k} digits but sums to ${n - remain}, not ${n}: not saved`,
-          lines: [L('cur.size() == k'), L('remain == 0'), L('        return;')], views: views(null, null, remain, ['cur.size()', 'remain']), answer: ans(),
+          lines: [LN('cur.size() == k'), LN('remain == 0'), LN('        return;')], views: views(null, null, remain, [SIZE, 'remain']), answer: ans(),
           html: (firstShort
             ? `<p>cur = ${fmt(cur)} holds ${k} digit${k > 1 ? 's' : ''}, so no more may be added${firstMatch ? '. This stopping point of a recursion is called a <b>base case</b>' : ''}. But <code>remain = ${remain}</code>, not 0.</p>`
             : `<p>cur = ${fmt(cur)} holds ${k} digit${k > 1 ? 's' : ''}, but <code>remain = ${remain}</code>, not 0.</p>`)
@@ -123,7 +124,7 @@
           const routine = rep('prune', 3) && !zero;
           r.step({
             routine, recap: `${d} is more than the ${remain} still missing after ${fmt(cur)}: pruned`,
-            lines: [L('for (int d = start'), L('too big: prune')], views: views(d, 'bad', remain, []), answer: ans(),
+            lines: [LN('for (int d = start'), LN('too big: prune')], views: views(d, 'bad', remain, []), answer: ans(),
             html: (firstPrune
               ? `<p>With cur = ${fmt(cur)}, ${remain} is still missing. Try digit ${d}.</p><div class="calc"><span class="no">${d} &gt; ${remain}</span> → the sum would pass ${n}</div><p><span class="no">Pruned.</span> The red node is a branch that is cut off before it is explored. The loop goes upwards, so every later digit is bigger still and would fail too: <code>break</code> leaves the loop at once.</p>`
               : `<p>With cur = ${fmt(cur)}, ${remain} is still missing. Try digit ${d}. <span class="no">${d} &gt; ${remain}, pruned.</span> Later digits are bigger still, so <code>break</code>: ${cur.length ? `nothing more can follow ${fmt(cur)}` : `no digit from ${d} up can start a combination`}.</p>`)
@@ -138,7 +139,7 @@
         stack.push(child); cur.push(d);
         let extra = '';
         if (firstChoose) {
-          extra = `<p><b>Explore.</b> <code>dfs(${d + 1}, ${k}, ${remain - d})</code>: the method calls itself to pick the next digit. That is recursion: a method calling itself, and when the inner call finishes, the code comes back to this exact line and carries on.</p>`;
+          extra = `<p><b>Explore.</b> <code>${L(`dfs(${d + 1}, ${k}, ${remain - d})`, `dfs(${d + 1}, ${remain - d})`)}</code>: the ${L('method', 'function')} calls itself to pick the next digit. That is recursion: a ${L('method', 'function')} calling itself, and when the inner call finishes, the code comes back to this exact line and carries on.</p>`;
         } else if (firstNext && cur.length > 1) {
           firstNext = false;
           extra = `<p>This call was started with <code>start = ${start}</code>, one more than the digit before it. So a digit is never used twice, and a combination is always built smallest digit first: [${cur[0]}, ${d}] can appear but [${d}, ${cur[0]}] cannot, which means no set is found twice.</p>`;
@@ -146,7 +147,7 @@
         const routine = rep('choose', 4) && cur.length > 1;
         r.step({
           routine, recap: `chose ${d}: cur = ${fmt(cur)}, ${remain - d} still missing`,
-          lines: [L('for (int d = start'), L('// choose'), L('// explore')], views: views(d, 'cur', remain - d, ['remain']), answer: ans(),
+          lines: [LN('for (int d = start'), LN('// choose'), LN('// explore')], views: views(d, 'cur', remain - d, ['remain']), answer: ans(),
           html: (firstChoose
             ? `<p><b>Choose.</b> The loop starts at digit ${d}. It is not bigger than the ${remain} still missing, so add it: cur = ${fmt(cur)}, and a node "${d}" appears in the tree.</p>`
             : `<p>With cur = ${before}, ${remain} is still missing. Try digit ${d}: it fits, so choose it. cur = ${fmt(cur)}.</p>`)
@@ -166,9 +167,9 @@
               : `No digit is left to try after ${full}.`;
         r.step({
           routine: routineU, recap: `removed ${d}, cur back to ${fmt(cur)}`,
-          lines: [L('// undo')], views: views(d, null, remain, []), answer: ans(),
+          lines: [LN('// undo')], views: views(d, null, remain, []), answer: ans(),
           html: firstUndo
-            ? `<p>${reason} The inner call has returned, and the code is back in the call where cur was ${fmt(cur)}.</p><p><b>Undo.</b> <code>cur.remove(cur.size() - 1)</code> removes the last element, ${d}, so cur is ${fmt(cur)} again, exactly as it was before the choice. cur is one shared list, so without this line the ${d} would wrongly stay in everything tried next. ${state[child] === 'done' ? 'The grey node is a branch that is finished.' : 'The loop moves on to the next digit.'}</p>`
+            ? `<p>${reason} The inner call has returned, and the code is back in the call where cur was ${fmt(cur)}.</p><p><b>Undo.</b> <code>${L('cur.remove(cur.size() - 1)', 'cur.pop()')}</code> removes the last element, ${d}, so cur is ${fmt(cur)} again, exactly as it was before the choice. cur is one shared list, so without this line the ${d} would wrongly stay in everything tried next. ${state[child] === 'done' ? 'The grey node is a branch that is finished.' : 'The loop moves on to the next digit.'}</p>`
             : `<p>${reason} <b>Undo</b>: remove ${d}, so cur is back to ${fmt(cur)} with ${remain} missing. ${d === 9 ? '9 was the last digit, so this call is finished too.' : `The loop moves on to digit ${d + 1}.`}</p>`,
         });
         firstUndo = false;
@@ -180,7 +181,7 @@
     state[0] = 'done';
     stack.length = 0;
     r.step({
-      lines: [L('return res')], views: views(null, null, n, []), done: true,
+      lines: [LN('return res')], views: views(null, null, n, []), done: true,
       answer: { label: 'Combinations', text: res.length ? res.map(tight).join(' ') : 'none' },
       html: res.length
         ? `<p>The loop at the start has finished, so every branch has been explored or pruned.</p><p><span class="eq">${res.length} set${res.length > 1 ? 's' : ''} of ${kd} add${res.length > 1 ? '' : 's'} up to ${n}: ${res.map(fmt).join(', ')}.</span> Nothing is missed, because a branch is only cut when its sum would pass ${n}, and nothing is repeated, because each set is built smallest digit first in exactly one way.</p>`
@@ -188,6 +189,11 @@
     });
     return r.finish();
   }
+
+  const insight = full => `remain = n - sum of cur
+${full}   <span class="k">→ stop; save a copy only if remain == 0</span>
+d &gt; remain        <span class="k">→ break (later digits are bigger too)</span>
+dfs(d + 1, ...)   <span class="k">→ next digit must be larger: no reuse, no repeats</span>`;
 
   AlgoLab.register({
     id: 'combination-sum-iii',
@@ -197,10 +203,7 @@
     goal: 'Find every set of k different digits from 1 to 9 that adds up to n.',
     complexity: 'O(C(9, k) · k) time · O(k) space',
     idea: 'Find all sets of exactly k different digits, taken from 1 to 9, whose sum is n. Trying every ordered pick of k digits tests the same set many times over. Build the set one digit at a time in increasing order instead, so each set appears once, and cut a branch the moment the next digit is bigger than what is still missing.',
-    insight: `remain = n - sum of cur
-cur.size() == k   <span class="k">→ stop; save a copy only if remain == 0</span>
-d &gt; remain        <span class="k">→ break (later digits are bigger too)</span>
-dfs(d + 1, ...)   <span class="k">→ next digit must be larger: no reuse, no repeats</span>`,
+    insight: both(insight('cur.size() == k'), insight('len(cur) == k  ')),
     code: { lang: 'Java', lines: CODE },
     inputs: [
       { id: 'k', label: 'k, how many digits (1 to 4)', type: 'int', lo: 1, hi: 4, value: 3 },

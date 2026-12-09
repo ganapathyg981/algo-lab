@@ -1,6 +1,6 @@
 /* Rotting Oranges: multi-source breadth-first search, one round of the queue per minute. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const CODE = [
     'static int orangesRotting(int[][] grid) {',
@@ -34,7 +34,8 @@
   ];
   const DIRS = [['up', -1, 0], ['down', 1, 0], ['left', 0, -1], ['right', 0, 1]];
 
-  function build({ grid }) {
+  function build({ grid }, L) {
+    const TERN = L('fresh == 0 ? minutes : -1', 'minutes if fresh == 0 else -1');
     if (!Array.isArray(grid) || !grid.length || !Array.isArray(grid[0]) || !grid[0].length) throw new Error('The grid needs at least one cell.');
     const m = grid.length, n = grid[0].length;
     if (m > 5 || n > 6) throw new Error('The grid can have at most 5 rows and 6 columns.');
@@ -75,7 +76,7 @@
     });
     r.step({
       lines: [1, 2, 3, 4], views: views(), answer: ans(),
-      html: `<p><b>Reading the picture:</b> the <b>grid</b> is the input, and the code changes a 1 into a 2 when an orange rots; empty cells are faded. The <b>queue</b> is a waiting line that is first in, first out: cells join at the back and leave from the front. The chips show <code>fresh</code>, how many fresh oranges are left, <code>minutes</code>, the minutes passed, <code>size</code>, how many oranges spread in the current minute, and <code>i</code>, how many of those are done. Oranges waiting in the queue are purple, the one spreading now is blue, and those that have finished spreading are grey.</p>`,
+      html: `<p><b>Reading the picture:</b> the <b>grid</b> is the input, and the code changes a 1 into a 2 when an orange rots; empty cells are faded. The <b>queue</b>${L('', ' (in Python a <code>deque</code>, a list built for use at both ends)')} is a waiting line that is first in, first out: cells join at the back and leave from the front. The chips show <code>fresh</code>, how many fresh oranges are left, <code>minutes</code>, the minutes passed, <code>size</code>, how many oranges spread in the current minute, and <code>i</code>, how many of those are done. Oranges waiting in the queue are purple, the one spreading now is blue, and those that have finished spreading are grey.</p>`,
     });
 
     for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) {
@@ -85,7 +86,7 @@
     const starters = queue.length;
     r.step({
       phase: 0, lines: [5, 6, 7, 8], views: views({}, ['fresh']), answer: ans(),
-      html: `<p>The two loops look at every cell, row by row. Each rotten orange goes into the queue (<code>queue.offer</code> adds at the back, and <code>new int[]{r, c}</code> is a small two-number array holding a row and a column), and each fresh orange is counted.</p>`
+      html: `<p>The two loops look at every cell, row by row. Each rotten orange goes into the queue ${L('(<code>queue.offer</code> adds at the back, and <code>new int[]{r, c}</code> is a small two-number array holding a row and a column)', '(<code>queue.append</code> adds at the back, and <code>(r, c)</code> is a tuple, a fixed pair of numbers holding a row and a column)')}, and each fresh orange is counted.</p>`
         + `<div class="calc">queue: ${starters ? queue.map(([a, b]) => at(a, b)).join(', ') : 'empty'} · fresh = <b>${fresh}</b></div>`
         + `<p>Counting the fresh ones is how the code will know, at the end, whether every orange was reached.</p>`,
     });
@@ -101,7 +102,7 @@
       const minute = minutes + 1;
       r.step({
         phase: 1, lines: [11, 12], views: views({}, ['size']), answer: ans(),
-        html: `<p>${fresh} fresh orange${fresh === 1 ? ' is' : 's are'} left and the queue is not empty, so minute ${minute} begins. The queue holds exactly the oranges that are able to spread during this minute: ${queue.map(([a, b]) => at(a, b)).join(', ')}.</p><div class="calc">size = queue.size() = <b>${size}</b></div>`
+        html: `<p>${fresh} fresh orange${fresh === 1 ? ' is' : 's are'} left and the queue is not empty, so minute ${minute} begins. The queue holds exactly the oranges that are able to spread during this minute: ${queue.map(([a, b]) => at(a, b)).join(', ')}.</p><div class="calc">size = ${L('queue.size()', 'len(queue)')} = <b>${size}</b></div>`
           + (saidRound ? '' : `<p>The count is taken <b>before</b> anything is removed, because oranges that rot during this minute join the same queue, and they must wait: they only start spreading next minute.</p>`),
       });
       saidRound = true;
@@ -113,12 +114,12 @@
         const full = firstPoll;
         firstPoll = false;
         r.step({
-          routine: !full && idx > 0 && repeat('poll', 2), recap: `polled rotten orange ${at(row, col)}`,
+          routine: !full && idx > 0 && repeat('poll', 2), recap: L(`polled rotten orange ${at(row, col)}`, `took rotten orange ${at(row, col)} from the queue`),
           lines: [13, 14], views: views({}, ['i']), answer: ans(),
           html: full
-            ? `<p><code>queue.poll()</code> removes and returns the cell at the front: the rotten orange at ${at(row, col)}, number ${idx + 1} of ${size} in minute ${minute}.</p>`
+            ? `<p><code>${L('queue.poll()', 'queue.popleft()')}</code> removes and returns the cell at the front: the rotten orange at ${at(row, col)}, number ${idx + 1} of ${size} in minute ${minute}.</p>`
               + `<p>This way of searching is called <b>breadth-first search (BFS)</b>: handle cells in the order they were found, nearest first, using a queue. The orange now looks at its four neighbours, up, down, left and right, and rots every fresh one among them.</p>`
-            : `<p>Poll the front of the queue: the rotten orange at ${at(row, col)}, number ${idx + 1} of ${size} in minute ${minute}. It rots every fresh neighbour.</p>`,
+            : `<p>${L('Poll', 'Take')} the front of the queue: the rotten orange at ${at(row, col)}, number ${idx + 1} of ${size} in minute ${minute}. It rots every fresh neighbour.</p>`,
         });
         for (const [name, dr, dc] of DIRS) {
           const nr = row + dr, nc = col + dc, nkey = nr + ',' + nc;
@@ -170,12 +171,12 @@
       html = (minutes
         ? `<p>The loop stops because <code>fresh</code> is 0: nothing is left to rot${queue.length ? `, so the ${oranges(queue.length)} still in the queue never ${queue.length === 1 ? 'needs' : 'need'} a turn` : ''}. <span class="eq">Every orange is rotten after ${minutes} minute${minutes === 1 ? '' : 's'}.</span> The last to rot ${lastRotted.length === 1 ? 'is' : 'are'} shown in green.</p>`
         : `<p>There is no fresh orange to begin with, so the loop never runs. <span class="eq">The answer is 0 minutes.</span></p>`)
-        + `<p><code>fresh == 0 ? minutes : -1</code> reads "if fresh is 0, the answer is minutes, otherwise -1". This is correct because every round of the queue is exactly one minute of spreading, and an orange rots in the first round that reaches it, which is the earliest minute it can.</p>`;
+        + `<p><code>${TERN}</code> reads "if fresh is 0, the answer is minutes, otherwise -1". This is correct because every round of the queue is exactly one minute of spreading, and an orange rots in the first round that reaches it, which is the earliest minute it can.</p>`;
     } else {
       for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) if (g[i][j] === 1) extra[i + ',' + j] = 'bad';
       const stuck = Object.keys(extra).map(k => '(' + k.replace(',', ', ') + ')');
       html = `<p>The loop stops because the queue is empty: no rotten orange is left that could spread. <span class="no">But <code>fresh</code> is still ${fresh}</span>: ${stuck.join(', ')} ${stuck.length === 1 ? 'has' : 'have'} no path of oranges to a rotten one, so ${stuck.length === 1 ? 'it' : 'they'} can never rot.</p>`
-        + `<p><code>fresh == 0 ? minutes : -1</code> reads "if fresh is 0, the answer is minutes, otherwise -1", so the answer is -1. This is correct because the rot reached every orange it could, and the count shows that some were never reached.</p>`;
+        + `<p><code>${TERN}</code> reads "if fresh is 0, the answer is minutes, otherwise -1", so the answer is -1. This is correct because the rot reached every orange it could, and the count shows that some were never reached.</p>`;
     }
     r.step({
       phase: 2, lines: [27], views: views(extra, fresh === 0 ? ['minutes'] : ['fresh']), done: true,
@@ -193,10 +194,13 @@
     goal: 'Find how many minutes it takes for rot to spread to every orange in a grid, or learn that it never does.',
     complexity: 'O(m × n) time · O(m × n) space',
     idea: 'Each minute, every fresh orange next to a rotten one turns rotten. Rescanning the whole grid for every minute is slow. Put all rotten oranges into one queue and run a <b>breadth-first search</b> from all of them together: one round of the queue is one minute, and a counter of fresh oranges tells at the end whether any were never reached.',
-    insight: `<span class="k">start of a round: the queue holds the oranges that spread this minute</span>
+    insight: both(`<span class="k">start of a round: the queue holds the oranges that spread this minute</span>
 size = queue.size()   <span class="k">→ poll exactly that many</span>
 fresh neighbour → rotten, fresh--, joins the queue for the next minute
-<span class="k">end: fresh == 0 → minutes, otherwise -1</span>`,
+<span class="k">end: fresh == 0 → minutes, otherwise -1</span>`, `<span class="k">start of a round: the queue holds the oranges that spread this minute</span>
+size = len(queue)     <span class="k">→ popleft exactly that many</span>
+fresh neighbour → rotten, fresh -= 1, joins the queue for the next minute
+<span class="k">end: fresh == 0 → minutes, otherwise -1</span>`),
     code: { lang: 'Java', lines: CODE },
     inputs: [],
     presets: [

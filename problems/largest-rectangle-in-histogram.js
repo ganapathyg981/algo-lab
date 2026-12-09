@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ heights }) {
+  function build({ heights }, L) {
     const n = heights.length;
     const r = recorder(['Scan']);
     const stack = [];                 /* indices of bars still waiting, heights rising toward the top */
@@ -28,7 +28,7 @@
     });
     r.step({
       lines: [2, 3], views: views(null),
-      html: `<p><b>Reading the picture:</b> each bar in <code>heights</code> is one number, with its index underneath, and the pointer <b>i</b> marks the bar being read. The stack below holds the <b>indices</b> of bars that are still waiting to be measured, drawn with their heights; purple bars are the ones on the stack. When a bar is measured, the shaded band shows its rectangle. The chips show <code>h</code> (the height at <code>i</code>), the <code>height</code>, <code>left</code> edge and <code>width</code> of the rectangle being measured, and <code>best</code>, the largest area so far.</p>`,
+      html: `<p><b>Reading the picture:</b> each bar in <code>heights</code> is one number, with its index underneath, and the pointer <b>i</b> marks the bar being read. The stack below holds the <b>indices</b> of bars that are still waiting to be measured, drawn with their heights; purple bars are the ones on the stack. When a bar is measured, the shaded band shows its rectangle. The chips show <code>h</code> (the height at <code>i</code>), the <code>height</code>, <code>left</code> edge and <code>width</code> of the rectangle being measured, and <code>best</code>, the largest area so far.${L('', ' In the Python code the stack is a plain list: <code>stack.append(i)</code> pushes onto the end, <code>stack[-1]</code> reads the top and <code>stack.pop()</code> takes it off.')}</p>`,
     });
 
     let saidPush = false, saidPop = false, saidEnd = false, saidStop = false;

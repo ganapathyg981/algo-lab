@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ s }) {
+  function build({ s }, L) {
     const str = String(s).toLowerCase();
     if (!/^[a-z]+$/.test(str)) throw new Error('String: use letters a to z only.');
     const n = str.length;
@@ -39,7 +39,7 @@
     });
     r.step({
       lines: [2], views: views(),
-      html: `<p><b>Reading the picture:</b> the row <code>s</code> is the string, with positions (indices) counted from 0, and the pointer <code>i</code> marks the letter being read. The table <code>last</code> will hold, for each letter, the last index where it appears (the code stores this in an array of 26 numbers, one per letter of the alphabet; only the letters of this string are drawn). Later a shaded band from <code>start</code> to <code>end</code> will show the part being built, and <code>sizes</code> collects the lengths of the finished parts.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>s</code> is the string, with positions (indices) counted from 0, and the pointer <code>i</code> marks the letter being read. The table <code>last</code> will hold, for each letter, the last index where it appears (the code stores this in ${L('an array', 'a list')} of 26 numbers, one per letter of the alphabet; only the letters of this string are drawn). Later a shaded band from <code>start</code> to <code>end</code> will show the part being built, and <code>sizes</code> collects the lengths of the finished parts.</p>`,
     });
 
     /* ---- phase 1 ---- */
@@ -52,7 +52,8 @@
       r.step({
         phase: 0, routine, recap: `last['${c}'] set to ${i}`,
         lines: [3, 4], views: views({ i, cells: { [i]: 'cur' }, cols: { [c]: 'cur' } }),
-        html: (i === 0 ? `<p><code>s.charAt(i) - 'a'</code> turns a letter into a number: 'a' gives 0, 'b' gives 1, up to 'z' = 25. That number picks the letter's slot in <code>last</code>.</p>` : '')
+        html: (i === 0 ? L(`<p><code>s.charAt(i) - 'a'</code> turns a letter into a number: 'a' gives 0, 'b' gives 1, up to 'z' = 25. That number picks the letter's slot in <code>last</code>.</p>`,
+          `<p><code>ord</code> gives the code number of a character. So <code>ord(s[i]) - ord("a")</code> turns a letter into a number: "a" gives 0, "b" gives 1, up to "z" = 25. That number picks the letter's slot in <code>last</code>.</p>`) : '')
           + (kind === 'fresh'
             ? `<p>Index ${i} holds '${c}', seen for the first time. Write ${i} as its last index so far.</p>`
             : `<p>Index ${i} holds '${c}' again. Overwrite its entry: ${before} becomes ${i}. Because the walk goes left to right, the final value left in each slot is the letter's true last index.</p>`)

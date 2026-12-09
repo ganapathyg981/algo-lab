@@ -1,6 +1,6 @@
 /* Matchsticks to Square: backtracking, longest stick first, each stick tried on each of the four sides. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const CODE = [
     'static int[] sides = new int[4];',
@@ -33,7 +33,8 @@
     undo: L('-= sticks[i]'), brk: L('== 0) break'), fail: L('    return false;'),
   };
 
-  function build({ sticks }) {
+  function build({ sticks }, pick) {
+    const T = pick('true', 'True'), F = pick('false', 'False'), fn = pick('method', 'function');
     const K = 4, n = sticks.length;
     const r = recorder(['Check the total', 'Backtrack']);
     let count = 0;
@@ -73,20 +74,20 @@
 
     if (total % K !== 0) {
       step({
-        lines: [LN.sum, LN.div], views: views(null, null, { hot: ['total'] }), done: true, answer: { label: 'Can make a square', text: 'false' },
-        html: `<p>Add up all the sticks and divide by 4. The <code>%</code> sign gives the remainder of a division.</p><div class="calc">total = ${a.join(' + ')} = <b>${total}</b>, and ${total} % 4 = <b>${total % K}</b></div><p><span class="no">The total does not split into four equal whole sides</span>, so no square is possible. Return false without placing a single stick.</p>`,
+        lines: [LN.sum, LN.div], views: views(null, null, { hot: ['total'] }), done: true, answer: { label: 'Can make a square', text: F },
+        html: `<p>Add up all the sticks and divide by 4. The <code>%</code> sign gives the remainder of a division.</p><div class="calc">total = ${a.join(' + ')} = <b>${total}</b>, and ${total} % 4 = <b>${total % K}</b></div><p><span class="no">The total does not split into four equal whole sides</span>, so no square is possible. Return ${F} without placing a single stick.</p>`,
       });
       return r.finish();
     }
     step({
       lines: [LN.sum, LN.div], views: views(null, null, { hot: ['total'] }), answer: ans(),
-      html: `<p>Add up all the sticks and divide by 4. The <code>%</code> sign gives the remainder of a division, and here it is 0.</p><div class="calc">total = ${a.join(' + ')} = <b>${total}</b>, target = ${total} / 4 = <b>${target}</b></div><p>So every side must end at exactly ${target}. This does not yet prove a square exists; the sticks still have to fit.</p>`,
+      html: `<p>Add up all the sticks and divide by 4. The <code>%</code> sign gives the remainder of a division, and here it is 0.</p><div class="calc">total = ${a.join(' + ')} = <b>${total}</b>, target = ${total} ${pick('/', '//')} 4 = <b>${target}</b></div><p>${pick('', '<code>//</code> is division that keeps only the whole number. ')}So every side must end at exactly ${target}. This does not yet prove a square exists; the sticks still have to fit.</p>`,
     });
     a = a.slice().sort((x, y) => x - y);
     started = true;
     step({
       phase: 1, lines: [LN.sort, LN.start], views: views(n - 1, null, { hot: ['target per side', 'i'], stick: { [n - 1]: 'cur' } }), answer: ans(),
-      html: `<p>Sort the sticks. Java sorts from shortest to longest, so the code starts at the <b>right end</b>, <code>i = ${n - 1}</code>, and walks left: the longest stick, ${a[n - 1]}, is placed first.</p><p>Why longest first? A long stick fits in very few places, so a wrong choice is found out after a few steps. Placing short sticks first lets many wrong arrangements grow large before the long sticks expose them.</p>`,
+      html: `<p>Sort the sticks. ${pick('Java sorts', '<code>sticks.sort()</code> sorts')} from shortest to longest, so the code starts at the <b>right end</b>, <code>i = ${n - 1}</code>, and walks left: the longest stick, ${a[n - 1]}, is placed first.</p><p>Why longest first? A long stick fits in very few places, so a wrong choice is found out after a few steps. Placing short sticks first lets many wrong arrangements grow large before the long sticks expose them.</p>`,
     });
 
     /* Pacing: a placement or an undo is never routine. A "too long for this side" rejection is routine once it has
@@ -113,7 +114,7 @@
         const before = sides[j];
         sides[j] += s; holds[j].push(s); where[i] = j;
         const rec = saidRec ? (i > 0 ? `<b>Explore</b>: call <code>place</code> for the next stick, ${a[i - 1]} at index ${i - 1}.` : `<b>Explore</b>: call <code>place</code> with <code>i = -1</code>.`)
-          : `<b>Explore</b>: the method now calls itself for the next stick${i > 0 ? `, ${a[i - 1]} at index ${i - 1}` : ''}. This is recursion: a method calling itself, and coming back to this spot when that call is finished.`;
+          : `<b>Explore</b>: the ${fn} now calls itself for the next stick${i > 0 ? `, ${a[i - 1]} at index ${i - 1}` : ''}. This is recursion: a ${fn} calling itself, and coming back to this spot when that call is finished.`;
         saidRec = true;
         step({
           lines: [LN.loop, LN.full, LN.choose, LN.explore], views: views(i, j, { hot: ['j'], stick: { [i]: 'cur' }, side: { [j]: sides[j] === target ? 'match' : 'cur' } }), answer: ans(),
@@ -153,17 +154,22 @@
 
     if (out.ok) {
       step({
-        lines: [LN.base], views: views(-1, null, { hot: ['i'] }), done: true, answer: { label: 'Can make a square', text: 'true' },
-        html: `<p><code>i = -1</code>: there is no stick left to place. <span class="eq">Return true.</span> This is correct because every stick sits on a side, no side was ever allowed past ${target}, and four sides that are each at most ${target} and add up to ${total} must each be exactly ${target}.</p><div class="calc">${holds.map(h => h.join(' + ') + ' = ' + target).join('<br>')}</div>`,
+        lines: [LN.base], views: views(-1, null, { hot: ['i'] }), done: true, answer: { label: 'Can make a square', text: T },
+        html: `<p><code>i = -1</code>: there is no stick left to place. <span class="eq">Return ${T}.</span> This is correct because every stick sits on a side, no side was ever allowed past ${target}, and four sides that are each at most ${target} and add up to ${total} must each be exactly ${target}.</p><div class="calc">${holds.map(h => h.join(' + ') + ' = ' + target).join('<br>')}</div>`,
       });
     } else {
       step({
-        lines: [LN.fail], views: views(n - 1, null, { stick: { [n - 1]: 'bad' } }), done: true, answer: { label: 'Can make a square', text: 'false' },
-        html: `<p><span class="no">Return false.</span> ${out.why} The longest stick has to go on some side, and since empty sides are all alike, every arrangement has been ruled out, so no square exists.</p>`,
+        lines: [LN.fail], views: views(n - 1, null, { stick: { [n - 1]: 'bad' } }), done: true, answer: { label: 'Can make a square', text: F },
+        html: `<p><span class="no">Return ${F}.</span> ${out.why} The longest stick has to go on some side, and since empty sides are all alike, every arrangement has been ruled out, so no square exists.</p>`,
       });
     }
     return r.finish();
   }
+
+  const insight = div => `target = ${div}  <span class="k">(no square if total % 4 != 0)</span>
+<span class="k">choose</span>  sides[j] += stick   <span class="k">only if sides[j] + stick &lt;= target</span>
+<span class="k">undo</span>    sides[j] -= stick   <span class="k">when the later sticks do not fit</span>
+<span class="k">an empty side that failed: all empty sides fail, so break</span>`;
 
   AlgoLab.register({
     id: 'matchsticks-to-square',
@@ -173,10 +179,7 @@
     goal: 'Decide whether all the matchsticks can be laid out, unbroken and each used once, as the four equal sides of a square.',
     complexity: 'O(4ⁿ) time worst case · O(n) space',
     idea: 'Every stick must go on one of four sides, and all four sides must end at total / 4. Trying every assignment is 4ⁿ possibilities. Backtracking places one stick at a time, refuses a side the stick would overfill, and takes the stick back when the sticks after it cannot be placed. Placing the longest sticks first makes bad choices fail early.',
-    insight: `target = total / 4   <span class="k">(no square if total % 4 != 0)</span>
-<span class="k">choose</span>  sides[j] += stick   <span class="k">only if sides[j] + stick &lt;= target</span>
-<span class="k">undo</span>    sides[j] -= stick   <span class="k">when the later sticks do not fit</span>
-<span class="k">an empty side that failed: all empty sides fail, so break</span>`,
+    insight: both(insight('total / 4 '), insight('total // 4')),
     code: { lang: 'Java', lines: CODE },
     inputs: [
       { id: 'sticks', label: 'Stick lengths (4 to 8)', type: 'ints', max: 8, min: 4, lo: 1, hi: 20, value: [1, 1, 2, 2, 2] },
@@ -192,7 +195,7 @@
       { tone: 'match', label: 'accepted: a stick that is on a side, or a side that has reached the target' },
       { tone: 'bad', label: 'rejected: a side with too little room, or a stick taken back on undo' },
     ],
-    answerHint: 'true or false appears once every stick is placed or every option has failed',
+    answerHint: both('true or false appears once every stick is placed or every option has failed', 'True or False appears once every stick is placed or every option has failed'),
     openAt: 5,
     build,
   });

@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ prices }) {
+  function build({ prices }, L) {
     const n = prices.length;
     const r = recorder(['Prices arrive']);
     const stack = [];                          /* { price, span, day } */
@@ -25,7 +25,7 @@
     });
     r.step({
       lines: [2], views: views(null, null),
-      html: `<p><b>Reading the picture:</b> the top row holds the prices, and the pointer <code>today</code> marks the one that has just arrived (the code never sees later ones). The shaded band covers the days counted in today's span. The second row collects the span returned for each day. The chips show today's <code>price</code> and its <code>span</code> so far. At the bottom is the stack, newest pair on top. <code>Deque</code> is the Java class used as that stack, and each <code>int[]</code> in it holds two numbers: a price and its span.</p>`,
+      html: `<p><b>Reading the picture:</b> the top row holds the prices, and the pointer <code>today</code> marks the one that has just arrived (the code never sees later ones). The shaded band covers the days counted in today's span. The second row collects the span returned for each day. The chips show today's <code>price</code> and its <code>span</code> so far. At the bottom is the stack, newest pair on top. ${L('<code>Deque</code> is the Java class used as that stack, and each <code>int[]</code> in it holds two numbers: a price and its span.', 'In the code the stack is a plain Python list whose end is the top, and each item in it is a tuple <code>(price, span)</code>: two numbers kept together, a price and its span.')}</p>`,
     });
 
     let saidPop = false, saidBlock = false;

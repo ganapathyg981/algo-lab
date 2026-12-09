@@ -1,6 +1,6 @@
 /* Running Sum of 1d Array: each cell becomes itself plus the (already finished) cell on its left. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   function build({ nums }) {
     const orig = nums.slice(), a = nums.slice(), n = a.length;
@@ -59,6 +59,10 @@
     return r.finish();
   }
 
+  const insight = (name, pad) => `${name}[i] = nums[0] + ... + nums[i]
+             ${pad}= ${name}[i-1] + nums[i]
+<span class="k">walk left to right, so the left cell is already a finished total</span>`;
+
   AlgoLab.register({
     id: 'running-sum-of-1d-array',
     category: 'Arrays & Hashing',
@@ -67,9 +71,7 @@
     goal: 'Replace each number with the total of itself and everything before it.',
     complexity: 'O(n) time · O(1) extra space',
     idea: 'Turn a list into its running sums: position i gets the total of positions 0 to i. Adding from the start for every position takes about n² additions. But the total up to i is the total up to i - 1 plus one more number, and that earlier total is sitting in the cell on the left.',
-    insight: `runningSum[i] = nums[0] + ... + nums[i]
-             = runningSum[i-1] + nums[i]
-<span class="k">walk left to right, so the left cell is already a finished total</span>`,
+    insight: both(insight('runningSum', ''), insight('running_sum', ' ')),
     code: {
       lang: 'Java',
       lines: [

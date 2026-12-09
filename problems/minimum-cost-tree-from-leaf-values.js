@@ -1,9 +1,10 @@
 /* Minimum Cost Tree From Leaf Values: interval DP. dp[i][j] = cheapest tree whose leaves are arr[i..j], tried at every split k. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ arr }) {
+  function build({ arr }, L) {
     const a = arr.slice(), n = a.length;
+    const MX = L('max', 'max_leaf'), LEN = L('len', 'length');   /* the names each language's code uses */
     const r = recorder(['Largest leaf of every stretch', 'Cheapest tree of every stretch', 'Answer']);
     const mx = Array.from({ length: n }, () => Array(n).fill(null));
     const dp = Array.from({ length: n }, () => Array(n).fill(null));
@@ -20,9 +21,9 @@
     const views = (o = {}) => [
       { type: 'array', label: 'arr (the leaves, left to right)', items: a, marks: o.am || {}, pointers: { i: o.i ?? null, k: o.k ?? null, j: o.j ?? null },
         window: o.i != null ? [o.i, o.j] : undefined },
-      { type: 'grid', label: 'max[i][j] = largest leaf in arr[i..j]', cells: blank(mx), marks: { ...grey, ...(o.mm || {}) }, rowLabels, colLabels },
+      { type: 'grid', label: `${MX}[i][j] = largest leaf in arr[i..j]`, cells: blank(mx), marks: { ...grey, ...(o.mm || {}) }, rowLabels, colLabels },
       { type: 'grid', label: 'dp[i][j] = smallest cost of a tree whose leaves are arr[i..j]', cells: blank(dp), marks: { ...grey, ...(o.gm || {}) }, rowLabels, colLabels },
-      { type: 'vars', items: { len: o.len ?? '–', i: o.i ?? '–', j: o.j ?? '–', k: o.k ?? '–', cost: o.cost ?? '–' }, hot: o.hot || [] },
+      { type: 'vars', items: { [LEN]: o.len ?? '–', i: o.i ?? '–', j: o.j ?? '–', k: o.k ?? '–', cost: o.cost ?? '–' }, hot: o.hot || [] },
     ];
 
     r.step({
@@ -32,7 +33,7 @@
     });
     r.step({
       lines: [2, 3, 4], views: views(),
-      html: `<p><b>Reading the picture:</b> the row <code>arr</code> holds the leaves; pointers <code>i</code> and <code>j</code> with the shaded band mark the stretch being solved, called an <b>interval</b>, and <code>k</code> marks the last leaf of its left part. Both tables use row <code>i</code>, column <code>j</code> for the interval from leaf i to leaf j: <code>max</code> will hold its largest leaf, <code>dp</code> the cheapest tree over it. Grey cells have j left of i, which is not an interval. The chips show the interval length <code>len</code>, its ends, the cut <code>k</code> and the <code>cost</code> of the cut being tried.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>arr</code> holds the leaves; pointers <code>i</code> and <code>j</code> with the shaded band mark the stretch being solved, called an <b>interval</b>, and <code>k</code> marks the last leaf of its left part. Both tables use row <code>i</code>, column <code>j</code> for the interval from leaf i to leaf j: <code>${MX}</code> will hold its largest leaf, <code>dp</code> the cheapest tree over it. Grey cells have j left of i, which is not an interval. The chips show the interval length <code>${LEN}</code>, its ends, the cut <code>k</code> and the <code>cost</code> of the cut being tried.</p>`,
     });
 
     /* Helper table: the largest leaf of every interval. */
@@ -42,8 +43,8 @@
     const exJ = Math.min(n - 1, 2);
     r.step({
       lines: [5, 6, 7, 8], views: views({ mm: mmAll }),
-      html: `<p>First a helper table, filled in one go. A node's value needs the largest leaf of a group, so <code>max[i][j]</code> stores the largest number in <code>arr[i..j]</code>. A single leaf is its own largest (<code>max[i][i] = arr[i]</code>), and each row grows to the right by one leaf at a time: the largest of a longer stretch is the larger of the previous answer and the new leaf. <code>Math.max(a, b)</code> gives the larger of two numbers.</p>`
-        + `<div class="calc">max[0][0] = ${a[0]}${n > 1 ? `,  max[0][1] = max(${mx[0][0]}, ${a[1]}) = ${mx[0][1]}` : ''}${exJ >= 2 ? `,  max[0][2] = max(${mx[0][1]}, ${a[2]}) = ${mx[0][2]}` : ''}</div>`,
+      html: `<p>First a helper table, filled in one go. A node's value needs the largest leaf of a group, so <code>${MX}[i][j]</code> stores the largest number in <code>arr[i..j]</code>. A single leaf is its own largest (<code>${MX}[i][i] = arr[i]</code>), and each row grows to the right by one leaf at a time: the largest of a longer stretch is the larger of the previous answer and the new leaf. <code>${L('Math.max(a, b)', 'max(a, b)')}</code> gives the larger of two numbers.</p>`
+        + `<div class="calc">${MX}[0][0] = ${a[0]}${n > 1 ? `,  ${MX}[0][1] = max(${mx[0][0]}, ${a[1]}) = ${mx[0][1]}` : ''}${exJ >= 2 ? `,  ${MX}[0][2] = max(${mx[0][1]}, ${a[2]}) = ${mx[0][2]}` : ''}</div>`,
     });
 
     /* Base case: one leaf costs nothing. */
@@ -52,7 +53,7 @@
     r.step({
       phase: 1, lines: [4], views: views({ gm: gm0, len: 1 }),
       html: `<p>What a cell means: <code>dp[i][j]</code> is the smallest possible sum of non-leaf values in a tree whose leaves are exactly <code>arr[i..j]</code>.</p>`
-        + `<p>The <b>base case</b>, the cells that need no other cell, is an interval of one leaf (i = j). One leaf alone has no non-leaf node, so it costs 0. Java already fills a new <code>int</code> table with 0, which is why the code has no line for this.</p>`
+        + `<p>The <b>base case</b>, the cells that need no other cell, is an interval of one leaf (i = j). One leaf alone has no non-leaf node, so it costs 0. ${L('Java already fills a new <code>int</code> table with 0, which is why the code has no line for this.', 'The code already built the table full of 0 (<code>[[0] * n for _ in range(n)]</code>), which is why it has no other line for this.')}</p>`
         + `<div class="calc">${a.map((_, k) => `dp[${k}][${k}] = 0`).join('   ')}</div>`,
     });
 
@@ -83,10 +84,10 @@
             html: (explainRule
               ? `<p>Now intervals of length ${len}, and after them longer ones, so every cell needed is already filled. Interval ${i}..${j} holds the ${leaves(i, j)}. The top node of its tree must cut the leaves into a left part <code>arr[${i}..k]</code> and a right part <code>arr[k+1..${j}]</code>. Here the only cut is k = ${k}: ${leaves(i, k)} on the left, ${leaves(k + 1, j)} on the right.</p>`
                 + `<p>The cost of a cut has three pieces: the cheapest tree over the left part, <code>dp[${i}][${k}]</code> = ${dp[i][k]}; the cheapest tree over the right part, <code>dp[${k + 1}][${j}]</code> = ${dp[k + 1][j]}; and the top node itself, largest left leaf × largest right leaf = ${lm} × ${rm}. This is right because the two parts share no leaves, so each can be built in its own cheapest way without affecting the other.</p>`
-                + `<p>The code first sets the cell to <code>Integer.MAX_VALUE</code>, the largest <code>int</code>, meaning "no tree found yet", so the first cost always replaces it. <code>Math.min(a, b)</code> gives the smaller of two numbers.</p>`
+                + `<p>The code first sets the cell to ${L('<code>Integer.MAX_VALUE</code>, the largest <code>int</code>', '<code>float("inf")</code>, infinity, which is larger than every number')}, meaning "no tree found yet", so the first cost always replaces it. <code>${L('Math.min(a, b)', 'min(a, b)')}</code> gives the smaller of two numbers.</p>`
               : `<p>${head}Cut at k = ${k}: ${leaves(i, k)} on the left, ${leaves(k + 1, j)} on the right. The top node is ${lm} × ${rm} = ${node}.</p>`
                 + (explainMore ? `<p>This interval has more than one possible cut, so every k from ${i} to ${j - 1} is tried and the cell keeps the cheapest. Nothing can be missed, because every tree over these leaves has its top node at one of those cuts.</p>` : ''))
-              + `<div class="calc">cost = dp[${i}][${k}] + dp[${k + 1}][${j}] + max[${i}][${k}] × max[${k + 1}][${j}] = ${dp[i][k]} + ${dp[k + 1][j]} + ${lm} × ${rm} = <b>${cost}</b></div>`
+              + `<div class="calc">cost = dp[${i}][${k}] + dp[${k + 1}][${j}] + ${MX}[${i}][${k}] × ${MX}[${k + 1}][${j}] = ${dp[i][k]} + ${dp[k + 1][j]} + ${lm} × ${rm} = <b>${cost}</b></div>`
               + `<div class="calc">dp[${i}][${j}] = <b>${dp[i][j]}</b>  ${verdict}</div>`,
           });
         }
@@ -113,6 +114,12 @@
     return r.finish();
   }
 
+  const insight = mx => `dp[i][j] = cheapest tree whose leaves are arr[i..j]
+dp[i][i] = 0                               <span class="k">one leaf, no node</span>
+dp[i][j] = min over k in i..j-1 of
+   dp[i][k] + dp[k+1][j] + ${mx}[i][k] × ${mx}[k+1][j]
+<span class="k">left tree + right tree + the node that joins them</span>`;
+
   AlgoLab.register({
     id: 'minimum-cost-tree-from-leaf-values',
     category: '2-D DP',
@@ -121,11 +128,7 @@
     goal: 'Arrange a row of numbers as the leaves of a tree so that the sum of all the joining nodes, each worth largest-left-leaf × largest-right-leaf, is as small as possible.',
     complexity: 'O(n³) time · O(n²) space',
     idea: 'The numbers are the leaves of a binary tree, in order. Every non-leaf node has a left and a right subtree and is worth the largest leaf on its left times the largest leaf on its right. The number of tree shapes grows explosively, so trying them all is hopeless. But the top node of any tree simply cuts the row of leaves into a left stretch and a right stretch, and each stretch is then the same problem again, only smaller. So solve every stretch once, shortest first, trying every cut. (A faster greedy with a stack exists; the interval DP is shown because each cell has a plain meaning and the rule is easy to check.)',
-    insight: `dp[i][j] = cheapest tree whose leaves are arr[i..j]
-dp[i][i] = 0                               <span class="k">one leaf, no node</span>
-dp[i][j] = min over k in i..j-1 of
-   dp[i][k] + dp[k+1][j] + max[i][k] × max[k+1][j]
-<span class="k">left tree + right tree + the node that joins them</span>`,
+    insight: both(insight('max'), insight('max_leaf')),
     code: {
       lang: 'Java',
       lines: [

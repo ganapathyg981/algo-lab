@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ nums, target }) {
+  function build({ nums, target }, L) {
     const a = [...new Set(nums)].sort((x, y) => x - y);   /* the problem gives distinct numbers in sorted order */
     const n = a.length;
     const r = recorder(['Search']);
@@ -32,8 +32,9 @@
       if (rounds) saidRounding = true;
       r.step({
         lines: [3, 4], views: views(mid, { [mid]: 'read' }),
-        html: `<p>${lo === hi ? `The window is down to position ${lo}. Look at it.` : `The window is positions ${lo} to ${hi}. Look at its middle.`}</p><div class="calc">mid = ${lo} + (${hi} - ${lo}) / 2 = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}, nums[${mid}] = <b>${a[mid]}</b></div>`
-          + (rounds ? `<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>` : ''),
+        html: `<p>${lo === hi ? `The window is down to position ${lo}. Look at it.` : `The window is positions ${lo} to ${hi}. Look at its middle.`}</p><div class="calc">${L(`mid = ${lo} + (${hi} - ${lo}) / 2`, `mid = (${lo} + ${hi}) // 2`)} = <b>${mid}</b>${rounds ? L(' (integer division rounds down)', ' (// rounds down)') : ''}, nums[${mid}] = <b>${a[mid]}</b></div>`
+          + (rounds ? L(`<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>`,
+            `<p>${lo + hi} / 2 is ${(lo + hi) / 2}, but <code>//</code> is Python's floor division: it drops the fraction, so the result is ${mid}.</p>`) : ''),
       });
       if (a[mid] === target) {
         found = mid;

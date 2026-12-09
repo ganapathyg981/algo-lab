@@ -1,8 +1,8 @@
 /* Assign Cookies: sort both lists, then give the smallest cookie that is big enough to the least greedy child. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ g, s }) {
+  function build({ g, s }, L) {
     let kids = g.slice(), cookies = s.slice();
     const r = recorder(['Sort', 'Hand out cookies']);
     /* the answer strip shows only what a step carries, so every step carries the running answer */
@@ -34,7 +34,7 @@
     sorted = true;
     step({
       lines: [2, 3, 4], views: views({ ptr: true, hot: ['child', 'cookie'] }),
-      html: `<p><code>Arrays.sort</code> puts both lists in order, smallest first: children [${kids.join(', ')}], cookies [${cookies.join(', ')}].</p>`
+      html: `<p>${L('<code>Arrays.sort</code> puts both lists in order', '<code>g.sort()</code> and <code>s.sort()</code> put both lists in order')}, smallest first: children [${kids.join(', ')}], cookies [${cookies.join(', ')}].</p>`
         + `<p>Both pointers start at index 0: the child who needs the least, and the smallest cookie. Because <code>child</code> only moves forward when a child gets a cookie, its value is also the count of content children.</p>`,
     });
 
@@ -50,7 +50,7 @@
           phase: 1, lines: [5, 6, 7, 9], views: views({ ptr: true, hot: ['child', 'cookie', 'children content'] }),
           answer: { label: 'Content so far', text: child },
           html: `<p>Offer cookie ${k0} (size ${size}) to child ${c0} (needs ${need}).</p><div class="calc">s[${k0}] &gt;= g[${c0}] → ${size} &gt;= ${need} → <b>yes, big enough</b></div>`
-            + `<p><span class="eq">The child takes it and is content.</span> ${saidFeed ? 'Both pointers move on.' : `Both pointers move on: <code>child++</code> to the next child, <code>cookie++</code> because this cookie is used. (<code>++</code> adds 1.)`}</p>`,
+            + `<p><span class="eq">The child takes it and is content.</span> ${saidFeed ? 'Both pointers move on.' : `Both pointers move on: <code>${L('child++', 'child += 1')}</code> to the next child, <code>${L('cookie++', 'cookie += 1')}</code> because this cookie is used.${L(' (<code>++</code> adds 1.)', '')}`}</p>`,
         });
         saidFeed = true;
       } else {
@@ -79,6 +79,11 @@
     return r.finish();
   }
 
+  const insight = (feed, skip) => `<span class="k">both lists sorted, child = least greedy child still waiting</span>
+s[cookie] &gt;= g[child]   <span class="k">→ content: ${feed}</span>
+s[cookie] &lt;  g[child]   <span class="k">→ too small for everyone left: ${skip}</span>
+<span class="k">answer = child (how many were served)</span>`;
+
   AlgoLab.register({
     id: 'assign-cookies',
     category: 'Greedy',
@@ -87,10 +92,7 @@
     goal: 'Hand out cookies so that as many children as possible get one that is big enough for them.',
     complexity: 'O(n log n) time · O(1) space',
     idea: 'Each child needs a cookie of at least a certain size; each cookie feeds one child. Trying every pairing is exponential. Sort both lists and walk them with two pointers: a cookie that is too small for the least greedy child is useless to everyone, and a cookie that fits is best spent right there.',
-    insight: `<span class="k">both lists sorted, child = least greedy child still waiting</span>
-s[cookie] &gt;= g[child]   <span class="k">→ content: child++, cookie++</span>
-s[cookie] &lt;  g[child]   <span class="k">→ too small for everyone left: cookie++</span>
-<span class="k">answer = child (how many were served)</span>`,
+    insight: both(insight('child++, cookie++', 'cookie++'), insight('child += 1, cookie += 1', 'cookie += 1')),
     code: {
       lang: 'Java',
       lines: [

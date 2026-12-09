@@ -1,6 +1,6 @@
 /* Trie: insert words, then search a word and test it as a prefix. */
 (function () {
-  const { recorder, esc } = AlgoLab;
+  const { recorder, esc, both } = AlgoLab;
 
   const CODE = [
     'class Trie {',
@@ -37,17 +37,19 @@
     '    }',
     '}',
   ];
-  const L = s => CODE.findIndex(l => l.includes(s)) + 1;
+  const at = s => CODE.findIndex(l => l.includes(s)) + 1;
   const LN = {
-    insert: L('void insert'), insRoot: L('TrieNode node = root;'), insFor: L('word.toCharArray'), k: L('int k'),
-    create: L('if (node.next[k] == null)'), make: L('node.next[k] = new TrieNode()'), move: L('node = node.next[k]'), end: L('node.end = true'),
-    search: L('boolean search'), sWalk: L('walk(word)'), sRet: L('node != null && node.end'),
-    starts: L('boolean startsWith'), pRet: L('walk(prefix)'),
-    walk: L('TrieNode walk'), wRoot: CODE.lastIndexOf('        TrieNode node = root;') + 1, wFor: L('s.toCharArray'),
-    wMove: L("node.next[c - 'a']"), wNull: L('return null'), wRet: L('return node;'),
+    insert: at('void insert'), insRoot: at('TrieNode node = root;'), insFor: at('word.toCharArray'), k: at('int k'),
+    create: at('if (node.next[k] == null)'), make: at('node.next[k] = new TrieNode()'), move: at('node = node.next[k]'), end: at('node.end = true'),
+    search: at('boolean search'), sWalk: at('walk(word)'), sRet: at('node != null && node.end'),
+    starts: at('boolean startsWith'), pRet: at('walk(prefix)'),
+    walk: at('TrieNode walk'), wRoot: CODE.lastIndexOf('        TrieNode node = root;') + 1, wFor: at('s.toCharArray'),
+    wMove: at("node.next[c - 'a']"), wNull: at('return null'), wRet: at('return node;'),
   };
 
-  function build({ words, query }) {
+  function build({ words, query }, L) {
+    const NIL = L('null', 'None'), SW = L('startsWith', 'starts_with');
+    const B = v => L(String(v), v ? 'True' : 'False');
     query = String(query).toLowerCase();
     if (!/^[a-z]+$/.test(query)) throw new Error('Query: use letters a to z only.');
 
@@ -74,11 +76,11 @@
 
     setVars('–', '', null); vars.word = '–';
     r.step({
-      phase: 0, lines: [L('class Trie'), L('TrieNode root')], views: views({ 0: 'cur' }),
+      phase: 0, lines: [at('class Trie'), at('TrieNode root')], views: views({ 0: 'cur' }),
       html: `<p>Goal: store the ${words.length === 1 ? 'word' : words.length + ' words'} ${words.map(w => `"${esc(w)}"`).join(', ')}, then answer two questions about <b>"${esc(query)}"</b>: is it one of the stored words, and does any stored word start with it? The start of a word is called a prefix.</p><p>Plan: insert each word one letter at a time, reusing nodes that already exist, then walk "${esc(query)}" down the same paths.</p>`,
     });
     r.step({
-      phase: 0, lines: [L('class Trie'), L('TrieNode root')], views: views({ 0: 'cur' }),
+      phase: 0, lines: [at('class Trie'), at('TrieNode root')], views: views({ 0: 'cur' }),
       html: `<p>Reading the picture: the <b>trie</b> is a tree that so far has only its empty top node •, called the root. Each node added below it is one letter, and the path from the top down to a node spells a prefix. A node gets the note <b>end</b> when a whole word finishes there. The chips show <code>call</code> (the operation running), <code>word</code>, and <code>letter number</code> and <code>c</code>, the position (counted from 0) and the letter being handled.</p>`,
     });
 
@@ -89,7 +91,7 @@
     const repeat = kind => (seen[kind] = (seen[kind] || 0) + 1) > 2;
     const under = s => s ? `under "${esc(s)}"` : 'under the root';
     let kSaid = false;
-    const kNote = () => { if (kSaid) return ''; kSaid = true; return ` In the code, <code>k = c - 'a'</code> turns the letter into a number from 0 to 25, used as the slot in <code>next[]</code>.`; };
+    const kNote = () => { if (kSaid) return ''; kSaid = true; return L(` In the code, <code>k = c - 'a'</code> turns the letter into a number from 0 to 25, used as the slot in <code>next[]</code>.`, ` In the code, each node's <code>next</code> is a dictionary (a <code>dict</code>, Python's hash map) from a letter to the child node. The letter itself is the key: <code>node.next[c]</code>.`); };
 
     /* ---- insert ---- */
     words.forEach((word, wi) => {
@@ -157,7 +159,7 @@
         views: views({ 0: 'cur' }), answer: phase === 2 ? ansSearch : undefined,
         html: phase === 1
           ? `<p>Now <code>search("${esc(query)}")</code>: is "${esc(query)}" one of the inserted words? Walk down from the root, following one child per letter.</p>`
-          : `<p>Now <code>startsWith("${esc(query)}")</code>: does any inserted word begin with "${esc(query)}"? It is the same walk from the root. Only the final test differs.</p>`,
+          : `<p>Now <code>${SW}("${esc(query)}")</code>: does any inserted word begin with "${esc(query)}"? It is the same walk from the root. Only the final test differs.</p>`,
       });
       for (let i = 0; i < query.length; i++) {
         const c = query[i], from = node, next = nodes[node].kids[c];
@@ -165,7 +167,7 @@
         if (next == null) {
           r.step({
             lines: [LN.wFor, LN.wMove, LN.wNull], views: views({ [from]: 'bad' }), answer: phase === 2 ? ansSearch : undefined,
-            html: `<p>Letter ${i} is <b>'${c}'</b>. ${from === 0 ? 'The root' : `The node for "${esc(query.slice(0, i))}"`} has no child for '${c}'. <span class="no">No inserted word begins with ${spelled(query, i)}</span>, so the walk returns null.</p>`,
+            html: `<p>Letter ${i} is <b>'${c}'</b>. ${from === 0 ? 'The root' : `The node for "${esc(query.slice(0, i))}"`} has no child for '${c}'. <span class="no">No inserted word begins with ${spelled(query, i)}</span>, so the walk returns ${NIL}.</p>`,
           });
           return null;
         }
@@ -183,42 +185,44 @@
     let ansSearch;
     const s = walk(1, 'search');
     const found = s != null && !!ends[s];
-    ansSearch = { label: 'Result', text: `search("${query}") = ${found}` };
+    ansSearch = { label: 'Result', text: `search("${query}") = ${B(found)}` };
     setVars('search', query, null);
     r.step({
       phase: 1, lines: s == null ? [LN.sRet] : [LN.wRet, LN.sRet], views: views(s == null ? {} : { [s]: found ? 'cur' : 'bad' }), answer: ansSearch,
       html: s == null
-        ? `<p>The walk fell off the trie, so <code>node</code> is null. <span class="no">search("${esc(query)}") returns false.</span></p>`
+        ? `<p>The walk fell off the trie, so <code>node</code> is ${NIL}. <span class="no">search("${esc(query)}") returns ${B(false)}.</span></p>`
         : found
-          ? `<p>The walk used every letter and stopped on the node for "${esc(query)}", the one highlighted now. That node is marked as the end of a word: it carries the note <b>end</b>. <span class="eq">"${esc(query)}" was inserted as a whole word, so search returns true.</span></p>`
-          : `<p>The walk used every letter, so the node for "${esc(query)}" exists. But it is <b>not</b> marked as the end of a word: it has no <b>end</b> note. "${esc(query)}" is only the beginning of a longer word. <span class="no">search("${esc(query)}") returns false.</span></p>`,
+          ? `<p>The walk used every letter and stopped on the node for "${esc(query)}", the one highlighted now. That node is marked as the end of a word: it carries the note <b>end</b>. <span class="eq">"${esc(query)}" was inserted as a whole word, so search returns ${B(true)}.</span></p>`
+          : `<p>The walk used every letter, so the node for "${esc(query)}" exists. But it is <b>not</b> marked as the end of a word: it has no <b>end</b> note. "${esc(query)}" is only the beginning of a longer word. <span class="no">search("${esc(query)}") returns ${B(false)}.</span></p>`,
     });
 
     /* ---- startsWith ---- */
-    const p = walk(2, 'startsWith');
+    const p = walk(2, SW);
     const pre = p != null;
-    setVars('startsWith', query, null);
+    setVars(SW, query, null);
     r.step({
       phase: 2, lines: pre ? [LN.wRet, LN.pRet] : [LN.pRet], views: views(pre ? { [p]: 'cur' } : {}), done: true,
-      answer: { label: 'Result', text: `search("${query}") = ${found} · startsWith("${query}") = ${pre}` },
+      answer: { label: 'Result', text: `search("${query}") = ${B(found)} · ${SW}("${query}") = ${B(pre)}` },
       html: pre
-        ? `<p>The walk used every letter without falling off and stopped on the node for "${esc(query)}", the one highlighted now. ${ends[p] ? 'That node happens to be marked as the end of a word (note <b>end</b>).' : 'That node exists but is not marked as the end of a word.'} For a prefix that is enough: the end mark does not matter, because any node on a path has at least one word below it or ending at it. <span class="eq">startsWith("${esc(query)}") returns true.</span></p>`
-        : `<p>The walk returned null, so no path spells "${esc(query)}". <span class="no">startsWith("${esc(query)}") returns false.</span></p>`,
+        ? `<p>The walk used every letter without falling off and stopped on the node for "${esc(query)}", the one highlighted now. ${ends[p] ? 'That node happens to be marked as the end of a word (note <b>end</b>).' : 'That node exists but is not marked as the end of a word.'} For a prefix that is enough: the end mark does not matter, because any node on a path has at least one word below it or ending at it. <span class="eq">${SW}("${esc(query)}") returns ${B(true)}.</span></p>`
+        : `<p>The walk returned ${NIL}, so no path spells "${esc(query)}". <span class="no">${SW}("${esc(query)}") returns ${B(false)}.</span></p>`,
     });
     return r.finish();
   }
+
+  const insight = sw => `<span class="k">the path from the root to a node spells a prefix of some inserted word</span>
+search(w)      <span class="k">→ path exists AND last node is marked end</span>
+${sw} <span class="k">→ path exists</span>`;
 
   AlgoLab.register({
     id: 'trie',
     category: 'Tries',
     title: 'Trie (Prefix Tree)',
-    subtitle: 'Insert, search and startsWith, one node per letter',
+    subtitle: both('Insert, search and startsWith, one node per letter', 'Insert, search and starts_with, one node per letter'),
     goal: 'Store a set of words so you can quickly tell whether a word is in the set and whether any word starts with given letters.',
     complexity: 'O(L) time per operation, L = word length',
     idea: 'Store a set of words so that you can ask "is this word present?" and "does any word start with this prefix?". A hash set answers the first question but not the second without scanning every word. A trie shares common beginnings between words, so both questions become one walk down from the root.',
-    insight: `<span class="k">the path from the root to a node spells a prefix of some inserted word</span>
-search(w)      <span class="k">→ path exists AND last node is marked end</span>
-startsWith(p)  <span class="k">→ path exists</span>`,
+    insight: both(insight('startsWith(p) '), insight('starts_with(p)')),
     code: { lang: 'Java', lines: CODE },
     inputs: [
       { id: 'words', label: 'Words to insert (up to 5, each up to 5 letters)', type: 'words', max: 5, maxLen: 5, value: ['app', 'apple', 'bat', 'bad'] },
@@ -235,7 +239,7 @@ startsWith(p)  <span class="k">→ path exists</span>`,
       { tone: 'match', label: 'accepted: a whole word ends here' },
       { tone: 'bad', label: 'rejected: the search fails at this node' },
     ],
-    answerHint: 'search and startsWith results appear after the inserts',
+    answerHint: both('search and startsWith results appear after the inserts', 'search and starts_with results appear after the inserts'),
     openAt: 30,
     build,
   });

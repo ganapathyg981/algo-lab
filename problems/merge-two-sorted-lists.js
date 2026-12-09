@@ -1,15 +1,16 @@
 /* Merge Two Sorted Lists: a dummy head, and a tail pointer that always takes the smaller front node. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ list1, list2 }) {
+  function build({ list1, list2 }, L) {
+    const NUL = L('null', 'None');
     const A = list1.slice().sort((x, y) => x - y), B = list2.slice().sort((x, y) => x - y);
     const r = recorder(['Take the smaller front node', 'Attach the leftover']);
     let i = 0, j = 0;                      /* list1 / list2 as indexes into A / B; length = null */
     const merged = [];                     /* values hanging after the dummy node, in order */
     let finished = false;
-    const nm = (arr, k) => (k < arr.length ? String(arr[k]) : 'null');
-    const chain = arr => (arr.length ? arr.join(' → ') + ' → null' : 'null (an empty list)');
+    const nm = (arr, k) => (k < arr.length ? String(arr[k]) : NUL);
+    const chain = arr => (arr.length ? arr.join(' → ') + ` → ${NUL}` : `${NUL} (an empty list)`);
 
     const views = (o = {}) => {
       const mA = {}, mB = {}, mM = {};
@@ -35,7 +36,7 @@
     });
     r.step({
       lines: [2, 3], views: views(),  answer: ans(),
-      html: `<p><b>Reading the picture:</b> each box is a node and each arrow is its <code>.next</code>; <b>null</b> means "no node". <code>list1</code> and <code>list2</code> are pointers (names that refer to one node) on the front node not yet taken from each list.</p>`
+      html: `<p><b>Reading the picture:</b> each box is a node and each arrow is its <code>.next</code>; <b>${NUL}</b> means "no node". <code>list1</code> and <code>list2</code> are pointers (names that refer to one node) on the front node not yet taken from each list.</p>`
         + `<p>The third row is the result. It starts with a <b>dummy node</b>: an extra node with no real value, created only so that the result always has a node to attach to, even before the first real node is chosen. <code>tail</code> points at the last node of the result so far. The chips repeat the three pointers.</p>`,
     });
 
@@ -50,7 +51,7 @@
       r.step({
         routine, recap: `compared ${A[i]} with ${B[j]}: ${takeA ? A[i] : B[j]} is taken next`,
         lines: [4, 5], views: views({ a: { [i]: 'read' }, b: { [j]: 'read' } }), answer: ans(),
-        html: `<p>Both lists still have nodes, so compare the two fronts.</p><div class="calc">list1.val = ${A[i]}, list2.val = ${B[j]} → ${A[i]} &lt;= ${B[j]} is <b>${takeA}</b></div>`
+        html: `<p>Both lists still have nodes, so compare the two fronts.</p><div class="calc">list1.val = ${A[i]}, list2.val = ${B[j]} → ${A[i]} &lt;= ${B[j]} is <b>${L(takeA, takeA ? 'True' : 'False')}</b></div>`
           + (firstTie ? `<p>The two values are equal. <code>&lt;=</code> means "smaller or equal", so a tie takes the node from <code>list1</code>. Either choice keeps the result sorted.</p>`
             : `<p>${takeA ? A[i] : B[j]} is the smaller front, and nothing left in either list is smaller than it, so it is the next node of the result.</p>`),
       });
@@ -77,8 +78,8 @@
     const before = merged.length, tailName = before ? merged[before - 1] : 'dummy';
     const emptyBoth = !A.length && !B.length;
     const why = !A.length && !B.length ? 'Both lists are empty'
-      : (i >= A.length ? (A.length ? `<code>list1</code> is null: every node of list1 is used` : `<code>list1</code> is null from the start, because list1 is empty`)
-        : (B.length ? `<code>list2</code> is null: every node of list2 is used` : `<code>list2</code> is null from the start, because list2 is empty`));
+      : (i >= A.length ? (A.length ? `<code>list1</code> is ${NUL}: every node of list1 is used` : `<code>list1</code> is ${NUL} from the start, because list1 is empty`)
+        : (B.length ? `<code>list2</code> is ${NUL}: every node of list2 is used` : `<code>list2</code> is ${NUL} from the start, because list2 is empty`));
     rest.forEach(x => merged.push(x));
     const si = i, sj = j;
     finished = true;
@@ -91,14 +92,14 @@
       html: `<p>${why}, so the loop stops.</p>`
         + (rest.length
           ? `<p>The other list still holds ${rest.join(' → ')}. These nodes are already sorted and already linked to each other, and all of them are at least as large as ${tailName === 'dummy' ? 'anything taken so far' : tailName}. One link attaches the whole leftover at once.</p><div class="calc">${tailName}.next = <b>${rest[0]}</b></div>`
-          : `<p>${emptyBoth ? 'There is nothing to attach' : 'The other list is empty too'}: <code>tail.next</code> is set to <b>null</b>, which ends the result.</p><div class="calc">${tailName}.next = <b>null</b></div>`),
+          : `<p>${emptyBoth ? 'There is nothing to attach' : 'The other list is empty too'}: <code>tail.next</code> is set to <b>${NUL}</b>, which ends the result.</p><div class="calc">${tailName}.next = <b>${NUL}</b></div>`),
     });
     r.step({
       lines: [16], views: views({ final: true, tail: before }), done: true,
-      answer: { label: 'Merged list', text: merged.length ? merged.join(' → ') : 'null (empty list)' },
+      answer: { label: 'Merged list', text: merged.length ? merged.join(' → ') : `${NUL} (empty list)` },
       html: merged.length
-        ? `<p><span class="eq">Return <code>dummy.next</code>, the node ${merged[0]}.</span> The dummy node itself is not part of the answer, it only gave the first real node something to hang on.</p><div class="calc">${merged.join(' → ')} → null</div><p>This is sorted because every node was the smallest one not yet taken at the moment it was attached.</p>`
-        : `<p><span class="eq">Return <code>dummy.next</code>, which is null.</span> Two empty lists merge into an empty list. The dummy node made this case work with no extra code, because there was always a node to set <code>.next</code> on.</p>`,
+        ? `<p><span class="eq">Return <code>dummy.next</code>, the node ${merged[0]}.</span> The dummy node itself is not part of the answer, it only gave the first real node something to hang on.</p><div class="calc">${merged.join(' → ')} → ${NUL}</div><p>This is sorted because every node was the smallest one not yet taken at the moment it was attached.</p>`
+        : `<p><span class="eq">Return <code>dummy.next</code>, which is ${NUL}.</span> Two empty lists merge into an empty list. The dummy node made this case work with no extra code, because there was always a node to set <code>.next</code> on.</p>`,
     });
     return r.finish();
   }

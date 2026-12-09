@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ nums, target }) {
+  function build({ nums, target }, L) {
     const a = nums.slice(), n = a.length;
     const total = a.reduce((x, y) => x + y, 0);
     if (total > 6) throw new Error('Keep the sum of the numbers at 6 or less, so the table fits on the page.');
@@ -38,24 +38,24 @@
     if (Math.abs(target) > total) {
       r.step({
         phase: 2, lines: [2, 3, 4], views: views(null, null, {}, ['total']), done: true, answer: { label: 'Ways', text: 0 },
-        html: `<p>First add up all the numbers. The line <code>for (int x : nums)</code> means "for each number x in nums".</p><div class="calc">total = ${a.join(' + ')} = <b>${total}</b></div>`
-          + `<p>With every sign set to + the sum is ${total}, and with every sign set to - it is ${-total}. No choice of signs can leave that range. <code>Math.abs(target)</code> is the target without its sign, ${Math.abs(target)}, and it is larger than ${total}.</p>`
+        html: `<p>First add up all the numbers. The line <code>${L('for (int x : nums)', 'for x in nums')}</code> means "for each number x in nums".</p><div class="calc">total = ${a.join(' + ')} = <b>${total}</b></div>`
+          + `<p>With every sign set to + the sum is ${total}, and with every sign set to - it is ${-total}. No choice of signs can leave that range. <code>${L('Math.abs(target)', 'abs(target)')}</code> is the target without its sign, ${Math.abs(target)}, and it is larger than ${total}.</p>`
           + `<p><span class="no">${target} is out of reach, so there are 0 ways.</span> This is correct because every result of ${expr} lies between ${-total} and ${total}, and the table is not even needed.</p>`,
       });
       return r.finish();
     }
     r.step({
       lines: [2, 3, 4], views: views(null, null, {}, ['total']),
-      html: `<p>First add up all the numbers. The line <code>for (int x : nums)</code> means "for each number x in nums".</p><div class="calc">total = ${a.join(' + ')} = <b>${total}</b></div>`
+      html: `<p>First add up all the numbers. The line <code>${L('for (int x : nums)', 'for x in nums')}</code> means "for each number x in nums".</p><div class="calc">total = ${a.join(' + ')} = <b>${total}</b></div>`
         + `<p>With every sign set to + the sum is ${total}, with every sign set to - it is ${-total}. So every possible sum lies from ${-total} to ${total}, and those are the table's columns. The target ${target} is inside that range, so the code goes on.</p>`
-        + `<p>A Java array cannot have a negative position, so the code stores sum <code>s</code> at position <code>s + total</code>. The picture labels each column with the sum itself.</p>`,
+        + `<p>${L('A Java array cannot have a negative position', 'In a Python list a negative position counts back from the end, which is not what is wanted here')}, so the code stores sum <code>s</code> at position <code>s + total</code>. The picture labels each column with the sum itself.</p>`,
     });
 
     for (let c = 0; c < W; c++) dp[0][c] = 0;
     dp[0][col(0)] = 1;
     r.step({
       lines: [5, 6, 7], views: views(0, null, { ['0,' + col(0)]: 'cur' }),
-      html: `<p>Row 0 is the <b>base case</b>: a row filled directly, without looking at other cells, because nothing comes before it. With no numbers used yet, the sum is 0, and there is exactly one way to have that: write nothing. No other sum is possible, so the rest of row 0 is 0. Java fills a new <code>int</code> table with zeros by itself.</p>`
+      html: `<p>Row 0 is the <b>base case</b>: a row filled directly, without looking at other cells, because nothing comes before it. With no numbers used yet, the sum is 0, and there is exactly one way to have that: write nothing. No other sum is possible, so the rest of row 0 is 0. ${L('Java fills a new <code>int</code> table with zeros by itself.', 'The code built the table already full of zeros.')}</p>`
         + `<div class="calc">dp[0][0] = <b>1</b></div>`,
     });
 

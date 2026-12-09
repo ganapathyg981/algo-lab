@@ -1,8 +1,8 @@
 /* Boats to Save People: sort by weight, pair the heaviest with the lightest when they fit. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ people, limit }) {
+  function build({ people, limit }, L) {
     if (!people.length) throw new Error('Give at least one person.');
     if (people.some(w => w > limit)) throw new Error('Every person must weigh at most the limit, or no boat can carry them.');
     const a = people.slice().sort((x, y) => x - y), n = a.length;
@@ -49,7 +49,7 @@
         r.step({
           phase: 1, lines: [5, 6, 7, 8], views: views({ hot: ['boats'], noPtr: true }, { [at]: 'match' }),
           answer: { label: 'Boats', text: boats },
-          html: `<p><code>l</code> and <code>r</code> were both on index ${at}: one person is left, weighing ${w}, with nobody to share with. Line 6 ends up adding this weight to itself, but whichever way that check goes, <code>r</code> moves left, one boat is counted, and the loop ends.</p><div class="calc">boats = ${boats - 1} + 1 = <b>${boats}</b></div>`,
+          html: `<p><code>l</code> and <code>r</code> were both on index ${at}: one person is left, weighing ${w}, with nobody to share with. ${L('Line 6', 'The <code>if</code> check')} ends up adding this weight to itself, but whichever way that check goes, <code>r</code> moves left, one boat is counted, and the loop ends.</p><div class="calc">boats = ${boats - 1} + 1 = <b>${boats}</b></div>`,
         });
         break;
       }
@@ -100,6 +100,11 @@
     return r.finish();
   }
 
+  const insight = (both2, dec) => `<span class="k">sorted; l = lightest waiting, r = heaviest waiting</span>
+people[l] + people[r] &lt;= limit  <span class="k">→ they share: ${both2}</span>
+otherwise                       <span class="k">→ the heaviest goes alone: ${dec}</span>
+<span class="k">one boat is counted either way</span>`;
+
   AlgoLab.register({
     id: 'boats-to-save-people',
     category: 'Two Pointers',
@@ -108,10 +113,7 @@
     goal: 'Carry everyone using the fewest boats, when a boat takes at most two people and has a weight limit.',
     complexity: 'O(n log n) time for the sort · O(1) extra space',
     idea: 'Each boat holds at most two people and at most <code>limit</code> weight. Trying every way to pair people is hopeless. Sort by weight and look at the heaviest person left: if the lightest person left fits beside them, pair them; if not, nobody fits, so the heaviest goes alone. Either way one boat leaves.',
-    insight: `<span class="k">sorted; l = lightest waiting, r = heaviest waiting</span>
-people[l] + people[r] &lt;= limit  <span class="k">→ they share: l++, r--</span>
-otherwise                       <span class="k">→ the heaviest goes alone: r--</span>
-<span class="k">one boat is counted either way</span>`,
+    insight: both(insight('l++, r--', 'r--'), insight('l += 1, r -= 1', 'r -= 1')),
     code: {
       lang: 'Java',
       lines: [

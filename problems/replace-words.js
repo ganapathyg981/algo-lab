@@ -1,6 +1,6 @@
 /* Replace Words: put the roots in a trie, then walk each sentence word down it and stop at the first end mark. */
 (function () {
-  const { recorder, esc } = AlgoLab;
+  const { recorder, esc, both } = AlgoLab;
 
   const CODE = [
     '// TrieNode: TrieNode[26] next, boolean end',
@@ -34,16 +34,16 @@
     '    return word;',
     '}',
   ];
-  const L = s => CODE.findIndex(l => l.includes(s)) + 1;
+  const at = s => CODE.findIndex(l => l.includes(s)) + 1;
   const LN = {
-    sig: L('static String replaceWords'), trie: L('TrieNode trie = new'), forRoot: L('for (String root'), insNode: L('        TrieNode node = trie;'),
-    insFor: L('root.toCharArray'), ifNull: L('== null)'), make: L('] = new TrieNode()'), move: L('node = node.next[c'), end: L('node.end = true'),
-    out: L('StringBuilder out'), forWord: L('sentence.split'), space: L('out.length()'), append: L('out.append(shortestRoot'), ret: L('return out.toString'),
-    sr: L('static String shortestRoot'), srNode: CODE.lastIndexOf('    TrieNode node = trie;') + 1, srFor: L('i < word.length()'), srMove: L('word.charAt(i)'),
-    srNull: L('if (node == null) return word'), srEnd: L('if (node.end) return'), srWord: CODE.lastIndexOf('    return word;') + 1,
+    sig: at('static String replaceWords'), trie: at('TrieNode trie = new'), forRoot: at('for (String root'), insNode: at('        TrieNode node = trie;'),
+    insFor: at('root.toCharArray'), ifNull: at('== null)'), make: at('] = new TrieNode()'), move: at('node = node.next[c'), end: at('node.end = true'),
+    out: at('StringBuilder out'), forWord: at('sentence.split'), space: at('out.length()'), append: at('out.append(shortestRoot'), ret: at('return out.toString'),
+    sr: at('static String shortestRoot'), srNode: CODE.lastIndexOf('    TrieNode node = trie;') + 1, srFor: at('i < word.length()'), srMove: at('word.charAt(i)'),
+    srNull: at('if (node == null) return word'), srEnd: at('if (node.end) return'), srWord: CODE.lastIndexOf('    return word;') + 1,
   };
 
-  function build({ dictionary, sentence }) {
+  function build({ dictionary, sentence }, L) {
     const dict = dictionary.slice(), words = sentence.slice();
     if (!dict.length) throw new Error('Give at least one root.');
     if (!words.length) throw new Error('Give at least one sentence word.');
@@ -65,7 +65,7 @@
           nodes: nodes.map(n => ({ id: n.id, label: n.label, children: n.children })),
           marks: { ...marks, ...(extra || {}) }, notes, edgeMarks: edges || {} },
         { type: 'array', label: 'sentence, cut into words', items: words, marks: sm, pointers: { word: wi }, showIndex: false },
-        { type: 'array', label: 'out (the new sentence)', items: out, marks: Object.fromEntries(out.map((_, k) => [k, status[k]])), showIndex: false, emptyText: '(empty so far)' },
+        { type: 'array', label: L('out (the new sentence)', 'out (the words of the new sentence)'), items: out, marks: Object.fromEntries(out.map((_, k) => [k, status[k]])), showIndex: false, emptyText: '(empty so far)' },
         { type: 'vars', items: vars, hot },
       ];
     };
@@ -85,7 +85,7 @@
     const repeat = kind => (seen[kind] = (seen[kind] || 0) + 1) > 2;
     const under = s => (s ? `under "${esc(s)}"` : 'under the top node');
     let kSaid = false;
-    const kNote = () => { if (kSaid) return ''; kSaid = true; return ` In the code, <code>c - 'a'</code> turns the letter into a number from 0 to 25, the slot for that letter in the node's array <code>next</code>.`; };
+    const kNote = () => { if (kSaid) return ''; kSaid = true; return L(` In the code, <code>c - 'a'</code> turns the letter into a number from 0 to 25, the slot for that letter in the node's array <code>next</code>.`, ` In the code, each node's <code>next</code> is a <code>dict</code> (Python's hash map) from a letter to the child node. The letter itself is the key: <code>node.next[c]</code>.`); };
     const pl = k => `${k} ${k === 1 ? 'node' : 'nodes'}`;
 
     /* ---- phase 0: insert the roots ---- */
@@ -133,7 +133,7 @@
 
     /* ---- phase 1: walk every sentence word ---- */
     let outSaid = false;
-    const outNote = () => { if (outSaid) return ''; outSaid = true; return ` <code>out</code> is a <code>StringBuilder</code>, Java's tool for building a string piece by piece. A space is added before every word except the first.`; };
+    const outNote = () => { if (outSaid) return ''; outSaid = true; return L(` <code>out</code> is a <code>StringBuilder</code>, Java's tool for building a string piece by piece. A space is added before every word except the first.`, ` <code>out</code> is a list, and <code>out.append</code> adds the word at its end. When all words are in, <code>" ".join(out)</code> glues them into one string with a space between them.`); };
     const ansNow = () => ({ label: 'Sentence so far', text: out.length ? out.join(' ') : '(empty)' });
     const start = i => (i === 0 ? [LN.forWord, LN.sr, LN.srNode] : []);
     words.forEach((word, k) => {
@@ -143,7 +143,7 @@
         const c = word[i], from = node, next = nodes[node].kids[c];
         setVars(word, i);
         const intro = i === 0
-          ? `<p>${k === 0 ? `The trie is ready. Now the sentence: <code>split(" ")</code> cuts it into its ${words.length} word${words.length === 1 ? '' : 's'}. ` : ''}Word ${k + 1} of ${words.length} is <b>${q(word)}</b>. <code>shortestRoot</code> walks it down the trie from the top node.</p>`
+          ? `<p>${k === 0 ? `The trie is ready. Now the sentence: <code>split(" ")</code> cuts it into its ${words.length} word${words.length === 1 ? '' : 's'}. ` : ''}Word ${k + 1} of ${words.length} is <b>${q(word)}</b>. <code>${L('shortestRoot', 'shortest_root')}</code> walks it down the trie from the top node.</p>`
           : '';
         if (next == null) {
           out.push(word); status[k] = 'done';
@@ -158,7 +158,7 @@
           out.push(root); status[k] = 'match';
           r.step({
             phase: 1, lines: [...start(i), LN.srFor, LN.srMove, LN.srNull, LN.srEnd, LN.space, LN.append], views: views({ [node]: 'cur' }, { [from + '>' + node]: 'cur' }), answer: ansNow(),
-            html: intro + `<p>Letter ${i} is <b>'${c}'</b>. The child exists, so step down, and this node carries the <b>end</b> mark: the letters walked so far, ${q(root)}, are a whole root.</p><div class="calc">"${esc(word)}".substring(0, ${i} + 1) = <b>"${esc(root)}"</b></div><p><span class="eq">${root === word ? `The word is the root itself, so ${q(root)} goes into <code>out</code>.` : `${q(word)} is replaced by ${q(root)}.`}</span> The walk stops at the first end mark it meets, and a longer root would lie further down, so this is the shortest root.${outNote()}</p>`,
+            html: intro + `<p>Letter ${i} is <b>'${c}'</b>. The child exists, so step down, and this node carries the <b>end</b> mark: the letters walked so far, ${q(root)}, are a whole root.</p><div class="calc">"${esc(word)}"${L(`.substring(0, ${i} + 1)`, `[:${i} + 1]`)} = <b>"${esc(root)}"</b></div><p><span class="eq">${root === word ? `The word is the root itself, so ${q(root)} goes into <code>out</code>.` : `${q(word)} is replaced by ${q(root)}.`}</span> The walk stops at the first end mark it meets, and a longer root would lie further down, so this is the shortest root.${outNote()}</p>`,
           });
           settled = true;
         } else {

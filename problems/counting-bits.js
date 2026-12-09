@@ -7,7 +7,7 @@
   const sumOf = n => WORTH.filter((w, c) => bits(n)[c] === '1').join(' + ') || '0';
   const BLANK = Array(W).fill('');
 
-  function build({ n }) {
+  function build({ n }, L) {
     const r = recorder(['Fill dp']);
     const dp = Array(n + 1).fill('');
     const dpMarks = {};
@@ -40,7 +40,7 @@
     dp[0] = 0; dpMarks[0] = 'done';
     r.step({
       lines: [2], views: views('n', n, null, {}, null, { 0: 'match' }, none),
-      html: `<p><code>new int[${n} + 1]</code> makes ${n + 1} boxes, numbered 0 to ${n}, all holding 0 (drawn empty until they are filled in). Box 0 is already right: the number 0 is ${bs(0)}, which has no 1s, so <code>dp[0] = 0</code>. This is the <b>base case</b>, the one answer known without any work, and every other answer builds on it.</p>`,
+      html: `<p><code>${L(`new int[${n} + 1]`, `[0] * (${n} + 1)`)}</code> makes ${n + 1} boxes, numbered 0 to ${n}, all holding 0 (drawn empty until they are filled in). Box 0 is already right: the number 0 is ${bs(0)}, which has no 1s, so <code>dp[0] = 0</code>. This is the <b>base case</b>, the one answer known without any work, and every other answer builds on it.</p>`,
     });
 
     for (let i = 1; i <= n; i++) {

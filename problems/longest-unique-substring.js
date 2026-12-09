@@ -2,7 +2,8 @@
 (function () {
   const { recorder, esc } = AlgoLab;
 
-  function build({ text }) {
+  function build({ text }, L) {
+    const WL = L('window length', 'window size'), BL = L('bestLen', 'best_len');
     const s = String(text);
     const n = s.length;
     const chars = [...new Set(s)];                  /* fixed column order, so the map view never jumps */
@@ -30,7 +31,7 @@
           window: o.final ? undefined : hasWin && winEnd >= left ? [left, winEnd] : undefined },
         { type: 'grid', label: 'last: index where each character was last seen', colLabels: chars.map(c => `'${c}'`), rowLabels: ['index'],
           cells: [chars.map(c => (last[c] == null ? '–' : last[c]))], marks: lm },
-        { type: 'vars', items: { left, right: right ?? '–', 'window length': hasWin && !o.before ? winEnd - left + 1 : '–', bestLen,
+        { type: 'vars', items: { left, right: right ?? '–', [WL]: hasWin && !o.before ? winEnd - left + 1 : '–', [BL]: bestLen,
           best: `"${s.substr(bestStart, bestLen)}"` }, hot: o.hot || [] },
       ];
     };
@@ -42,7 +43,7 @@
     });
     r.step({
       lines: [2, 3], views: views(null),
-      html: `<p><b>Reading the picture:</b> the row <code>s</code> is the string, one character per cell, with positions (indices) counted from 0. <code>left</code> and <code>right</code> are pointers, markers on the two ends of the window, which is drawn as a shaded band. The table <code>last</code> (a map in the code: a lookup table from a character to a number) records the index where each character was last seen. The chips show <code>left</code>, <code>right</code>, the <code>window length</code>, and the longest window so far: <code>best</code> and its length <code>bestLen</code>.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>s</code> is the string, one character per cell, with positions (indices) counted from 0. <code>left</code> and <code>right</code> are pointers, markers on the two ends of the window, which is drawn as a shaded band. The table <code>last</code> (${L('a map in the code', 'a dictionary in the code, a <code>dict</code>, Python\'s hash map')}: a lookup table from a character to a number) records the index where each character was last seen. The chips show <code>left</code>, <code>right</code>, the <code>${WL}</code>${L('', ' (its length)')}, and the longest window so far: <code>best</code> and its length <code>${BL}</code>.</p>`,
     });
 
     for (let right = 0; right < n; right++) {
@@ -86,14 +87,14 @@
         const old = bestLen;
         bestLen = len; bestStart = left;
         r.step({
-          lines: [9, 10, 11, 12], views: views(right, { marks: { [right]: 'cur' }, mapMarks: { ['0,' + k]: 'cur' }, hot: ['bestLen', 'best'] }),
+          lines: [9, 10, 11, 12], views: views(right, { marks: { [right]: 'cur' }, mapMarks: { ['0,' + k]: 'cur' }, hot: [BL, 'best'] }),
           answer: soFar(),
-          html: `<p>Record <code>last[${q(c)}] = ${right}</code>. The window is ${win}.</p><div class="calc">length = ${right} - ${left} + 1 = <b>${len}</b> &gt; ${old}  <span class="eq">new best</span></div>`,
+          html: `<p>Record <code>last[${q(c)}] = ${right}</code>. The window is ${win}.</p><div class="calc">${L('length', 'size')} = ${right} - ${left} + 1 = <b>${len}</b> &gt; ${old}  <span class="eq">new best</span></div>`,
         });
       } else {
         r.step({
           routine, recap: `last[${q(c)}] set to ${right}; the window is now ${win}, length ${len}, best stays ${bestLen}`, answer: soFar(), lines: [9, 10], views: views(right, { marks: { [right]: 'cur' }, mapMarks: { ['0,' + k]: 'cur' } }),
-          html: `<p>Record <code>last[${q(c)}] = ${right}</code>. The window is ${win}.</p><div class="calc">length = ${right} - ${left} + 1 = <b>${len}</b>, not more than ${bestLen}  <span class="rd">best stays</span></div>`,
+          html: `<p>Record <code>last[${q(c)}] = ${right}</code>. The window is ${win}.</p><div class="calc">${L('length', 'size')} = ${right} - ${left} + 1 = <b>${len}</b>, not more than ${bestLen}  <span class="rd">best stays</span></div>`,
         });
       }
     }

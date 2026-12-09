@@ -1,25 +1,21 @@
-res = []  #@1
-cur = []  #@2
-
-
 def combine(n: int, k: int) -> list[list[int]]:  #@4
-    global res
-    res = []  # start fresh on every call
-    dfs(n, k, 1)  #@5
+    res = []  #@1
+    cur = []  #@2
+
+    def dfs(start: int) -> None:  #@9
+        if len(cur) == k:  #@10
+            res.append(cur[:])  # save a copy  #@11
+            return  #@12
+        need = k - len(cur)  #@14
+        if n - start + 1 < need:  # too few left: prune  #@15
+            return  #@15
+        for i in range(start, n + 1):  #@16
+            cur.append(i)  # choose  #@17
+            dfs(i + 1)  # explore  #@18
+            cur.pop()  # undo  #@19
+
+    dfs(1)  #@5
     return res  #@6
-
-
-def dfs(n: int, k: int, start: int) -> None:  #@9
-    if len(cur) == k:  #@10
-        res.append(cur[:])  # save a copy  #@11
-        return  #@12
-    need = k - len(cur)  #@14
-    if n - start + 1 < need:  # too few left: prune  #@15
-        return  #@15
-    for i in range(start, n + 1):  #@16
-        cur.append(i)  # choose  #@17
-        dfs(n, k, i + 1)  # explore  #@18
-        cur.pop()  # undo  #@19
 
 # ---- tests (not shown in the app) ----
 assert combine(4, 2) == [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]

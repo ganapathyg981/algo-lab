@@ -39,7 +39,7 @@
   const wrap = r0 => ({ step: o => r0.step({ ...o, lines: o.lines.flatMap(l => LMAP[l - 1]) }), finish: () => r0.finish() });
   const fmt = x => String(parseFloat(x.toFixed(4)));
 
-  function build({ equations, values, queries, pos }) {
+  function build({ equations, values, queries, pos }, L) {
     const ids = Object.keys(pos);
     const nodes = ids.map(id => ({ id, x: pos[id][0], y: pos[id][1] }));
     const adj = {};                          /* node -> [[next, weight], ...] in insertion order */
@@ -92,7 +92,7 @@
       edges.push({ a, b, w: fmt(v), directed: true }, { a: b, b: a, w: fmt(1 / v), directed: true });
       r.step({
         lines: [5, 6, 7, 8], views: views({ nodeMarks: { [a]: 'cur', [b]: 'cur' }, edgeMarks: { [a + '-' + b]: 'cur', [b + '-' + a]: 'cur' }, cell: [a, b, 'cur'] }),
-        html: `<p>Equation ${i}: ${esc(a)} / ${esc(b)} = ${fmt(v)}. Store it as an edge ${esc(a)} → ${esc(b)} with weight ${fmt(v)}.</p><p>Flipping a division flips its value, so also store the way back, ${esc(b)} → ${esc(a)}:</p><div class="calc">${esc(b)} / ${esc(a)} = 1 / ${fmt(v)} = <b>${fmt(1 / v)}</b></div>${i === 0 ? `<p><code>adj</code> is a hash map (a lookup table) from a letter to its own small map of neighbours and weights. <code>computeIfAbsent</code> creates that small map the first time a letter appears.</p>` : ''}`,
+        html: `<p>Equation ${i}: ${esc(a)} / ${esc(b)} = ${fmt(v)}. Store it as an edge ${esc(a)} → ${esc(b)} with weight ${fmt(v)}.</p><p>Flipping a division flips its value, so also store the way back, ${esc(b)} → ${esc(a)}:</p><div class="calc">${esc(b)} / ${esc(a)} = 1 / ${fmt(v)} = <b>${fmt(1 / v)}</b></div>${i === 0 ? L(`<p><code>adj</code> is a hash map (a lookup table) from a letter to its own small map of neighbours and weights. <code>computeIfAbsent</code> creates that small map the first time a letter appears.</p>`, `<p><code>adj</code> is a dictionary (a <code>dict</code>, Python's hash map: a lookup table) from a letter to its own small dictionary of neighbours and weights. <code>setdefault</code> creates that small dictionary the first time a letter appears.</p>`) : ''}`,
       });
     });
 
@@ -137,7 +137,7 @@
         }
         const how = saidDfs
           ? `<p>From ${esc(cur)}, follow the edge to ${esc(next)} (${esc(cur)} / ${esc(next)} = ${fmt(wt)}): call <code>dfs(${esc(next)})</code>.</p>`
-          : `<p>From ${esc(cur)}, follow the edge to ${esc(next)} (${esc(cur)} / ${esc(next)} = ${fmt(wt)}) by calling <code>dfs(${esc(next)})</code>. The method calls itself: that is <b>recursion</b>, and when the inner call finishes, the code comes back to this spot with its answer in <code>rest</code>.</p><p>Walking forward like this as far as possible, and stepping back only at a dead end, is called <b>DFS</b> (depth-first search).</p>`;
+          : `<p>From ${esc(cur)}, follow the edge to ${esc(next)} (${esc(cur)} / ${esc(next)} = ${fmt(wt)}) by calling <code>dfs(${esc(next)})</code>. The ${L('method', 'function')} calls itself: that is <b>recursion</b>, and when the inner call finishes, the code comes back to this spot with its answer in <code>rest</code>.</p><p>Walking forward like this as far as possible, and stepping back only at a dead end, is called <b>DFS</b> (depth-first search).</p>`;
         saidDfs = true;
         const rest = dfs(next, dst, how, qi);
         vcur = cur; vrest = rest === -1 ? '-1' : fmt(rest);

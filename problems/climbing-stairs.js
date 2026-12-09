@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ n }) {
+  function build({ n }, L) {
     const r = recorder(['Start values', 'Fill the table']);
     const dp = Array(n + 1).fill('?');              /* '?' = not computed yet */
 
@@ -20,13 +20,13 @@
     });
     r.step({
       lines: [1], views: views(null),
-      html: `<p><b>Reading the picture:</b> the row <code>dp</code> is the table, with one cell per step: cell 0 is the floor and cell ${n} is the top. <code>dp[i]</code> will hold the number of different ways to reach step <code>i</code>. A <b>?</b> means "not computed yet" (Java really stores 0 there until we write). The pointer and chip <code>i</code> show which cell the loop is filling, and the chip <code>n</code> is the step we want.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>dp</code> is the table, with one cell per step: cell 0 is the floor and cell ${n} is the top. <code>dp[i]</code> will hold the number of different ways to reach step <code>i</code>. A <b>?</b> means "not computed yet" (${L('Java really stores 0 there until we write', 'the Python list really holds 0 there until we write')}). The pointer and chip <code>i</code> show which cell the loop is filling, and the chip <code>n</code> is the step we want.</p>`,
     });
 
     if (n <= 1) {
       r.step({
         lines: [2], views: views(null), done: true, answer: { label: 'Ways to climb', text: 1 },
-        html: `<p><code>n</code> is ${n}, so the check <code>n &lt;= 1</code> is true and the method answers at once, before making any table. The table in the picture stays unused.</p>`
+        html: `<p><code>n</code> is ${n}, so the check <code>n &lt;= 1</code> is true and the ${L('method', 'function')} answers at once, before making any table. The table in the picture stays unused.</p>`
           + `<p><span class="eq">There is 1 way.</span> With a single step the only possible order of moves is one 1-step, so the answer 1 is correct.</p>`,
       });
       return r.finish();
@@ -34,8 +34,8 @@
 
     r.step({
       lines: [2, 3], views: views(null),
-      html: `<p><code>n</code> is ${n}, which is larger than 1, so the early <code>return</code> on line 2 is skipped.</p>`
-        + `<p>Line 3 makes the table: <code>new int[n + 1]</code> is a row of ${n} + 1 = ${n + 1} whole numbers. One extra cell is needed because the cells are numbered 0 to ${n}, floor included.</p>`
+      html: `<p><code>n</code> is ${n}, which is larger than 1, so the early <code>return</code> on line ${L(2, 3)} is skipped.</p>`
+        + `<p>Line ${L(3, 4)} makes the table: ${L(`<code>new int[n + 1]</code> is a row of ${n} + 1 = ${n + 1} whole numbers.`, `<code>[0] * (n + 1)</code> is a list of ${n} + 1 = ${n + 1} zeros.`)} One extra cell is needed because the cells are numbered 0 to ${n}, floor included.</p>`
         + `<p>Solving the small cases first and reusing their answers from a table is called <b>dynamic programming</b>, or DP. That is why the table is named <code>dp</code>.</p>`,
     });
 
@@ -62,7 +62,7 @@
           + `<div class="calc">${calc}</div>`
           + `<p>A rule like this, which builds a new answer from earlier answers, is called a <b>recurrence</b>. The amber cells are the ones it reads, the blue cell is the one it writes.</p>`;
       } else if (i === 3) {
-        html = `<p><code>i++</code> adds 1 to <code>i</code>, so <code>i</code> is now 3. The same rule works again: the last move onto step 3 comes from step 2 or from step 1.</p>`
+        html = `<p>${L('<code>i++</code> adds 1 to <code>i</code>, so <code>i</code> is now 3.', '<code>range(2, n + 1)</code> hands the loop its next number, so <code>i</code> is now 3.')} The same rule works again: the last move onto step 3 comes from step 2 or from step 1.</p>`
           + `<div class="calc">${calc}</div>`
           + `<p>Notice that <code>dp[2]</code> is not worked out again. It is simply read from the table. That reuse is what makes this fast.</p>`;
       } else if (i === n) {
@@ -81,7 +81,7 @@
 
     r.step({
       lines: [6, 9], views: views(null, { [n]: 'match' }), done: true, answer: { label: 'Ways to climb', text: dp[n] },
-      html: `<p><code>i</code> would now be ${n + 1}, which is no longer <code>&lt;= n</code>, so the loop ends and line 9 returns <code>dp[${n}]</code>.</p>`
+      html: `<p>${L(`<code>i</code> would now be ${n + 1}, which is no longer <code>&lt;= n</code>, so the loop ends`, `<code>range(2, n + 1)</code> stops after ${n}, so the loop ends`)} and line 9 returns <code>dp[${n}]</code>.</p>`
         + `<p><span class="eq">There are ${dp[n]} ways to climb ${n} steps.</span> This is correct because every way to the top ends with a 1-step or a 2-step, and the table counted each of those two groups exactly once, all the way up from the floor.</p>`,
     });
     return r.finish();

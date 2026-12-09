@@ -410,14 +410,20 @@ AlgoLab.PATTERNS = {
   "also": [
    "Hash map lookup"
   ],
-  "spot": "Asks you to build a map with put, get and remove without using the built-in class."
+  "spot": {
+   "Java": "Asks you to build a map with put, get and remove without using the built-in class.",
+   "Python": "Asks you to build a map with put, get and remove without using the built-in dict."
+  }
  },
  "design-hashset": {
   "pattern": "Design / data structure",
   "also": [
    "Hash set membership"
   ],
-  "spot": "Asks you to build a set with add, remove and contains without using the built-in class."
+  "spot": {
+   "Java": "Asks you to build a set with add, remove and contains without using the built-in class.",
+   "Python": "Asks you to build a set with add, remove and contains without using the built-in set."
+  }
  },
  "design-twitter": {
   "pattern": "K-way merge",
@@ -589,7 +595,10 @@ AlgoLab.PATTERNS = {
   "also": [
    "Binary search on the answer"
   ],
-  "spot": "Answers to a yes/no call go false, false, then true forever, and you want the first true."
+  "spot": {
+   "Java": "Answers to a yes/no call go false, false, then true forever, and you want the first true.",
+   "Python": "Answers to a yes/no call go False, False, then True forever, and you want the first True."
+  }
  },
  "first-missing-positive": {
   "pattern": "In-place partitioning",
@@ -1023,7 +1032,10 @@ AlgoLab.PATTERNS = {
  "maximum-product-of-word-lengths": {
   "pattern": "Bitmask as a set",
   "also": [],
-  "spot": "Pairs of words must share no letter: only which of the 26 letters a word contains matters, and 26 fits in one int."
+  "spot": {
+   "Java": "Pairs of words must share no letter: only which of the 26 letters a word contains matters, and 26 fits in one int.",
+   "Python": "Pairs of words must share no letter: only which of the 26 letters a word contains matters, and 26 bits fit in one whole number."
+  }
  },
  "maximum-product-subarray": {
   "pattern": "Kadane running best",
@@ -1234,7 +1246,10 @@ AlgoLab.PATTERNS = {
   "also": [
    "Simulation"
   ],
-  "spot": "Two numbers arrive as strings too long for any number type, and converting them is not allowed."
+  "spot": {
+   "Java": "Two numbers arrive as strings too long for any number type, and converting them is not allowed.",
+   "Python": "Two numbers arrive as strings, and converting them to numbers is not allowed."
+  }
  },
  "my-calendar-i": {
   "pattern": "Design / data structure",
@@ -1430,7 +1445,10 @@ AlgoLab.PATTERNS = {
   "also": [
    "Simulation"
   ],
-  "spot": "A number is given as a list of digits, too long for a built-in type, and must be changed by simple arithmetic."
+  "spot": {
+   "Java": "A number is given as a list of digits, too long for a built-in type, and must be changed by simple arithmetic.",
+   "Python": "A number is given as a list of digits, one digit per cell, and must be changed by simple arithmetic."
+  }
  },
  "pow-x-n": {
   "pattern": "Math and number theory",
@@ -1589,7 +1607,10 @@ AlgoLab.PATTERNS = {
   "also": [
    "Simulation"
   ],
-  "spot": "Reverse the decimal digits of an int and return 0 if the result does not fit in 32 bits."
+  "spot": {
+   "Java": "Reverse the decimal digits of an int and return 0 if the result does not fit in 32 bits.",
+   "Python": "Reverse the decimal digits of a whole number and return 0 if the result does not fit in 32 bits."
+  }
  },
  "reverse-linked-list": {
   "pattern": "Linked list reversal",
@@ -1677,7 +1698,10 @@ AlgoLab.PATTERNS = {
  "sequence-reconstruction": {
   "pattern": "Topological sort",
   "also": [],
-  "spot": "Asks whether before-and-after clues allow exactly one ordering: true only if one item is free at every step."
+  "spot": {
+   "Java": "Asks whether before-and-after clues allow exactly one ordering: true only if one item is free at every step.",
+   "Python": "Asks whether before-and-after clues allow exactly one ordering: True only if one item is free at every step."
+  }
  },
  "serialize-and-deserialize-binary-tree": {
   "pattern": "Tree construction",

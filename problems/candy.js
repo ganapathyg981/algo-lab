@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ ratings }) {
+  function build({ ratings }, L) {
     const a = ratings.slice(), n = a.length;
     const r = recorder(['Left to right', 'Right to left', 'Add up']);
     const candies = new Array(n).fill(1);
@@ -27,7 +27,7 @@
     filled = true;
     r.step({
       lines: [4], views: views({ cells: Object.fromEntries(candies.map((_, k) => [k, 'cur'])) }),
-      html: `<p><code>Arrays.fill(candies, 1)</code> writes 1 into every slot. Everyone must get at least one candy, so this is the cheapest possible start. From now on a number is raised only when a rule forces it.</p>`,
+      html: `<p>${L('<code>Arrays.fill(candies, 1)</code> writes 1 into every slot.', '<code>[1] * n</code> builds a list of n ones, one slot per child.')} Everyone must get at least one candy, so this is the cheapest possible start. From now on a number is raised only when a rule forces it.</p>`,
     });
 
     /* ---- pass 1 ---- */
@@ -83,7 +83,7 @@
     r.step({
       phase: 2, lines: [16, 17, 18], views: views({ total, cells: Object.fromEntries(candies.map((_, k) => [k, 'match'])), bars: Object.fromEntries(candies.map((_, k) => [k, 'match'])), hot: ['total'] }),
       done: true, answer: { label: 'Fewest candies', text: total },
-      html: `<p>${n > 1 ? 'Both walks are done.' : 'With one child there is no neighbour to compare, so both walks do nothing.'} Add up the row: <code>for (int c : candies)</code> visits each number in turn.</p><div class="calc">total = ${n > 1 ? candies.join(' + ') + ' = ' : ''}<b>${total}</b></div>`
+      html: `<p>${n > 1 ? 'Both walks are done.' : 'With one child there is no neighbour to compare, so both walks do nothing.'} Add up the row: <code>${L('for (int c : candies)', 'for c in candies')}</code> visits each number in turn.</p><div class="calc">total = ${n > 1 ? candies.join(' + ') + ' = ' : ''}<b>${total}</b></div>`
         + `<p><span class="eq">The fewest candies is ${total}.</span> This is a <b>greedy</b> method: at each child it takes the choice that looks best right now (the smallest number that satisfies the neighbour) and never goes back. That is safe because every raise was forced by a rule and was the smallest raise allowed, and a raise can never break a rule already satisfied for that child. So no child holds a candy they could give up.</p>`,
     });
     return r.finish();

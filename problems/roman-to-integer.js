@@ -3,7 +3,7 @@
   const { recorder, esc } = AlgoLab;
   const SYM = ['I', 'V', 'X', 'L', 'C', 'D', 'M'], VAL = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
 
-  function build({ s }) {
+  function build({ s }, L) {
     s = s.toUpperCase();
     if (!/^[IVXLCDM]+$/.test(s)) throw new Error('Use only the Roman symbols I, V, X, L, C, D and M.');
     const r = recorder(['Read the symbols']);
@@ -21,7 +21,7 @@
       return [
         { type: 'array', label: 's', items: chars, marks: sm, pointers: { i: i != null && i < n ? i : null } },
         { type: 'array', label: 'what each symbol did to total', items: signed.slice(), marks: cm, showIndex: false },
-        { type: 'array', label: 'value: the map from symbol to number', items: SYM.map(c => `${c} = ${VAL[c]}`), marks: tm, showIndex: false },
+        { type: 'array', label: L('value: the map from symbol to number', 'value: the dictionary from symbol to number'), items: SYM.map(c => `${c} = ${VAL[c]}`), marks: tm, showIndex: false },
         { type: 'vars', items: { cur: o.cur ?? '–', 'next symbol': o.nextVal ?? '–', total }, hot: o.hot || [] },
       ];
     };
@@ -33,7 +33,7 @@
     });
     r.step({
       lines: [1, 2, 3, 4, 5, 6], views: views(null),
-      html: `<p><b>Reading the picture:</b> the row <code>s</code> is the numeral, one symbol per cell, with the marker <code>i</code> under the symbol being read. The second row records what each symbol did to the running sum, such as +10 or -1. The third row is <code>value</code>, a hash map: a lookup table that gives the number for a symbol in one step. The chips show <code>cur</code> (the value of the symbol at <code>i</code>), the value of the symbol after it, and <code>total</code>.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>s</code> is the numeral, one symbol per cell, with the marker <code>i</code> under the symbol being read. The second row records what each symbol did to the running sum, such as +10 or -1. The third row is <code>value</code>, ${L('a hash map', 'a dictionary (a <code>dict</code>, Python\'s hash map)')}: a lookup table that gives the number for a symbol in one step. The chips show <code>cur</code> (the value of the symbol at <code>i</code>), the value of the symbol after it, and <code>total</code>.</p>`,
     });
 
     const count = { add: 0, sub: 0 };
@@ -51,7 +51,7 @@
           html: `<p>Symbol ${c} at index ${i} is worth ${cur}. The symbol after it, ${chars[i + 1]}, is worth ${nx}. <span class="rd">${cur} is smaller than ${nx}</span>, so this ${c} is one of the "written before a larger symbol" cases: subtract it.</p>`
             + `<div class="calc">total = ${old} - ${cur} = <b>${total}</b></div>`
             + (k === 1 ? `<p>${total < 0 ? 'A total below zero is fine for a moment. ' : ''}The ${chars[i + 1]} is added on the next step, so the pair ${c}${chars[i + 1]} together counts ${nx} - ${cur} = ${nx - cur}.</p>` : '')
-            + (i === 0 ? `<p><code>s.charAt(i)</code> is the symbol at position i, and <code>value.get(...)</code> looks up its number in the map.</p>` : ''),
+            + (i === 0 ? L(`<p><code>s.charAt(i)</code> is the symbol at position i, and <code>value.get(...)</code> looks up its number in the map.</p>`, `<p><code>s[i]</code> is the symbol at position i, and <code>value[...]</code> looks up its number in the dictionary.</p>`) : ''),
         });
       } else {
         total += cur;
@@ -59,14 +59,14 @@
         const k = ++count.add;
         const lastOne = !hasNext;
         let why;
-        if (lastOne) why = `It is the last symbol, so there is nothing after it to compare with: add it.` + (!saidGuard ? ` The code notices this with <code>last</code>, which is true when <code>i + 1</code> equals the length of <code>s</code>. In the <code>if</code>, <code>!last</code> means "not last" and <code>&amp;&amp;</code> means "and". Java checks <code>!last</code> first and stops there when it is false, so it never tries to read a symbol past the end.` : '');
+        if (lastOne) why = `It is the last symbol, so there is nothing after it to compare with: add it.` + (!saidGuard ? ` The code notices this with <code>last</code>, which is ${L('true', 'True')} when <code>i + 1</code> equals the length of <code>s</code>. ${L('In the <code>if</code>, <code>!last</code> means "not last" and <code>&amp;&amp;</code> means "and". Java checks <code>!last</code> first', 'In the <code>if</code>, Python checks <code>not last</code> first')} and stops there when it is false, so it never tries to read a symbol past the end.` : '');
         else why = `The symbol after it, ${chars[i + 1]}, is worth ${nx}, which is ${nx === cur ? 'the same' : 'smaller'}. Nothing larger follows, so add it.`;
         if (lastOne) saidGuard = true;
         r.step({
           routine: k > 2 && !lastOne, recap: `${c} added ${cur}, total ${total}`,
           lines: [8, 9, 10, 11, 13, 14], views: views(i, { next: hasNext, cur, nextVal: hasNext ? nx : 'none', hot: ['total'] }),
           html: `<p>Symbol ${c} at index ${i} is worth ${cur}. ${why}</p><div class="calc">total = ${old} + ${cur} = <b>${total}</b></div>`
-            + (i === 0 ? `<p><code>s.charAt(i)</code> is the symbol at position i, and <code>value.get(...)</code> looks up its number in the map.</p>` : ''),
+            + (i === 0 ? L(`<p><code>s.charAt(i)</code> is the symbol at position i, and <code>value.get(...)</code> looks up its number in the map.</p>`, `<p><code>s[i]</code> is the symbol at position i, and <code>value[...]</code> looks up its number in the dictionary.</p>`) : ''),
         });
       }
     }

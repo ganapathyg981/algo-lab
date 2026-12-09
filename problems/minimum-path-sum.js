@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ grid }) {
+  function build({ grid }, L) {
     if (!Array.isArray(grid) || !grid.length || !Array.isArray(grid[0]) || !grid[0].length) throw new Error('The grid needs at least one cell.');
     const m = grid.length, n = grid[0].length;
     if (m > 5 || n > 6) throw new Error('The grid can have at most 5 rows and 6 columns.');
@@ -46,7 +46,7 @@
           r.step({
             phase: 0, lines: [4, 5, 6, 7], views: views(0, 0, { [key]: 'cur' }, {}, ['r', 'c']),
             html: `<p>Cell ${at(0, 0)} is the start. A route that begins and ends here stands on this one cell only, so its total is the cell's own cost.</p><div class="calc">dp[0][0] = grid[0][0] = <b>${cost}</b></div>`
-              + `<p>A value that is known without looking at other cells is called a <b>base case</b>. In the code, <code>&amp;&amp;</code> means "and": both tests must be true.</p>`,
+              + `<p>A value that is known without looking at other cells is called a <b>base case</b>. ${L('In the code, <code>&amp;&amp;</code> means "and": both tests must be true.', 'In the code, <code>and</code> joins two tests: both must be true.')}</p>`,
           });
         } else if (row === 0) {
           const left = dp[0][col - 1];
@@ -76,7 +76,7 @@
             routine: repeat('inner', 3) && !anchor && !last && !tie, recap: `dp[${row}][${col}] = min(${up}, ${left}) + ${cost} = ${best + cost}`,
             lines: [5, 12, 13, 14], views: views(row, col, { [key]: 'cur' }, { [(row - 1) + ',' + col]: 'read', [row + ',' + (col - 1)]: 'read' }, ['c']),
             html: (first
-              ? `<p>Cell ${at(row, col)} is the first cell that is not on an edge. The last step into it comes <b>down</b> from ${at(row - 1, col)} or <b>right</b> from ${at(row, col - 1)}. Those cells already hold the cheapest totals to reach them, ${up} and ${left}, so pick the smaller one and add this cell's own cost, ${cost}. <code>Math.min(a, b)</code> gives the smaller of two numbers.</p>`
+              ? `<p>Cell ${at(row, col)} is the first cell that is not on an edge. The last step into it comes <b>down</b> from ${at(row - 1, col)} or <b>right</b> from ${at(row, col - 1)}. Those cells already hold the cheapest totals to reach them, ${up} and ${left}, so pick the smaller one and add this cell's own cost, ${cost}. <code>${L('Math.min(a, b)', 'min(a, b)')}</code> gives the smaller of two numbers.</p>`
               : `<p>Cell ${at(row, col)}, cost ${cost}: the cheapest way to the cell above is ${up} and to the cell on the left is ${left}; ${from}. Add this cell's own cost.</p>`)
               + `<div class="calc">up = dp[${row - 1}][${col}] = ${up}, left = dp[${row}][${col - 1}] = ${left}</div><div class="calc">dp[${row}][${col}] = min(up, left) + grid[${row}][${col}] = min(${up}, ${left}) + ${cost} = <b>${best + cost}</b></div>`
               + (first ? `<p>A rule that works out one cell from cells already filled is called a <b>recurrence</b>. It is right because the cheapest route to this cell must first be a cheapest route to one of those two neighbours; a dearer one could be swapped for a cheaper one.</p>` : '')
@@ -93,7 +93,7 @@
     if (m + n > 2) {
       r.step({
         phase: 1, lines: [18], views: views(null, null, pathMarks(), {}),
-        html: `<p>The table is full. The bottom-right cell ${at(m - 1, n - 1)} says the cheapest total is <b>${ans}</b>, and that is what the method returns.</p><p>Which route costs ${ans}? The code does not say, but the table remembers it. Start at the goal, shown in purple, and walk backwards: from each cell, step to the neighbour, above or left, with the smaller <code>dp</code> value, because that is the one <code>Math.min</code> picked. The highlighted line is the one that filled the cell you are standing on.</p>`,
+        html: `<p>The table is full. The bottom-right cell ${at(m - 1, n - 1)} says the cheapest total is <b>${ans}</b>, and that is what the ${L('method', 'function')} returns.</p><p>Which route costs ${ans}? The code does not say, but the table remembers it. Start at the goal, shown in purple, and walk backwards: from each cell, step to the neighbour, above or left, with the smaller <code>dp</code> value, because that is the one <code>${L('Math.min', 'min')}</code> picked. The highlighted line is the one that filled the cell you are standing on.</p>`,
       });
     }
     let row = m - 1, col = n - 1;

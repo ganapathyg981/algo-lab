@@ -1,8 +1,8 @@
 /* 4Sum: sort, fix two numbers with two loops, then squeeze two pointers over the rest. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums, target }) {
+  function build({ nums, target }, L) {
     if (nums.length < 4) throw new Error('Give at least four numbers.');
     const s = nums.slice().sort((x, y) => x - y), n = s.length;
     const r = recorder(['Sort', 'Search']);
@@ -12,6 +12,7 @@
     const repeat = kind => (shown[kind] = (shown[kind] || 0) + 1) > 2;
     const fmt = t => `[${t.join(', ')}]`;
     const resText = () => (res.length ? res.map(fmt).join('  ') : 'none yet');
+    const SUM = L('sum', 'total');   /* the variable holding the sum: sum in Java, total in Python */
 
     /* c = { a, b, l, r, sum, hot, raw }. Cells left of a are finished first numbers. */
     const views = (c, extra) => {
@@ -23,7 +24,7 @@
         { type: 'array', label: c.raw ? 'nums (as given)' : 'nums (sorted)', items: c.raw ? nums : s, marks: { ...marks, ...extra },
           pointers: { a: c.a != null && c.a < n ? c.a : null, b: c.b, l: c.l, r: c.r },
           window: c.l != null && c.l <= c.r ? [c.l, c.r] : undefined },
-        { type: 'vars', items: [['target', target], ['sum', c.sum ?? '–'], ['quadruplets found', resText()]], hot: c.hot || [] },
+        { type: 'vars', items: [['target', target], [SUM, c.sum ?? '–'], ['quadruplets found', resText()]], hot: c.hot || [] },
       ];
     };
 
@@ -34,7 +35,7 @@
     });
     r.step({
       phase: 0, lines: [1], views: views({ raw: true }),
-      html: `<p><b>Reading the picture:</b> the row <code>nums</code> is the list, with positions (indices) counted from 0. Four pointers, markers that each remember one position, sit under it: <code>a</code> and <code>b</code> are the two fixed numbers, <code>l</code> and <code>r</code> are the last two being tried. The shaded band covers the numbers still in play for <code>l</code> and <code>r</code>, and grey cells are first numbers that are finished. The chips show <code>target</code>, the <code>sum</code> of the four marked numbers, and the quadruplets (groups of four) found so far.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>nums</code> is the list, with positions (indices) counted from 0. Four pointers, markers that each remember one position, sit under it: <code>a</code> and <code>b</code> are the two fixed numbers, <code>l</code> and <code>r</code> are the last two being tried. The shaded band covers the numbers still in play for <code>l</code> and <code>r</code>, and grey cells are first numbers that are finished. The chips show <code>target</code>, the <code>${SUM}</code> of the four marked numbers, and the quadruplets (groups of four) found so far.</p>`,
     });
     r.step({
       phase: 0, lines: [2, 3, 4], views: views({}),
@@ -74,14 +75,15 @@
         while (l < hi) {
           const sum = s[a] + s[b] + s[l] + s[hi];
           const calc = `${s[a]} + ${s[b]} + ${s[l]} + ${s[hi]} = ${sum}`;
-          const longNote = saidLong ? '' : `<p><code>long</code> is a whole-number type with more room than <code>int</code>. Four large <code>int</code> values added together could overflow an <code>int</code>, so the sum is kept in a <code>long</code>.</p>`;
+          const longNote = saidLong ? '' : L(`<p><code>long</code> is a whole-number type with more room than <code>int</code>. Four large <code>int</code> values added together could overflow an <code>int</code>, so the sum is kept in a <code>long</code>.</p>`,
+            `<p>A Python whole number (an <code>int</code>) has no size limit. Four large numbers can be added together and the sum never overflows, so it needs no special type.</p>`);
           saidLong = true;
-          const line = `<div class="calc">sum = ${s[a]} + ${s[b]} + ${s[l]} + ${s[hi]} = <b>${sum}</b>, target = ${target}</div>`;
+          const line = `<div class="calc">${SUM} = ${s[a]} + ${s[b]} + ${s[l]} + ${s[hi]} = <b>${sum}</b>, target = ${target}</div>`;
           if (sum < target) {
             const over = l + 1 >= hi;
             r.step({
               phase: 1, routine: repeat('small') && !longNote, recap: `${calc} was below ${target}, l moved right to index ${l + 1}`,
-              lines: [10, 11, 12], views: views({ a, b, l, r: hi, sum: calc, hot: ['sum'] }, { [l]: 'read', [hi]: 'read' }),
+              lines: [10, 11, 12], views: views({ a, b, l, r: hi, sum: calc, hot: [SUM] }, { [l]: 'read', [hi]: 'read' }),
               html: `<p>Add the four marked numbers.</p>${line}${longNote}<p><span class="rd">${sum} is below ${target}, too small.</span> ${s[l]} was tried with ${s[hi]}, the largest number still in play, and that was not enough, so ${s[l]} cannot work with ${s[a]} and ${s[b]}. Next, <code>l</code> moves right to index ${l + 1}.${over ? ` That puts <code>l</code> on <code>r</code>, so no pair is left and this round is over.` : ''}</p>`,
             });
             l++;
@@ -89,14 +91,14 @@
             const over = l >= hi - 1;
             r.step({
               phase: 1, routine: repeat('big') && !longNote, recap: `${calc} was above ${target}, r moved left to index ${hi - 1}`,
-              lines: [10, 11, 13], views: views({ a, b, l, r: hi, sum: calc, hot: ['sum'] }, { [l]: 'read', [hi]: 'read' }),
+              lines: [10, 11, 13], views: views({ a, b, l, r: hi, sum: calc, hot: [SUM] }, { [l]: 'read', [hi]: 'read' }),
               html: `<p>Add the four marked numbers.</p>${line}${longNote}<p><span class="rd">${sum} is above ${target}, too big.</span> ${s[hi]} was tried with ${s[l]}, the smallest number still in play, and that was already too much, so ${s[hi]} cannot work with ${s[a]} and ${s[b]}. Next, <code>r</code> moves left to index ${hi - 1}.${over ? ` That puts <code>r</code> on <code>l</code>, so no pair is left and this round is over.` : ''}</p>`,
             });
             hi--;
           } else {
             res.push([s[a], s[b], s[l], s[hi]]);
             r.step({
-              phase: 1, lines: [10, 11, 14, 15], views: views({ a, b, l, r: hi, sum: calc, hot: ['sum', 'quadruplets found'] }, { [a]: 'match', [b]: 'match', [l]: 'match', [hi]: 'match' }),
+              phase: 1, lines: [10, 11, 14, 15], views: views({ a, b, l, r: hi, sum: calc, hot: [SUM, 'quadruplets found'] }, { [a]: 'match', [b]: 'match', [l]: 'match', [hi]: 'match' }),
               answer: { label: 'Quadruplets', text: res.map(fmt).join(' ') },
               html: `<p>Add the four marked numbers.</p>${line}${longNote}<p><span class="eq">Exactly the target.</span> Add the quadruplet ${fmt([s[a], s[b], s[l], s[hi]])} to <code>res</code>.</p>`,
             });
@@ -109,7 +111,7 @@
               phase: 1, routine: skipped === 0 && repeat('after'), recap: `after the quadruplet, l moved to index ${l} and r to index ${hi}`,
               lines: skipped ? [16, 17] : [16], views: views({ a, b, l: l <= hi ? l : null, r: l <= hi ? hi : null }, { [fl]: 'match', [fr]: 'match' }),
               html: `<p>Both of the last two are used up: with ${s[a]} and ${s[b]} fixed, ${s[fl]} can only pair with ${s[fr]}. So both pointers move inward, <code>l</code> to index ${fl + 1} and <code>r</code> to index ${hi}.</p>`
-                + (skipped ? `<p>The value under <code>l</code> was ${s[fl]} again, the same as the number just used. It would only repeat a quadruplet, so line 17 keeps moving <code>l</code> right past ${skipped === 1 ? 'that copy' : `those ${skipped} copies`}, to index ${l}.</p>` : '')
+                + (skipped ? `<p>The value under <code>l</code> was ${s[fl]} again, the same as the number just used. It would only repeat a quadruplet, so ${L('line 17 keeps', 'the inner <code>while</code> loop keeps')} moving <code>l</code> right past ${skipped === 1 ? 'that copy' : `those ${skipped} copies`}, to index ${l}.</p>` : '')
                 + (over ? `<p>${l > hi ? 'The pointers have crossed' : 'The pointers have met'}, so no pair is left and this round is over.</p>` : ''),
             });
           }
@@ -127,6 +129,11 @@
     return r.finish();
   }
 
+  const insight = (inc, dec, sum) => `<span class="k">for each fixed pair nums[a], nums[b], the last two live in [l, r]</span>
+${sum} &lt; target   <span class="k">→ nums[l] is too small even with the largest: ${inc}</span>
+${sum} &gt; target   <span class="k">→ nums[r] is too big even with the smallest: ${dec}</span>
+${sum} == target  <span class="k">→ record it, move both, skip equal values</span>`;
+
   AlgoLab.register({
     id: '4sum',
     category: 'Two Pointers',
@@ -135,10 +142,7 @@
     goal: 'Find every group of four numbers in a list that adds up to a target, with no group listed twice.',
     complexity: 'O(n³) time · O(1) extra space besides the sort',
     idea: 'Find all unique quadruplets that sum to the target. Checking every group of four takes n⁴ steps. After sorting, two loops fix the first two numbers and the last two become a Two Sum on a sorted list, which two pointers solve in one pass. Equal neighbours are skipped so no quadruplet repeats.',
-    insight: `<span class="k">for each fixed pair nums[a], nums[b], the last two live in [l, r]</span>
-sum &lt; target   <span class="k">→ nums[l] is too small even with the largest: l++</span>
-sum &gt; target   <span class="k">→ nums[r] is too big even with the smallest: r--</span>
-sum == target  <span class="k">→ record it, move both, skip equal values</span>`,
+    insight: both(insight('l++', 'r--', 'sum'), insight('l += 1', 'r -= 1', 'total')),
     code: {
       lang: 'Java',
       lines: [

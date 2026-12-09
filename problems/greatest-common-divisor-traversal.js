@@ -1,6 +1,6 @@
 /* Greatest Common Divisor Traversal: union-find that joins each number to its prime factors, then checks for one group. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
   function primesOf(x) {
@@ -10,7 +10,7 @@
     return out;
   }
 
-  function build({ nums }) {
+  function build({ nums }, L) {
     const n = nums.length;
     if (!n) throw new Error('Give at least one number.');
     if (nums.some(v => v < 1)) throw new Error('Every number must be 1 or more.');
@@ -73,16 +73,16 @@
     if (n === 1) {
       lasting[0] = 'match';
       r.step({
-        lines: [5], views: views(), done: true, answer: { label: 'Can traverse all pairs', text: 'true' },
-        html: `<p>There is only one position, so there is no pair of positions to connect.</p><p><span class="eq">The answer is true</span>: "every pair is connected" cannot fail when there are no pairs.</p>`,
+        lines: [5], views: views(), done: true, answer: { label: 'Can traverse all pairs', text: L('true', 'True') },
+        html: `<p>There is only one position, so there is no pair of positions to connect.</p><p><span class="eq">The answer is ${L('true', 'True')}</span>: "every pair is connected" cannot fail when there are no pairs.</p>`,
       });
       return r.finish();
     }
 
     r.step({
       lines: [6, 7, 8, 9], views: views(),
-      html: `<p>In a union-find every item has a slot in the array <code>parent</code> that points to another item of its group. Follow the pointers until an item that points to itself: that is the <b>root</b>, the name tag of the group. Two items are in the same group exactly when they lead to the same root.</p>`
-        + `<p>Here the items are the ${n} positions (slots 0 to ${n - 1}) and the primes: prime p lives in slot <code>n + p</code>, so prime ${primes[0] ?? 2} is slot ${n} + ${primes[0] ?? 2} = ${n + (primes[0] ?? 2)}. The real array has n + max + 1 = ${n} + ${max} + 1 = ${n + max + 1} slots; only the used ones are drawn. At the start every slot points to itself: everything is alone.</p>`,
+      html: `<p>In a union-find every item has a slot in the ${L('array', 'list')} <code>parent</code> that points to another item of its group. Follow the pointers until an item that points to itself: that is the <b>root</b>, the name tag of the group. Two items are in the same group exactly when they lead to the same root.</p>`
+        + `<p>Here the items are the ${n} positions (slots 0 to ${n - 1}) and the primes: prime p lives in slot <code>n + p</code>, so prime ${primes[0] ?? 2} is slot ${n} + ${primes[0] ?? 2} = ${n + (primes[0] ?? 2)}. The real ${L('array has n + max + 1', 'list has n + max_val + 1')} = ${n} + ${max} + 1 = ${n + max + 1} slots; only the used ones are drawn. At the start every slot points to itself: everything is alone.</p>`,
     });
 
     let saidMod = false, saidUnion = false, saidLeft = false, saidSame = false, saidStrip = false;
@@ -112,9 +112,9 @@
       if (v === 1) {
         r.step({
           lines: [10, 11, 12], views: views({ i, slotMarks: { [i]: 'bad' }, hot: ['x'] }), done: true,
-          answer: { label: 'Can traverse all pairs', text: 'false' },
+          answer: { label: 'Can traverse all pairs', text: L('false', 'False') },
           html: `<p>Next number: <code>nums[${i}]</code> = <b>1</b>. <span class="no">1 has no prime factor.</span> The gcd of 1 and any number is 1, so no jump can ever start or end at position ${i}.</p>`
-            + `<p>There are ${n} positions, so position ${i} is cut off from the others and the answer is <b>false</b>. That is correct because a jump needs a gcd above 1 and 1 can never give one.</p>`,
+            + `<p>There are ${n} positions, so position ${i} is cut off from the others and the answer is <b>${L('false', 'False')}</b>. That is correct because a jump needs a gcd above 1 and 1 can never give one.</p>`,
         });
         return r.finish();
       }
@@ -178,9 +178,9 @@
       if (ri !== root) {
         r.step({
           lines: [22, 23], views: views({ i, slotMarks: { [i]: 'bad', [root]: 'path', [ri]: ri === i ? 'bad' : 'read' }, hot: ['root'] }), done: true,
-          answer: { label: 'Can traverse all pairs', text: 'false' },
+          answer: { label: 'Can traverse all pairs', text: L('false', 'False') },
           html: `<p>Position ${i} (the number ${nums[i]}):</p><div class="calc">find(${i}): ${w}, which ends at <b>${ri}</b>, but root = ${root}</div>`
-            + `<p><span class="no">A different root.</span> ${nums[i]} shares no prime, directly or through other numbers, with ${nums[0]}, so no chain of jumps joins positions 0 and ${i}. The answer is <b>false</b>.</p>`
+            + `<p><span class="no">A different root.</span> ${nums[i]} shares no prime, directly or through other numbers, with ${nums[0]}, so no chain of jumps joins positions 0 and ${i}. The answer is <b>${L('false', 'False')}</b>.</p>`
             + `<p>That is correct because every jump needs a shared prime, and all numbers sharing primes were merged into one group.</p>`,
         });
         return r.finish();
@@ -195,12 +195,19 @@
     for (let a = 0; a < n && !far; a++) for (let b = a + 1; b < n && !far; b++) if (gcd(nums[a], nums[b]) === 1) far = [a, b];
     r.step({
       lines: [24], views: views({ slotMarks: { [root]: root < n ? 'match' : 'path' } }), done: true,
-      answer: { label: 'Can traverse all pairs', text: 'true' },
-      html: `<p><span class="eq">All ${n} positions lead to root ${root}: one group.</span> The answer is <b>true</b>.${far ? ` Even ${nums[far[0]]} and ${nums[far[1]]}, whose gcd is 1, are connected: not by one jump, but through the other numbers.` : ''}</p>`
+      answer: { label: 'Can traverse all pairs', text: L('true', 'True') },
+      html: `<p><span class="eq">All ${n} positions lead to root ${root}: one group.</span> The answer is <b>${L('true', 'True')}</b>.${far ? ` Even ${nums[far[0]]} and ${nums[far[1]]}, whose gcd is 1, are connected: not by one jump, but through the other numbers.` : ''}</p>`
         + `<p>That is correct because two numbers linked to the same prime have a gcd above 1 and can jump directly, so any chain of lines in the picture is a chain of allowed jumps.</p>`,
     });
     return r.finish();
   }
+
+  const idea = t => `You may jump between positions i and j when gcd(nums[i], nums[j]) &gt; 1, where the <b>gcd</b> is the largest number dividing both. Checking all pairs is n² gcd computations, far too many for 100,000 numbers. Two numbers have a gcd above 1 exactly when they share a <b>prime factor</b>, so use a <b>union-find</b> to join each number to its prime factors: numbers that share a prime fall into one group through it. The answer is ${t} when all positions end up in a single group.`;
+  const insight = f => `gcd(a, b) &gt; 1   <span class="k">⇔ a and b share a prime factor</span>
+for each prime p dividing nums[i]:  union(i, n + p)
+<span class="k">slot n + p of parent stands for the prime p</span>
+answer = every position has the same root
+<span class="k">a 1 among two or more numbers → ${f}: 1 has no prime factor</span>`;
 
   AlgoLab.register({
     id: 'greatest-common-divisor-traversal',
@@ -209,12 +216,8 @@
     subtitle: 'Join every number to its prime factors with union-find',
     goal: 'Decide whether every position of a list can reach every other by jumps between numbers that share a divisor above 1.',
     complexity: 'O(n · √max) time · O(n + max) space',
-    idea: 'You may jump between positions i and j when gcd(nums[i], nums[j]) &gt; 1, where the <b>gcd</b> is the largest number dividing both. Checking all pairs is n² gcd computations, far too many for 100,000 numbers. Two numbers have a gcd above 1 exactly when they share a <b>prime factor</b>, so use a <b>union-find</b> to join each number to its prime factors: numbers that share a prime fall into one group through it. The answer is true when all positions end up in a single group.',
-    insight: `gcd(a, b) &gt; 1   <span class="k">⇔ a and b share a prime factor</span>
-for each prime p dividing nums[i]:  union(i, n + p)
-<span class="k">slot n + p of parent stands for the prime p</span>
-answer = every position has the same root
-<span class="k">a 1 among two or more numbers → false: 1 has no prime factor</span>`,
+    idea: both(idea('true'), idea('True')),
+    insight: both(insight('false'), insight('False')),
     code: {
       lang: 'Java',
       lines: [

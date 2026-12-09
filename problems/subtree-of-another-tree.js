@@ -1,6 +1,6 @@
 /* Subtree of another tree: try every node of the big tree as a starting point for a same-tree walk. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const CODE = [
     '// TreeNode has int val, TreeNode left, TreeNode right',
@@ -20,7 +20,7 @@
     '        && sameTree(p.right, q.right);',
     '}',
   ];
-  const L = s => CODE.findIndex(l => l.includes(s)) + 1;
+  const LN = s => CODE.findIndex(l => l.includes(s)) + 1;
 
   /* Level-order array with nulls (children of a null are not listed) -> view nodes. */
   function toNodes(arr, name) {
@@ -41,35 +41,37 @@
     return nodes;
   }
 
-  function build({ root, sub }) {
-    const T = toNodes(root, 'The big tree'), S = toNodes(sub, 'subRoot');
+  function build({ root, sub }, L) {
+    const NIL = L('null', 'None'), TRUE = L('true', 'True'), FALSE = L('false', 'False'), FN = L('method', 'function');
+    const SUB = L('subRoot', 'sub_root'), SAME = L('sameTree', 'same_tree'), ISSUB = L('isSubtree', 'is_subtree');
+    const T = toNodes(root, 'The big tree'), S = toNodes(sub, SUB);
     const r = recorder(['Try each starting node']);
     const mT = {}, mS = {}, eT = {}, eS = {};
     let vars = { root: '–', p: '–', q: '–' }, hot = [];
 
     const views = () => [
       { type: 'tree', label: 'tree (root)', root: 0, nodes: T, marks: mT, edgeMarks: eT },
-      { type: 'tree', label: 'subRoot', root: 0, nodes: S, marks: mS, edgeMarks: eS },
+      { type: 'tree', label: SUB, root: 0, nodes: S, marks: mS, edgeMarks: eS },
       { type: 'vars', items: vars, hot },
     ];
     const clear = o => Object.keys(o).forEach(k => delete o[k]);
 
     r.step({
-      lines: [L('static boolean isSubtree')], views: views(),
-      html: `<p>Goal: decide whether the small tree <code>subRoot</code> (${S.length} node${S.length === 1 ? '' : 's'}, top node <b>${S[0].val}</b>) appears inside the big tree (${T.length} node${T.length === 1 ? '' : 's'}) as a subtree: some node of the big tree together with everything below it, all the way to the bottom, must be exactly <code>subRoot</code>.</p><p>Plan: finding a node with value ${S[0].val} is not enough, because the shape and values below it must match too. So stand on each node of the big tree in turn and ask "is the tree hanging from here the same tree as <code>subRoot</code>?" The first yes ends the search. This compares at most (nodes in the big tree) × (nodes in <code>subRoot</code>) pairs.</p>`,
+      lines: [LN('static boolean isSubtree')], views: views(),
+      html: `<p>Goal: decide whether the small tree <code>${SUB}</code> (${S.length} node${S.length === 1 ? '' : 's'}, top node <b>${S[0].val}</b>) appears inside the big tree (${T.length} node${T.length === 1 ? '' : 's'}) as a subtree: some node of the big tree together with everything below it, all the way to the bottom, must be exactly <code>${SUB}</code>.</p><p>Plan: finding a node with value ${S[0].val} is not enough, because the shape and values below it must match too. So stand on each node of the big tree in turn and ask "is the tree hanging from here the same tree as <code>${SUB}</code>?" The first yes ends the search. This compares at most (nodes in the big tree) × (nodes in <code>${SUB}</code>) pairs.</p>`,
     });
     r.step({
-      lines: [L('static boolean isSubtree')], views: views(),
-      html: `<p>Reading the picture: the big <b>tree</b> and <b>subRoot</b> are the input. The chip <code>root</code> is the node of the big tree being tried as a starting point; <code>p</code> and <code>q</code> are the pair of nodes being compared, one from each tree, and <code>null</code> means no node there. Amber marks the pair being compared, green a pair that matched, red a pair that differs, purple a starting point that failed and is waiting while the nodes below it are tried, and faded a part of the tree with no match in it.</p>`,
+      lines: [LN('static boolean isSubtree')], views: views(),
+      html: `<p>Reading the picture: the big <b>tree</b> and <b>${SUB}</b> are the input. The chip <code>root</code> is the node of the big tree being tried as a starting point; <code>p</code> and <code>q</code> are the pair of nodes being compared, one from each tree, and <code>${NIL}</code> means no node there. Amber marks the pair being compared, green a pair that matched, red a pair that differs, purple a starting point that failed and is waiting while the nodes below it are tried, and faded a part of the tree with no match in it.</p>`,
     });
 
     let saidRec = false, saidNull = false;
     const rec = what => {
       if (saidRec) return '';
       saidRec = true;
-      return ` This is recursion: the method calls itself on a smaller piece (here ${what}), and when that call returns, the caller carries on from the line where it stopped.`;
+      return ` This is recursion: the ${FN} calls itself on a smaller piece (here ${what}), and when that call returns, the caller carries on from the line where it stopped.`;
     };
-    const pv = a => a == null ? 'null' : T[a].val, qv = b => b == null ? 'null' : S[b].val;
+    const pv = a => a == null ? NIL : T[a].val, qv = b => b == null ? NIL : S[b].val;
     let touched = [], tail = '', cand = null, matched = [];
 
     /* sameTree on (node a of T, node b of S). lead = html sentence(s) placing this pair. */
@@ -79,11 +81,11 @@
       if (a == null || b == null) {
         if (a != null) { mT[a] = 'bad'; touched.push(a); } else mS[b] = 'bad';
         const txt = a != null
-          ? `The big tree has node ${T[a].val} here, but <code>subRoot</code> has nothing (<code>null</code>). A subtree must include everything below its top node, so one extra node breaks it.`
-          : `<code>subRoot</code> has node ${S[b].val} here, but the big tree has nothing (<code>null</code>).`;
+          ? `The big tree has node ${T[a].val} here, but <code>${SUB}</code> has nothing (<code>${NIL}</code>). A subtree must include everything below its top node, so one extra node breaks it.`
+          : `<code>${SUB}</code> has node ${S[b].val} here, but the big tree has nothing (<code>${NIL}</code>).`;
         r.step({
-          lines: [L('p == null || q == null')], views: views(),
-          html: `${lead}<div class="calc">p = <b>${pv(a)}</b>, q = <b>${qv(b)}</b></div><p><span class="no">Only one of the two exists.</span> ${txt} <code>sameTree</code> returns false.</p>${tail}`,
+          lines: [LN('p == null || q == null')], views: views(),
+          html: `${lead}<div class="calc">p = <b>${pv(a)}</b>, q = <b>${qv(b)}</b></div><p><span class="no">Only one of the two exists.</span> ${txt} <code>${SAME}</code> returns ${FALSE}.</p>${tail}`,
         });
         return false;
       }
@@ -92,8 +94,8 @@
       if (x.val !== y.val) {
         mT[a] = 'bad'; mS[b] = 'bad';
         r.step({
-          lines: first ? [L('sameTree(root, subRoot)'), L('p.val != q.val')] : [L('p.val != q.val')], views: views(),
-          html: `${lead}<div class="calc">p.val = <b>${x.val}</b>, q.val = <b>${y.val}</b> → <span class="no">${x.val} ≠ ${y.val}</span></div><p><span class="no">The values differ,</span> so <code>sameTree</code> returns false.</p>${tail}`,
+          lines: first ? [LN('sameTree(root, subRoot)'), LN('p.val != q.val')] : [LN('p.val != q.val')], views: views(),
+          html: `${lead}<div class="calc">p.val = <b>${x.val}</b>, q.val = <b>${y.val}</b> → <span class="no">${x.val} ≠ ${y.val}</span></div><p><span class="no">The values differ,</span> so <code>${SAME}</code> returns ${FALSE}.</p>${tail}`,
         });
         return false;
       }
@@ -102,9 +104,9 @@
       const nul = !noKids || saidNull ? '' : ' Two missing nodes count as the same: that is the base case, the smallest input, answered at once with no further call.';
       if (noKids) saidNull = true;
       r.step({
-        lines: first ? [L('sameTree(root, subRoot)'), L('p.val != q.val')] : [L('p.val != q.val'), L('sameTree(p.left'), L('sameTree(p.right')], views: views(),
+        lines: first ? [LN('sameTree(root, subRoot)'), LN('p.val != q.val')] : [LN('p.val != q.val'), LN('sameTree(p.left'), LN('sameTree(p.right')], views: views(),
         html: `${lead}<div class="calc">p.val = <b>${x.val}</b>, q.val = <b>${y.val}</b> → equal <span class="eq">✓</span></div><p>${noKids
-          ? `Neither node has children, so below them it is <code>null</code> against <code>null</code>.${nul} This pair matches all the way down.`
+          ? `Neither node has children, so below them it is <code>${NIL}</code> against <code>${NIL}</code>.${nul} This pair matches all the way down.`
           : `Both nodes exist and hold the same value. That is not enough yet: the pairs below them must match too, left children first, then right children.${rec('the two left subtrees')}`}</p>`,
       });
       mT[a] = 'match'; mS[b] = 'match';
@@ -124,8 +126,8 @@
       clear(mS); clear(eS);
       touched = []; matched = []; cand = id;
       tail = kids.length
-        ? `<p>So ${n.val} is not the starting point. The search goes on below it: <code>isSubtree</code> is called on its ${kids.length === 2 ? 'left child, then its right child' : kids[0] + ' child'}, while ${n.val} waits (it turns purple).${rec(`the part of the tree below ${n.val}`)}</p>`
-        : `<p>So ${n.val} is not the starting point, and it has no children to try: <code>isSubtree</code> returns false for ${n.val}, and it fades.</p>`;
+        ? `<p>So ${n.val} is not the starting point. The search goes on below it: <code>${ISSUB}</code> is called on its ${kids.length === 2 ? 'left child, then its right child' : kids[0] + ' child'}, while ${n.val} waits (it turns purple).${rec(`the part of the tree below ${n.val}`)}</p>`
+        : `<p>So ${n.val} is not the starting point, and it has no children to try: <code>${ISSUB}</code> returns ${FALSE} for ${n.val}, and it fades.</p>`;
       if (same(id, 0, lead, true)) { found = id; return true; }
       touched.forEach(a => delete mT[a]);
       if (!kids.length) { mT[id] = 'dim'; return false; }
@@ -143,7 +145,7 @@
       return false;
     }
 
-    const ok = isSub(0, `<p>Start at the top: the root <b>${T[0].val}</b> is the first starting point. <code>sameTree</code> compares the tree hanging from it with <code>subRoot</code>, pair by pair.</p>`);
+    const ok = isSub(0, `<p>Start at the top: the root <b>${T[0].val}</b> is the first starting point. <code>${SAME}</code> compares the tree hanging from it with <code>${SUB}</code>, pair by pair.</p>`);
 
     hot = [];
     if (ok) {
@@ -154,19 +156,21 @@
       });
       vars = { root: T[found].val, p: '–', q: '–' };
       r.step({
-        lines: [L('sameTree(root, subRoot)')], views: views(), done: true, answer: { label: 'Is a subtree', text: `true (starts at node ${T[found].val})` },
-        html: `<p><span class="eq">subRoot is a subtree.</span> Starting from node ${T[found].val}, every pair matched and both trees ran out of nodes at the same places, so the green part of the big tree is exactly <code>subRoot</code>.${found === 0 ? '' : ' The true travels up through the waiting (purple) callers; because of <code>||</code> ("or"), none of them tries anything else.'}</p>`,
+        lines: [LN('sameTree(root, subRoot)')], views: views(), done: true, answer: { label: 'Is a subtree', text: `${TRUE} (starts at node ${T[found].val})` },
+        html: `<p><span class="eq">${SUB} is a subtree.</span> Starting from node ${T[found].val}, every pair matched and both trees ran out of nodes at the same places, so the green part of the big tree is exactly <code>${SUB}</code>.${found === 0 ? '' : ` The ${TRUE} travels up through the waiting (purple) callers; because of ${L('<code>||</code> ("or")', '<code>or</code>')}, none of them tries anything else.`}</p>`,
       });
     } else {
       clear(mS);
       vars = { root: '–', p: '–', q: '–' };
       r.step({
-        lines: [L('isSubtree(root.left'), L('isSubtree(root.right')], views: views(), done: true, answer: { label: 'Is a subtree', text: 'false' },
-        html: `<p><span class="no">subRoot is not a subtree.</span> Every one of the ${T.length} node${T.length === 1 ? '' : 's'} of the big tree was tried as a starting point, and each time <code>sameTree</code> found a difference. A subtree has to start at some node, so no start means no subtree.</p>`,
+        lines: [LN('isSubtree(root.left'), LN('isSubtree(root.right')], views: views(), done: true, answer: { label: 'Is a subtree', text: FALSE },
+        html: `<p><span class="no">${SUB} is not a subtree.</span> Every one of the ${T.length} node${T.length === 1 ? '' : 's'} of the big tree was tried as a starting point, and each time <code>${SAME}</code> found a difference. A subtree has to start at some node, so no start means no subtree.</p>`,
       });
     }
     return r.finish();
   }
+
+  const idea = sub => `A subtree is a node of the big tree together with everything below it. Finding a node with the right value is not enough, because the whole shape below must match too. So try every node of the big tree as the starting point of a same-tree comparison with ${sub}, and stop at the first one that matches all the way down.`;
 
   AlgoLab.register({
     id: 'subtree-of-another-tree',
@@ -175,11 +179,15 @@
     subtitle: 'Try a same-tree walk from every node',
     goal: 'Decide whether a small tree appears, whole and unchanged, somewhere inside a bigger tree.',
     complexity: 'O(m · n) time · O(h) space',
-    idea: 'A subtree is a node of the big tree together with everything below it. Finding a node with the right value is not enough, because the whole shape below must match too. So try every node of the big tree as the starting point of a same-tree comparison with subRoot, and stop at the first one that matches all the way down.',
-    insight: `isSubtree(root) = sameTree(root, subRoot)
+    idea: both(idea('subRoot'), idea('sub_root')),
+    insight: both(`isSubtree(root) = sameTree(root, subRoot)
                || isSubtree(root.left) || isSubtree(root.right)
 <span class="k">sameTree: both null → true, one null → false, values differ → false,</span>
 <span class="k">          otherwise left pair &amp;&amp; right pair</span>`,
+    `is_subtree(root) = same_tree(root, sub_root)
+               or is_subtree(root.left) or is_subtree(root.right)
+<span class="k">same_tree: both None → True, one None → False, values differ → False,</span>
+<span class="k">           otherwise left pair and right pair</span>`),
     code: { lang: 'Java', lines: CODE },
     inputs: [],
     presets: [
@@ -195,7 +203,7 @@
       { tone: 'path', label: 'kept aside: failed start, waiting while the nodes below it are tried' },
       { tone: 'dim', label: 'ruled out: no match starts here or below' },
     ],
-    answerHint: 'true or false appears when the search ends',
+    answerHint: both('true or false appears when the search ends', 'True or False appears when the search ends'),
     openAt: 4,
     build,
   });

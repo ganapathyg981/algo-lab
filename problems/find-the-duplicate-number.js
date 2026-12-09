@@ -1,10 +1,11 @@
 /* Find The Duplicate Number: Floyd's cycle detection on the chain "index i → index nums[i]". */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums }) {
-    const a = nums.slice(), L = a.length, n = L - 1;
-    if (a.some(x => x < 1 || x > n)) throw new Error(`With ${L} numbers, every value must be between 1 and ${n}, so that each value is also a valid position.`);
+  function build({ nums }, L) {
+    const a = nums.slice(), len = a.length, n = len - 1;
+    const arr = L('array', 'list');
+    if (a.some(x => x < 1 || x > n)) throw new Error(`With ${len} numbers, every value must be between 1 and ${n}, so that each value is also a valid position.`);
     const r = recorder(['Meet inside the loop', 'Find the loop entrance']);
 
     /* the chain of indexes from 0, up to the first index seen twice */
@@ -30,13 +31,13 @@
 
     r.step({
       phase: 0, lines: [2], views: views(),
-      html: `<p><b>Goal:</b> this array has ${L} numbers and each is between 1 and ${n}. There are only ${n} different values for ${L} cells, so some value must appear more than once. Find it, without changing the array and without extra memory that grows with it.</p>`
+      html: `<p><b>Goal:</b> this ${arr} has ${len} numbers and each is between 1 and ${n}. There are only ${n} different values for ${len} cells, so some value must appear more than once. Find it, without changing the ${arr} and without extra memory that grows with it.</p>`
         + `<p><b>The plan:</b> comparing every pair of cells is slow, and sorting or keeping a set of seen values breaks the two rules. The trick: read each value as "go to that index next". Starting at index 0 this gives a walk, ${arrowChain}. Two cells holding the same value send the walk to the same index, so the walk runs into a loop, and the index where it enters the loop is the repeated value.</p>`,
     });
     r.step({
       lines: [2], views: views(),
       html: `<p><b>Reading the picture:</b> the top row is <code>nums</code> with each cell's index (its position, counted from 0) underneath. The second row is the same information drawn as a chain: start at index 0 and keep going to the index that the current cell holds. The page cannot draw an arrow that bends back, so its last cell, <b>↩ ${d}</b>, stands for "from index ${chain[chain.length - 1]} the walk returns to index ${d}".</p>`
-        + `<p><code>slow</code> and <code>fast</code> are two walkers, both starting at index 0. They are plain numbers here, positions in the array, and are drawn under both rows. The code never builds the second row. It is there for us to see the loop.</p>`,
+        + `<p><code>slow</code> and <code>fast</code> are two walkers, both starting at index 0. They are plain numbers here, positions in the ${arr}, and are drawn under both rows. The code never builds the second row. It is there for us to see the loop.</p>`,
     });
 
     let round = 0, misses = 0;
@@ -48,7 +49,7 @@
         lines: [3, 4, 5], views: views({ [slow]: 'cur', [fast]: 'cur' }, ['slow', 'fast']),
         html: `<p>Round ${round}: <code>slow</code> takes one step along the chain, <code>fast</code> takes two.</p>`
           + `<div class="calc">slow = nums[${s0}] = <b>${slow}</b> &nbsp; fast = nums[nums[${f0}]] = nums[${mid}] = <b>${fast}</b></div>`
-          + (round === 1 ? `<p>One step means "read the cell I am on and go to that index". <code>nums[nums[fast]]</code> does it twice. <code>while (true)</code> repeats with no end condition of its own. Only the <code>break</code> on line 6 leaves it.</p>` : ''),
+          + (round === 1 ? `<p>One step means "read the cell I am on and go to that index". <code>nums[nums[fast]]</code> does it twice. ${L('<code>while (true)</code> repeats with no end condition of its own. Only the <code>break</code> on line 6 leaves it.', '<code>while True:</code> repeats with no end condition of its own. Only the <code>break</code> under the <code>if</code> leaves it.')}</p>` : ''),
       });
       if (slow === fast) {
         r.step({
@@ -96,14 +97,16 @@
     return r.finish();
   }
 
+  const idea = (An, the, sets) => `${An} of n + 1 numbers, each from 1 to n, must repeat some value. Find it without modifying ${the} and with constant extra memory, which rules out sorting and ${sets}; comparing all pairs is too slow. The trick is to treat each cell as a link: from index i go to index nums[i]. Two cells with the same value point at the same index, so the walk from index 0 enters a loop exactly at the repeated value. Floyd's slow and fast walkers find that entrance.`;
+
   AlgoLab.register({
     id: 'find-the-duplicate-number',
     category: 'Linked List',
     title: 'Find The Duplicate Number',
-    subtitle: 'Read the array as a chain of indexes and find where the loop starts',
-    goal: 'Find the one value that appears more than once, without changing the array or using extra memory.',
+    subtitle: both('Read the array as a chain of indexes and find where the loop starts', 'Read the list as a chain of indexes and find where the loop starts'),
+    goal: both('Find the one value that appears more than once, without changing the array or using extra memory.', 'Find the one value that appears more than once, without changing the list or using extra memory.'),
     complexity: 'O(n) time · O(1) space',
-    idea: 'An array of n + 1 numbers, each from 1 to n, must repeat some value. Find it without modifying the array and with constant extra memory, which rules out sorting and hash sets; comparing all pairs is too slow. The trick is to treat each cell as a link: from index i go to index nums[i]. Two cells with the same value point at the same index, so the walk from index 0 enters a loop exactly at the repeated value. Floyd\'s slow and fast walkers find that entrance.',
+    idea: both(idea('An array', 'the array', 'hash sets'), idea('A list', 'the list', 'sets')),
     insight: `<span class="k">one step: from index i go to index nums[i]</span>
 <span class="k">phase 1:</span> slow 1 step, fast 2 steps, until they meet
 <span class="k">phase 2:</span> slow2 from index 0, slow from the meeting

@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ prices }) {
+  function build({ prices }, L) {
     const p = prices.slice(), n = p.length;
     const r = recorder(['Day 0', 'Later days', 'Answer']);
     const hold = Array(n).fill(null), sold = Array(n).fill(null), rest = Array(n).fill(null);
@@ -70,7 +70,7 @@
         routine: repeat(hBuy ? 'hold-buy' : 'hold-keep'),
         recap: hBuy ? `hold[${i}] = ${hold[i]}, buying on day ${i} at ${price}` : `hold[${i}] = ${hold[i]}, keeping the share from day ${y}`,
         html: (firstDay
-          ? `<p>Day ${i}, state <b>hold</b>. There are two ways to own a share at the end of day ${i}. Either you already owned it yesterday and kept it, which leaves your money at <code>hold[${y}]</code> = ${keep}. Or you buy today for ${price}. Buying is only allowed if you were in <b>rest</b> yesterday, not in <b>sold</b>: that is the cooldown rule. So the buy starts from <code>rest[${y}]</code> = ${rest[y]}.</p><p>Take the better of the two. <code>Math.max(a, b)</code> gives the larger of two numbers.</p>`
+          ? `<p>Day ${i}, state <b>hold</b>. There are two ways to own a share at the end of day ${i}. Either you already owned it yesterday and kept it, which leaves your money at <code>hold[${y}]</code> = ${keep}. Or you buy today for ${price}. Buying is only allowed if you were in <b>rest</b> yesterday, not in <b>sold</b>: that is the cooldown rule. So the buy starts from <code>rest[${y}]</code> = ${rest[y]}.</p><p>Take the better of the two. <code>${L('Math.max(a, b)', 'max(a, b)')}</code> gives the larger of two numbers.</p>`
           : `<p>Day ${i}, state <b>hold</b>: keep yesterday's share (<code>hold[${y}]</code> = ${keep}), or buy today at ${price} starting from yesterday's rest (<code>rest[${y}]</code> = ${rest[y]}). Yesterday's <b>sold</b> is not allowed here because of the cooldown.</p>`)
           + `<div class="calc">hold[${i}] = max(${keep}, ${rest[y]} - ${price}) = max(${keep}, ${buy}) = <b>${hold[i]}</b>  ${hBuy ? '<span class="eq">buy today</span>' : '<span class="rd">keep (do not buy today)</span>'}</div>`,
       };

@@ -36,7 +36,7 @@
     return { type: 'grid', label, cells, marks, rowLabels, colLabels: COLS };
   }
 
-  function build({ intervals }) {
+  function build({ intervals }, L) {
     let a = parse(intervals);
     const n = a.length;
     const r = recorder(['Sort by start', 'Sweep and merge']);
@@ -70,14 +70,14 @@
     const same = a.map(show).join(', ') === before;
     r.step({
       lines: [2], views: views(null),
-      html: `<p>Sort the intervals by their start. The part <code>(a, b) -&gt; a[0] - b[0]</code> is a small rule handed to <code>sort</code>: it says "to order two intervals a and b, compare their first numbers".</p>`
+      html: `<p>Sort the intervals by their start. ${L('The part <code>(a, b) -&gt; a[0] - b[0]</code> is a small rule handed to <code>sort</code>: it says "to order two intervals a and b, compare their first numbers".', 'The part <code>key=lambda a: a[0]</code> is a small rule handed to <code>sort</code>: it says "to order the intervals, compare the first number of each interval a".')}</p>`
         + `<p>${same ? 'These were already in that order, so nothing moved.' : `The rows are now ordered by start: ${a.map(show).join(', ')}.`} From here on, an interval lower in the grid never starts before one above it.</p>`,
     });
 
     res.push(a[0].slice());
     r.step({
       phase: 1, lines: [3, 4], views: views(0, { hot: ['last'], lastTone: 'cur' }),
-      html: `<p><code>res</code> is a list (an <code>ArrayList</code> grows as items are added). The first interval ${show(a[0])} has nothing before it to merge with, so it goes in as the first block.</p>`
+      html: `<p><code>res</code> is a list (${L('an <code>ArrayList</code> grows as items are added', 'a Python list grows as items are appended')}). The first interval ${show(a[0])} has nothing before it to merge with, so it goes in as the first block.</p>`
         + (n === 1 ? '' : `<p>Every later interval will be compared with <code>last</code>, the newest block in <code>res</code>.</p>`),
     });
 

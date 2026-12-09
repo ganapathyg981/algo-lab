@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ nums, target }) {
+  function build({ nums, target }, L) {
     const a = nums.slice(), n = a.length;
     let drops = 0;
     for (let k = 0; k + 1 < n; k++) {
@@ -41,16 +41,17 @@
         found = mid;
         r.step({
           lines: [3, 4, 5], views: views(mid, { [mid]: 'match' }), done: true, answer: { label: 'Found at index', text: mid },
-          html: `<div class="calc">mid = ${lo} + (${hi} - ${lo}) / 2 = <b>${mid}</b>, nums[${mid}] = <b>${a[mid]}</b></div>`
+          html: `<div class="calc">${L(`mid = ${lo} + (${hi} - ${lo}) / 2`, `mid = (${lo} + ${hi}) // 2`)} = <b>${mid}</b>, nums[${mid}] = <b>${a[mid]}</b></div>`
             + `<p><span class="eq">nums[${mid}] = ${a[mid]} is the target, so the answer is index ${mid}.</span> It is correct because the code read this exact cell and saw ${target} in it.</p>`,
         });
         break;
       }
       r.step({
         lines: [3, 4, 5], views: views(mid, { [mid]: 'read' }),
-        html: `<p>Look at the middle of the window.</p><div class="calc">mid = ${lo} + (${hi} - ${lo}) / 2 = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}, nums[${mid}] = <b>${a[mid]}</b></div>`
+        html: `<p>Look at the middle of the window.</p><div class="calc">${L(`mid = ${lo} + (${hi} - ${lo}) / 2`, `mid = (${lo} + ${hi}) // 2`)} = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}, nums[${mid}] = <b>${a[mid]}</b></div>`
           + `<p>${a[mid]} is not ${target}, so the search goes on.</p>`
-          + (rounds ? `<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>` : ''),
+          + (rounds ? L(`<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>`,
+            `<p>${lo + hi} / 2 is ${(lo + hi) / 2}, but <code>//</code> is Python's integer division: it drops the fraction, so the result is ${mid}.</p>`) : ''),
       });
 
       if (a[lo] <= a[mid]) {

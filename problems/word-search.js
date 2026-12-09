@@ -1,6 +1,6 @@
 /* Word Search: depth-first search with backtracking from every cell, marking cells on the current path. */
 (function () {
-  const { recorder, esc } = AlgoLab;
+  const { recorder, esc, both } = AlgoLab;
 
   const CODE = [
     'static boolean exist(char[][] board, String word) {',
@@ -24,16 +24,16 @@
     '    return found;',
     '}',
   ];
-  const L = s => CODE.findIndex(l => l.includes(s)) + 1;
+  const ln = s => CODE.findIndex(l => l.includes(s)) + 1;
   const LN = {
-    rows: L('for (int r'), cols: L('for (int c'), start: L('if (dfs(board'), no: L('return false;'), head: L('static boolean dfs'),
-    end: L('i == word.length()'), edge: L('r < 0'), diff: L('b[r][c] != word.charAt(i)'), keep: L('char keep'), hash: L("b[r][c] = '#'"),
-    down: L('r + 1, c'), up: L('r - 1, c'), right: L('r, c + 1'), left: L('r, c - 1'), restore: L('b[r][c] = keep'), ret: L('return found'),
+    rows: ln('for (int r'), cols: ln('for (int c'), start: ln('if (dfs(board'), no: ln('return false;'), head: ln('static boolean dfs'),
+    end: ln('i == word.length()'), edge: ln('r < 0'), diff: ln('b[r][c] != word.charAt(i)'), keep: ln('char keep'), hash: ln("b[r][c] = '#'"),
+    down: ln('r + 1, c'), up: ln('r - 1, c'), right: ln('r, c + 1'), left: ln('r, c - 1'), restore: ln('b[r][c] = keep'), ret: ln('return found'),
   };
   const DIRS = [['down', 1, 0], ['up', -1, 0], ['right', 0, 1], ['left', 0, -1]];
   const DEFAULT = [['A', 'B', 'C', 'E'], ['S', 'F', 'C', 'S'], ['A', 'D', 'E', 'E']];
 
-  function build({ word, board }) {
+  function build({ word, board }, L) {
     word = String(word).toUpperCase();
     if (!/^[A-Z]+$/.test(word)) throw new Error('Word: use letters A to Z only.');
     board = board || DEFAULT;
@@ -69,7 +69,7 @@
     });
     step({
       lines: [LN.rows, LN.cols, LN.start], answer: ans(),
-      html: `<p>Reading the picture: the <b>board</b> has row numbers on the left and column numbers on top, so (1, 2) means row 1, column 2. The row <b>word</b> shows the letters to find, and <code>i</code> points at the letter wanted next. The chips show <code>r</code> and <code>c</code>, the cell being looked at, and the path so far.</p><p>Purple cells are on the current path, the blue cell is its newest end, a red cell has just been rejected, and green is the finished answer. The code writes <code>'#'</code> into a cell while it is on the path; the picture keeps showing its letter so the path stays readable.</p>`,
+      html: `<p>Reading the picture: the <b>board</b> has row numbers on the left and column numbers on top, so (1, 2) means row 1, column 2. The row <b>word</b> shows the letters to find, and <code>i</code> points at the letter wanted next. The chips show <code>r</code> and <code>c</code>, the cell being looked at, and the path so far.</p><p>Purple cells are on the current path, the blue cell is its newest end, a red cell has just been rejected, and green is the finished answer. The code writes <code>${L("'#'", '"#"')}</code> into a cell while it is on the path; the picture keeps showing its letter so the path stays readable.</p>`,
     });
 
     const shown = {};
@@ -96,10 +96,10 @@
           html = `<p>Start cell ${cell(y, x)} holds '${ch}', but the word begins with '${want}'. <span class="no">Not a start.</span> The scan moves on to the next cell.</p>`;
           recap = `start cell ${cell(y, x)} holds ${ch}, not ${want}`;
         } else if (onPath) {
-          html = `<p>${pre}${cap(dir)} from ${cell(from[0], from[1])} is ${cell(y, x)}, which is already on the path. <span class="no">Rejected.</span> The code wrote <code>'#'</code> there when the cell was taken, and <code>'#'</code> never equals a letter, so a cell cannot be used twice${ch === want ? `, even though its own letter '${ch}' is the one wanted` : ''}.</p>`;
+          html = `<p>${pre}${cap(dir)} from ${cell(from[0], from[1])} is ${cell(y, x)}, which is already on the path. <span class="no">Rejected.</span> The code wrote <code>${L("'#'", '"#"')}</code> there when the cell was taken, and <code>${L("'#'", '"#"')}</code> never equals a letter, so a cell cannot be used twice${ch === want ? `, even though its own letter '${ch}' is the one wanted` : ''}.</p>`;
           recap = `${dir} from ${cell(from[0], from[1])}: ${cell(y, x)} is already on the path`;
         } else {
-          html = `<p>${pre}${cap(dir)} from ${cell(from[0], from[1])} is ${cell(y, x)}, which holds '${ch}'. The word needs '${want}' next (letter ${i + 1}). <span class="no">Rejected</span>, so this call returns false and the next direction is tried.</p>`;
+          html = `<p>${pre}${cap(dir)} from ${cell(from[0], from[1])} is ${cell(y, x)}, which holds '${ch}'. The word needs '${want}' next (letter ${i + 1}). <span class="no">Rejected</span>, so this call returns ${L('false', 'False')} and the next direction is tried.</p>`;
           recap = `${dir} from ${cell(from[0], from[1])}: ${cell(y, x)} holds ${ch}, not ${want}`;
         }
         step({ routine, recap, lines: from ? [dirLine(dir), LN.diff] : [LN.start, LN.diff], answer: ans(), html });
@@ -113,12 +113,12 @@
       const last = i === W - 1;
       let html = `<p>${pre}${whereFrom} holds '${ch}', letter ${i + 1} of the word. <span class="eq">Take it.</span></p>`;
       if (last) {
-        html += `<p>That was the last letter. The next call has <code>i = ${W}</code>, the length of the word, so nothing is left to find and it returns true.</p>`;
+        html += `<p>That was the last letter. The next call has <code>i = ${W}</code>, the length of the word, so nothing is left to find and it returns ${L('true', 'True')}.</p>`;
       } else if (firstTake) {
-        html += `<p>The code remembers the letter in <code>keep</code> and overwrites the cell with <code>'#'</code>, so the path cannot come back to it. Then it asks the four neighbours, in the order down, up, right, left, for the next letter, '${word[i + 1]}'. Each question is a recursive call: the method calls itself and comes back here with true or false.</p>`;
+        html += `<p>The code remembers the letter in <code>keep</code> and overwrites the cell with <code>${L("'#'", '"#"')}</code>, so the path cannot come back to it. Then it asks the four neighbours, in the order down, up, right, left, for the next letter, '${word[i + 1]}'. Each question is a recursive call: the ${L('method', 'function')} calls itself and comes back here with ${L('true', 'True')} or ${L('false', 'False')}.</p>`;
         firstTake = false;
       } else {
-        html += `<p>The cell is marked <code>'#'</code>. Now ask its neighbours for '${word[i + 1]}': down, up, right, left.</p>`;
+        html += `<p>The cell is marked <code>${L("'#'", '"#"')}</code>. Now ask its neighbours for '${word[i + 1]}': down, up, right, left.</p>`;
       }
       step({ lines: last ? [LN.diff, LN.keep, LN.hash, LN.end] : [LN.diff, LN.keep, LN.hash, LN.down], answer: ans(), html });
       if (last) return true;
@@ -142,7 +142,7 @@
       extra = { [key]: 'bad' }; wextra = { [i + 1]: 'read' }; hot = ['path'];
       step({
         lines: [LN.restore, LN.ret], answer: ans(),
-        html: `<p><span class="no">Dead end.</span> None of the four directions from ${cell(y, x)} worked for '${word[i + 1]}', letter ${i + 2} of the word.</p><div class="calc">${seen}</div><p><b>Undo</b>: put '${ch}' back in ${cell(y, x)}, take the cell off the path and return false. ${from ? `Control is back at ${cell(from[0], from[1])}, which tries its next direction.` : 'The scan moves on to the next start cell.'}</p>`,
+        html: `<p><span class="no">Dead end.</span> None of the four directions from ${cell(y, x)} worked for '${word[i + 1]}', letter ${i + 2} of the word.</p><div class="calc">${seen}</div><p><b>Undo</b>: put '${ch}' back in ${cell(y, x)}, take the cell off the path and return ${L('false', 'False')}. ${from ? `Control is back at ${cell(from[0], from[1])}, which tries its next direction.` : 'The scan moves on to the next start cell.'}</p>`,
       });
       return false;
     }
@@ -156,14 +156,14 @@
       won = true;
       const route = path.map(([y, x]) => cell(y, x)).join(' → ');
       step({
-        lines: [LN.ret, LN.start], done: true, answer: { label: 'Word found', text: `true, along ${route}` },
-        html: `<p><span class="eq">Found.</span> The true travels back up through all ${W} waiting call${W === 1 ? '' : 's'}; each <code>||</code> stops at the first true, so no other direction is tried, and <code>exist</code> returns true.</p><p>It is correct because the green cells hold ${esc(word.split('').join(', '))} in order, each one touches the one before, and no cell appears twice.</p>`,
+        lines: [LN.ret, LN.start], done: true, answer: { label: 'Word found', text: `${L('true', 'True')}, along ${route}` },
+        html: `<p><span class="eq">Found.</span> The ${L('true', 'True')} travels back up through all ${W} waiting call${W === 1 ? '' : 's'}; each <code>${L('||', 'or')}</code> stops at the first ${L('true', 'True')}, so no other direction is tried, and <code>exist</code> returns ${L('true', 'True')}.</p><p>It is correct because the green cells hold ${esc(word.split('').join(', '))} in order, each one touches the one before, and no cell appears twice.</p>`,
       });
     } else {
       vars = { r: '–', c: '–', i: '–' };
       step({
-        lines: [LN.no], done: true, answer: { label: 'Word found', text: 'false' },
-        html: `<p><span class="no">Not found.</span> Every one of the ${R * C} cells was tried as a start, and every path was followed until its first wrong letter. None spelled ${esc(word)}, so <code>exist</code> returns false.</p>`,
+        lines: [LN.no], done: true, answer: { label: 'Word found', text: L('false', 'False') },
+        html: `<p><span class="no">Not found.</span> Every one of the ${R * C} cells was tried as a start, and every path was followed until its first wrong letter. None spelled ${esc(word)}, so <code>exist</code> returns ${L('false', 'False')}.</p>`,
       });
     }
     return r.finish();
@@ -177,10 +177,13 @@
     goal: 'Decide whether a word can be traced on a grid of letters by moving between touching cells.',
     complexity: 'O(rows · cols · 4^L) time · O(L) space, L = word length',
     idea: 'Decide whether a word can be spelled on a grid by stepping between neighbouring cells, using each cell at most once. Listing every path first is hopeless. Start from each cell, follow a path only while its letters match the word, mark the cells on the path so they are not reused, and unmark them when the path fails.',
-    insight: `<span class="k">i == word.length() → every letter matched: true</span>
+    insight: both(`<span class="k">i == word.length() → every letter matched: true</span>
 off the board, or b[r][c] != word[i] <span class="k">→ false</span>
 mark b[r][c] = '#' → try down, up, right, left with i + 1
-<span class="k">restore the letter before returning (undo)</span>`,
+<span class="k">restore the letter before returning (undo)</span>`, `<span class="k">i == len(word) → every letter matched: True</span>
+off the board, or b[r][c] != word[i] <span class="k">→ False</span>
+mark b[r][c] = "#" → try down, up, right, left with i + 1
+<span class="k">restore the letter before returning (undo)</span>`),
     code: { lang: 'Java', lines: CODE },
     inputs: [
       { id: 'word', label: 'word (up to 6 letters)', type: 'text', max: 6, min: 1, value: 'ABCCED' },
@@ -198,7 +201,7 @@ mark b[r][c] = '#' → try down, up, right, left with i + 1
       { tone: 'bad', label: 'rejected: wrong letter, a cell already used, or a dead end being undone' },
       { tone: 'path', label: 'kept aside: earlier cells of the current path' },
     ],
-    answerHint: 'true or false appears when the search ends',
+    answerHint: both('true or false appears when the search ends', 'True or False appears when the search ends'),
     openAt: 4,
     build,
   });

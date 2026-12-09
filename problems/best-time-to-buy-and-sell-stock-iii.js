@@ -1,8 +1,8 @@
 /* Best Time to Buy and Sell Stock III: at most two trades. Four running states buy1, sell1, buy2, sell2, updated once per day. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ prices }) {
+  function build({ prices }, L) {
     const p = prices.slice(), n = p.length;
     const r = recorder(['Start values', 'Day by day', 'Answer']);
     const NEG = -Infinity;                                  /* stands for Integer.MIN_VALUE: "not possible yet" */
@@ -36,7 +36,7 @@
       lines: [2, 3], views: views({ gm: { '0,0': 'cur', '1,0': 'cur', '2,0': 'cur', '3,0': 'cur' }, hot: NAMES }),
       html: `<p>What each number means. Money starts at 0; buying takes the price away, selling adds it. Each one is the <b>most money you can have</b>, using the days seen so far, when you are at that stage:</p>`
         + `<div class="calc">buy1  = holding your first share<br>sell1 = first trade finished (or not started)<br>buy2  = holding your second share<br>sell2 = second trade finished (or fewer trades made)</div>`
-        + `<p>Before day 0: with nothing bought or sold your money is 0, so <code>sell1</code> and <code>sell2</code> start at 0. You cannot be holding a share yet, so <code>buy1</code> and <code>buy2</code> start at <code>Integer.MIN_VALUE</code>, the lowest <code>int</code>, shown as −∞. It means "not possible yet" and loses every <code>Math.max</code>.</p>`,
+        + `<p>Before day 0: with nothing bought or sold your money is 0, so <code>sell1</code> and <code>sell2</code> start at 0. You cannot be holding a share yet, so <code>buy1</code> and <code>buy2</code> start at ${L('<code>Integer.MIN_VALUE</code>, the lowest <code>int</code>', '<code>float("-inf")</code>, Python\'s minus infinity')}, shown as −∞. It means "not possible yet" and loses every <code>${L('Math.max', 'max')}</code>.</p>`,
     });
 
     const shown = {};
@@ -56,7 +56,7 @@
         const srcName = k === 0 ? '' : NAMES[k - 1];
         let why;
         if (k === 0) why = first
-          ? `<p>Day 0, price ${price}. <code>for (int price : prices)</code> means "take each price in turn". First <code>buy1</code>: to be holding your first share you either bought it on an earlier day (the old <code>buy1</code>, ${fmt(old)}) or you buy it today, which turns your 0 into ${neg}. Keep the better. <code>Math.max(a, b)</code> gives the larger of two numbers.</p>`
+          ? `<p>Day 0, price ${price}. <code>${L('for (int price : prices)', 'for price in prices')}</code> means "take each price in turn". First <code>buy1</code>: to be holding your first share you either bought it on an earlier day (the old <code>buy1</code>, ${fmt(old)}) or you buy it today, which turns your 0 into ${neg}. Keep the better. <code>${L('Math.max(a, b)', 'max(a, b)')}</code> gives the larger of two numbers.</p>`
           : `<p>Day ${d}, price ${price}. <code>buy1</code>: keep the cheapest first purchase so far (${fmt(old)}), or buy today instead (${neg}).</p>`;
         else if (k === 1) why = first
           ? `<p><code>sell1</code>: either the first trade was already finished (the old <code>sell1</code>, ${fmt(old)}), or you sell the first share today: the money while holding it, <code>buy1</code> = ${fmt(src)}, plus today's price ${price}.</p><p>Note that <code>buy1</code> was updated a moment ago. If that purchase happened today, selling today gives ${par(src)} + ${price} = 0: an empty trade that earns nothing and so can never make the answer too large. That is why the four lines may safely run in this order.</p>`
@@ -65,7 +65,7 @@
           ? `<p><code>buy2</code>: the second share is paid for out of whatever the first trade earned. Either you were already holding it (the old <code>buy2</code>, ${fmt(old)}), or you buy it today: <code>sell1</code> = ${fmt(src)} minus the price ${price}. Reading <code>sell1</code>, never <code>buy1</code>, is what forces the first trade to be finished before the second begins.</p>`
           : `<p>Day ${d}, <code>buy2</code>: keep the earlier second purchase (${fmt(old)}), or buy today at ${price} with the first trade's profit, <code>sell1</code> = ${fmt(src)}.</p>`;
         else why = first
-          ? `<p><code>sell2</code>: either both trades were already finished (the old <code>sell2</code>, ${fmt(old)}), or you sell the second share today: <code>buy2</code> = ${fmt(src)} plus the price ${price}. This is the number the method returns at the end.</p><p>Each of the four rules is right for the same reason: to be at a stage today you were either there already, or you arrive today from the stage just before it, and the best money for that earlier stage is already known.</p>`
+          ? `<p><code>sell2</code>: either both trades were already finished (the old <code>sell2</code>, ${fmt(old)}), or you sell the second share today: <code>buy2</code> = ${fmt(src)} plus the price ${price}. This is the number the ${L('method', 'function')} returns at the end.</p><p>Each of the four rules is right for the same reason: to be at a stage today you were either there already, or you arrive today from the stage just before it, and the best money for that earlier stage is already known.</p>`
           : `<p>Day ${d}, <code>sell2</code>: keep the best result so far (${fmt(old)}), or sell the second share today for ${price}, starting from <code>buy2</code> = ${fmt(src)}.</p>`;
         const calc = k === 0
           ? `buy1 = max(${fmt(old)}, ${neg}) = <b>${fmt(val)}</b>`
@@ -136,7 +136,7 @@ sell2 = max(sell2, buy2 + price)    <span class="k">2nd trade done: the answer</
       { tone: 'cur', label: 'working on now: the value being written' },
       { tone: 'read', label: 'looked at: the old value, the stage before it, and today\'s price' },
       { tone: 'match', label: 'accepted: the value that is the answer' },
-      { label: '−∞ = not possible yet (Integer.MIN_VALUE)' },
+      { label: both('−∞ = not possible yet (Integer.MIN_VALUE)', '−∞ = not possible yet (float("-inf"))') },
     ],
     answerHint: 'sell2, once the last day is read',
     openAt: 3,

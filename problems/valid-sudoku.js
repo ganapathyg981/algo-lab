@@ -1,8 +1,9 @@
 /* Valid Sudoku: one pass over the board with a set of seen digits for every row, column and 3 × 3 box. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ board }) {
+  function build({ board }, L) {
+    const ch = x => L(`'${x}'`, `"${x}"`);          /* a character as each language writes it */
     if (!Array.isArray(board) || board.length !== 9 || board.some(line => typeof line !== 'string' || !/^[1-9.]{9}$/.test(line))) {
       throw new Error('The board needs 9 rows of 9 characters, each a digit 1-9 or a dot.');
     }
@@ -31,7 +32,7 @@
     });
     r.step({
       lines: [1, 2, 3, 4, 5, 6, 7, 8], views: views(),
-      html: `<p><b>Reading the picture:</b> the top table is the <code>board</code>, with rows and columns counted from 0. The second table shows the notes: 27 <b>hash sets</b>. A hash set is a collection that holds each value at most once and can say "do I contain this?" in one step. Line <code>i</code> of that table shows <code>rows[i]</code>, <code>cols[i]</code> and <code>boxes[i]</code>: the digits seen so far in row i, column i and box i. Boxes are numbered 0 to 8, left to right, top to bottom. The chips show the cell being checked, <code>r</code> and <code>c</code>, its digit <code>d</code>, and its box number <code>b</code>.</p>`,
+      html: `<p><b>Reading the picture:</b> the top table is the <code>board</code>, with rows and columns counted from 0. The second table shows the notes: 27 ${L('<b>hash sets</b>. A hash set', '<b>sets</b>. A <code>set</code> (Python\'s hash set)')} is a collection that holds each value at most once and can say "do I contain this?" in one step. Line <code>i</code> of that table shows <code>rows[i]</code>, <code>cols[i]</code> and <code>boxes[i]</code>: the digits seen so far in row i, column i and box i. Boxes are numbered 0 to 8, left to right, top to bottom. The chips show the cell being checked, <code>r</code> and <code>c</code>, its digit <code>d</code>, and its box number <code>b</code>.</p>`,
     });
 
     let shownFull = 0, saidDot = false, saidDiv = false, skipped = 0, bad = null;
@@ -44,21 +45,22 @@
           if (!saidDot) {
             saidDot = true;
             r.step({
-              lines: [10, 11, 12, 13], views: views({ bMarks: { [a + ',' + c]: 'cur' }, vars: { r: a, c, d: "'.'" }, hot: ['r', 'c', 'd'] }),
-              html: `<p>Cell ${at(a, c)} holds <code>'.'</code>, which means empty. An empty cell cannot break a rule, so <code>continue</code> jumps straight to the next cell without doing the rest of the loop body. Empty cells will be passed over like this from now on, without a step of their own.</p>`,
+              lines: [10, 11, 12, 13], views: views({ bMarks: { [a + ',' + c]: 'cur' }, vars: { r: a, c, d: ch('.') }, hot: ['r', 'c', 'd'] }),
+              html: `<p>Cell ${at(a, c)} holds <code>${ch('.')}</code>, which means empty. An empty cell cannot break a rule, so <code>continue</code> jumps straight to the next cell without doing the rest of the loop body. Empty cells will be passed over like this from now on, without a step of their own.</p>`,
             });
           } else skipped++;
           continue;
         }
         const b = Math.floor(a / 3) * 3 + Math.floor(c / 3);
         const key = a + ',' + c;
-        const vars = { r: a, c, d: `'${d}'`, b };
+        const vars = { r: a, c, d: ch(d), b };
         const inRow = rows[a].includes(d), inCol = cols[c].includes(d), inBox = boxes[b].includes(d);
         const skipNote = skipped ? `After ${skipped} more empty cell${skipped > 1 ? 's' : ''}: ` : '';
         const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
         const had = arr => (arr.length ? `{${show(arr)}}` : 'nothing');
         skipped = 0;
-        const calcB = `<div class="calc">b = (r / 3) * 3 + c / 3 = (${a} / 3) * 3 + ${c} / 3 = ${Math.floor(a / 3)} * 3 + ${Math.floor(c / 3)} = <b>${b}</b>   (${boxName(b)})</div>`;
+        const dv = L('/', '//');
+        const calcB = `<div class="calc">b = (r ${dv} 3) * 3 + c ${dv} 3 = (${a} ${dv} 3) * 3 + ${c} ${dv} 3 = ${Math.floor(a / 3)} * 3 + ${Math.floor(c / 3)} = <b>${b}</b>   (${boxName(b)})</div>`;
 
         if (inRow || inCol || inBox) {
           /* the earlier cell that holds the same digit */
@@ -73,7 +75,7 @@
           r.step({
             lines: [12, 14, 15, 16, 17], views: views({ bMarks: { [key]: 'bad', [other[0] + ',' + other[1]]: 'read' }, sMarks, vars, hot: ['r', 'c', 'd', 'b'] }),
             html: `<p>${cap(`${skipNote}cell`)} ${at(a, c)} holds <b>${d}</b>. It belongs to row ${a}, column ${c} and box ${b}.</p>${calcB}`
-              + `<p><span class="no"><code>${setName}</code> already contains ${d}</span>: it was put there by cell ${at(other[0], other[1])}, shown in amber. So ${d} appears twice in ${where}. In the code, <code>||</code> means "or": one "yes" from the three sets is enough to return <code>false</code>.</p>`,
+              + `<p><span class="no"><code>${setName}</code> already contains ${d}</span>: it was put there by cell ${at(other[0], other[1])}, shown in amber. So ${d} appears twice in ${where}. ${L('In the code, <code>||</code> means "or": one "yes" from the three sets is enough to return <code>false</code>.', 'In the code, the three <code>in</code> checks are joined by <code>or</code>: one "yes" from the three sets is enough to return <code>False</code>.')}</p>`,
           });
           bad = { d, where, a, c, other };
           break outer;
@@ -96,23 +98,23 @@
               + `<p>Ask the three sets <code>rows[${a}]</code>, <code>cols[${c}]</code> and <code>boxes[${b}]</code> whether they contain ${d}. None does, so ${d} is not a repeat. Add it to all three (blue), so that a later ${d} in the same row, column or box will be caught.</p>`
             : `<p>${cap(`${skipNote}${!rows[a].slice(0, -1).length ? `row ${a}, ` : ''}cell`)} ${at(a, c)} holds <b>${d}</b>.</p>${calcB}`
               + `<p>So far row ${a} has ${had(rows[a].slice(0, -1))}, column ${c} has ${had(cols[c].slice(0, -1))} and box ${b} has ${had(boxes[b].slice(0, -1))}: no ${d} in any of them. Add ${d} to all three.</p>`)
-            + (explainDiv ? `<p>Dividing two <code>int</code> values in Java drops the fraction: ${a} / 3 is ${Math.floor(a / 3)} and ${c} / 3 is ${Math.floor(c / 3)}. So rows 0-2 all give 0, rows 3-5 give 1, rows 6-8 give 2, and the same for columns. That groups the cells three by three, which is exactly what a box is.</p>` : ''),
+            + (explainDiv ? `<p>${L('Dividing two <code>int</code> values in Java drops the fraction', 'In Python, <code>//</code> divides and drops the fraction')}: ${a} ${dv} 3 is ${Math.floor(a / 3)} and ${c} ${dv} 3 is ${Math.floor(c / 3)}. So rows 0-2 all give 0, rows 3-5 give 1, rows 6-8 give 2, and the same for columns. That groups the cells three by three, which is exactly what a box is.</p>` : ''),
         });
       }
     }
 
     if (bad) {
       r.step({
-        lines: [17], done: true, answer: { label: 'Valid', text: `false (${bad.d} twice in ${bad.where})` },
-        views: views({ bMarks: { [bad.a + ',' + bad.c]: 'bad', [bad.other[0] + ',' + bad.other[1]]: 'bad' }, vars: { r: bad.a, c: bad.c, d: `'${bad.d}'` } }),
+        lines: [17], done: true, answer: { label: 'Valid', text: `${L('false', 'False')} (${bad.d} twice in ${bad.where})` },
+        views: views({ bMarks: { [bad.a + ',' + bad.c]: 'bad', [bad.other[0] + ',' + bad.other[1]]: 'bad' }, vars: { r: bad.a, c: bad.c, d: ch(bad.d) } }),
         html: `<p><span class="no">The board is not valid.</span> The digit ${bad.d} appears at ${at(bad.other[0], bad.other[1])} and again at ${at(bad.a, bad.c)}, both in ${bad.where}.</p>`
-          + `<p>This is correct because one broken rule is enough, so the method can stop here without looking at the rest of the board.</p>`,
+          + `<p>This is correct because one broken rule is enough, so the ${L('method', 'function')} can stop here without looking at the rest of the board.</p>`,
       });
     } else {
       const all = {};
       for (const k in doneCells) all[k] = 'match';
       r.step({
-        lines: [24], done: true, answer: { label: 'Valid', text: 'true' },
+        lines: [24], done: true, answer: { label: 'Valid', text: L('true', 'True') },
         views: views({ bMarks: all }),
         html: `<p><span class="eq">The board is valid.</span> ${filled ? `All ${filled} filled cells were checked${skipped ? ' (the last empty cells were passed over)' : ''}, and none found its digit already in its row, column or box.` : 'There is no filled cell, so no rule can be broken.'}</p>`
           + `<p>This is correct because any repeated digit would have a second copy, and that second copy would have found the first one waiting in a set. One pass over the 81 cells, one look into three sets per cell.</p>`,
@@ -121,6 +123,10 @@
     return r.finish();
   }
 
+  const idea = set => `A partly filled 9 × 9 board is valid when no digit repeats in a row, a column or a 3 × 3 box. Comparing each cell with every other cell of its row, column and box looks at the same cells many times. Instead keep ${set} of the digits seen so far for each of the 9 rows, 9 columns and 9 boxes, and check each filled cell against its three sets once.`;
+  const insight = (box, no) => `b = ${box}          <span class="k">box number (integer division)</span>
+d in rows[r], cols[c] or boxes[b]  <span class="k">→ repeat: return ${no}</span>
+otherwise add d to all three       <span class="k">→ catches later copies</span>`;
   const valid = ['53..7....', '6..195...', '.98....6.', '8...6...3', '4..8.3..1', '7...2...6', '.6....28.', '...419..5', '....8..79'];
   AlgoLab.register({
     id: 'valid-sudoku',
@@ -129,10 +135,8 @@
     subtitle: 'One set of seen digits per row, column and box',
     goal: 'Decide whether a partly filled Sudoku board has the same digit twice in any row, column or 3 × 3 box.',
     complexity: 'O(81) time · O(81) space: one pass over the board',
-    idea: 'A partly filled 9 × 9 board is valid when no digit repeats in a row, a column or a 3 × 3 box. Comparing each cell with every other cell of its row, column and box looks at the same cells many times. Instead keep a hash set of the digits seen so far for each of the 9 rows, 9 columns and 9 boxes, and check each filled cell against its three sets once.',
-    insight: `b = (r / 3) * 3 + c / 3            <span class="k">box number (integer division)</span>
-d in rows[r], cols[c] or boxes[b]  <span class="k">→ repeat: return false</span>
-otherwise add d to all three       <span class="k">→ catches later copies</span>`,
+    idea: both(idea('a hash set'), idea('a set (Python\'s hash set)')),
+    insight: both(insight('(r / 3) * 3 + c / 3  ', 'false'), insight('(r // 3) * 3 + c // 3', 'False')),
     code: {
       lang: 'Java',
       lines: [

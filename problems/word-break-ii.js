@@ -1,6 +1,6 @@
 /* Word Break II: backtracking over cut positions, drawn as a decision tree, collecting every sentence. */
 (function () {
-  const { recorder, esc } = AlgoLab;
+  const { recorder, esc, both } = AlgoLab;
 
   const CODE = [
     'static List<String> res = new ArrayList<>();',
@@ -27,14 +27,14 @@
     '    }',
     '}',
   ];
-  const L = t => CODE.findIndex(l => l.includes(t)) + 1;
+  const ln = t => CODE.findIndex(l => l.includes(t)) + 1;
   const LN = {
-    res: 1, set: L('new HashSet'), start: L('backtrack(s, 0'), ret: L('    return res;'),
-    base: L('start == s.length()'), add: L('res.add'), back: L('        return;'),
-    loop: L('for (int end'), piece: L('String piece'), test: L('continue;'), choose: L('// choose'), explore: L('// explore'), undo: L('// undo'),
+    res: 1, set: ln('new HashSet'), start: ln('backtrack(s, 0'), ret: ln('    return res;'),
+    base: ln('start == s.length()'), add: ln('res.add'), back: ln('        return;'),
+    loop: ln('for (int end'), piece: ln('String piece'), test: ln('continue;'), choose: ln('// choose'), explore: ln('// explore'), undo: ln('// undo'),
   };
 
-  function build({ s, words }) {
+  function build({ s, words }, L) {
     s = String(s).toLowerCase();
     if (!/^[a-z]+$/.test(s)) throw new Error('String: use letters a to z only.');
     const n = s.length, dict = new Set(words);
@@ -74,7 +74,7 @@
     });
     step({
       lines: [LN.res, LN.set, LN.start], views: views(null, [0]),
-      html: `<p>Reading the picture: the row <code>s</code> is the string, with positions (indices) counted from 0; pointer <code>start</code> marks where the next word must begin, pointer <code>end</code> marks one place past where the piece being tested stops, and the shaded band is that <code>piece</code>. <code>cur</code> lists the words chosen so far, and <code>res</code> the finished sentences. In the <b>decision tree</b>, each node is a cut position: the top node is position 0, and choosing a word adds a node labelled with the position where that word ends. The dictionary is kept in a hash set, a container that answers "is this word in here?" in one step.</p>`,
+      html: `<p>Reading the picture: the row <code>s</code> is the string, with positions (indices) counted from 0; pointer <code>start</code> marks where the next word must begin, pointer <code>end</code> marks one place past where the piece being tested stops, and the shaded band is that <code>piece</code>. <code>cur</code> lists the words chosen so far, and <code>res</code> the finished sentences. In the <b>decision tree</b>, each node is a cut position: the top node is position 0, and choosing a word adds a node labelled with the position where that word ends. The dictionary is kept in ${L('a hash set', 'a <code>set</code> (Python\'s hash set)')}, a container that answers "is this word in here?" in one step.</p>`,
     });
 
     /* Pacing: choosing a word, completing a sentence and every undo are never routine. A piece that is not a word is
@@ -92,7 +92,7 @@
         saidBase = true;
         step({
           lines: [LN.base, LN.add, LN.back], views: views(start, path, { node: { [node]: 'match' }, newest: true, hot: ['cur'] }), answer: ans(),
-          html: `<p><code>start = ${n}</code> is the length of <code>s</code>: the whole string has been used up and every piece was a word.${base} <span class="eq">A sentence is complete.</span> <code>String.join(" ", cur)</code> glues the words of <code>cur</code> together with spaces, and the result goes into <code>res</code>.</p><div class="calc">${curText()} → "${esc(cur.join(' '))}"</div>`,
+          html: `<p><code>start = ${n}</code> is the length of <code>s</code>: the whole string has been used up and every piece was a word.${base} <span class="eq">A sentence is complete.</span> <code>${L('String.join(" ", cur)', '" ".join(cur)')}</code> glues the words of <code>cur</code> together with spaces, and the result goes into <code>res</code>.</p><div class="calc">${curText()} → "${esc(cur.join(' '))}"</div>`,
         });
         return 1;
       }
@@ -105,7 +105,7 @@
           const routine = ++shownRej > 2 && seen;
           seen = true;
           missed.push(piece);
-          const sub = saidSub ? '' : ` <code>s.substring(${start}, ${end})</code> copies the letters from index ${start} up to, but not including, index ${end}.`;
+          const sub = saidSub ? '' : ` <code>${L(`s.substring(${start}, ${end})`, `s[${start}:${end}]`)}</code> copies the letters from index ${start} up to, but not including, index ${end}.`;
           saidSub = true;
           step({
             routine, recap: 'a piece that is not a dictionary word',
@@ -122,7 +122,7 @@
         chosen.push(piece);
         const p2 = [...path, child.id];
         const rec = saidRec ? `<b>Explore</b>: call <code>backtrack</code> with <code>start = ${end}</code>${end < n ? ` to cut up the rest, ${q(s.slice(end))}` : ''}.`
-          : `<b>Explore</b>: the method now calls itself with <code>start = ${end}</code>${end < n ? ` to cut up the rest, ${q(s.slice(end))}` : ''}. This is recursion: a method calling itself, and coming back to this spot when that call is finished.`;
+          : `<b>Explore</b>: the ${L('method', 'function')} now calls itself with <code>start = ${end}</code>${end < n ? ` to cut up the rest, ${q(s.slice(end))}` : ''}. This is recursion: a ${L('method', 'function')} calling itself, and coming back to this spot when that call is finished.`;
         saidRec = true;
         step({
           lines: [LN.loop, LN.piece, LN.test, LN.choose, LN.explore], views: views(start, p2, { end, tone: 'match', hot: ['piece', 'cur'] }), answer: ans(),
@@ -164,6 +164,8 @@
     return r.finish();
   }
 
+  const idea = fn => `A string of n letters has n - 1 gaps, and each gap is either cut or not, which gives 2ⁿ⁻¹ ways to split it. Backtracking only follows splits that can still work: from the current position it takes each piece that is a dictionary word, lets the ${fn} call itself on the rest, then removes the word and tries a longer piece. Every time the end of the string is reached, the chosen words form one sentence.`;
+
   AlgoLab.register({
     id: 'word-break-ii',
     category: 'Backtracking',
@@ -171,11 +173,14 @@
     subtitle: 'Choose a word, cut, explore the rest, undo',
     goal: 'List every way to add spaces to a string so that each piece is a word from a given dictionary.',
     complexity: 'O(2ⁿ · n) time worst case · O(n) extra space',
-    idea: 'A string of n letters has n - 1 gaps, and each gap is either cut or not, which gives 2ⁿ⁻¹ ways to split it. Backtracking only follows splits that can still work: from the current position it takes each piece that is a dictionary word, lets the method call itself on the rest, then removes the word and tries a longer piece. Every time the end of the string is reached, the chosen words form one sentence.',
-    insight: `<span class="k">choose</span>   cur.add(piece)        <span class="k">only if piece is a dictionary word</span>
+    idea: both(idea('method'), idea('function')),
+    insight: both(`<span class="k">choose</span>   cur.add(piece)        <span class="k">only if piece is a dictionary word</span>
 <span class="k">explore</span>  backtrack(s, end, …)  <span class="k">the next word starts where this one ended</span>
 <span class="k">undo</span>     cur.remove(last)
-<span class="k">a sentence is complete when start == s.length()</span>`,
+<span class="k">a sentence is complete when start == s.length()</span>`, `<span class="k">choose</span>   cur.append(piece)    <span class="k">only if piece is a dictionary word</span>
+<span class="k">explore</span>  backtrack(end, cur)  <span class="k">the next word starts where this one ended</span>
+<span class="k">undo</span>     cur.pop()
+<span class="k">a sentence is complete when start == len(s)</span>`),
     code: { lang: 'Java', lines: CODE },
     inputs: [
       { id: 's', label: 'String (up to 10 letters)', type: 'text', max: 10, min: 1, value: 'catsanddog' },

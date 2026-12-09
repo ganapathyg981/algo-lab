@@ -1,8 +1,8 @@
 /* Last Stone Weight II: split the stones into two piles as equal as possible. Subset-sum table up to total / 2. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ stones }) {
+  function build({ stones }, L) {
     const n = stones.length;
     const total = stones.reduce((a, b) => a + b, 0);
     if (total > 30) throw new Error('Keep the stones adding up to 30 or less, so the table fits on the page.');
@@ -28,21 +28,21 @@
     });
     r.step({
       phase: 0, lines: [1, 2], views: views(null, null),
-      html: `<p><b>Reading the picture:</b> the row <code>stones</code> is the input, and the stone being added is blue. In the table <code>dp</code>, each row allows one more stone than the row above (the label <b>1 (+${stones[0]})</b> means row 1 adds the stone of weight ${stones[0]}), and each column is a pile weight <code>s</code>: <code>dp[i][s]</code> will be T (true) if some of the first i stones weigh exactly s together, and F (false) if no choice of them does. The chips show <code>total</code> and <code>half</code>, the loop variables <code>i</code> (the row), <code>w</code> (the weight of stone i) and <code>s</code> (the column), and <code>best</code>, the heaviest pile found that is not over half.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>stones</code> is the input, and the stone being added is blue. In the table <code>dp</code>, each row allows one more stone than the row above (the label <b>1 (+${stones[0]})</b> means row 1 adds the stone of weight ${stones[0]}), and each column is a pile weight <code>s</code>: <code>dp[i][s]</code> will be T (${L('true', '<code>True</code>')}) if some of the first i stones weigh exactly s together, and F (${L('false', '<code>False</code>')}) if no choice of them does. The chips show <code>total</code> and <code>half</code>, the loop variables <code>i</code> (the row), <code>w</code> (the weight of stone i) and <code>s</code> (the column), and <code>best</code>, the heaviest pile found that is not over half.</p>`,
     });
     r.step({
       phase: 0, lines: [2, 3, 4], views: views(null, null, {}, ['total', 'half']),
       html: `<p><b>Why two piles?</b> Each smash replaces two stones by their difference. Follow the smashes to the end and every stone's weight has been either added or subtracted, so the last stone weighs (one pile) minus (the other pile).</p>`
         + `<div class="calc">total = ${stones.join(' + ')} = <b>${total}</b></div>`
         + `<p>If one pile weighs A, the other weighs ${total} - A, and the stone left weighs ${total} - 2 × A. That is smallest when A is as large as possible without passing half:</p>`
-        + `<div class="calc">half = ${total} / 2 = <b>${half}</b>${total % 2 ? ' (dividing two int values drops the fraction)' : ''}</div>`
-        + `<p><code>for (int w : stones)</code> means "do this once for each stone, calling its weight w".</p>`,
+        + `<div class="calc">half = ${total} ${L('/', '//')} 2 = <b>${half}</b>${total % 2 ? L(' (dividing two int values drops the fraction)', ' (// divides and drops the fraction)') : ''}</div>`
+        + `<p><code>${L('for (int w : stones)', 'for w in stones')}</code> means "do this once for each stone, calling its weight w".</p>`,
     });
 
     dp[0] = dp[0].map((_, s) => s === 0);
     r.step({
       phase: 1, lines: [5, 6], views: views(0, 0, { '0,0': 'cur' }, ['i', 's']),
-      html: `<p>Row 0 allows no stones at all. The only pile you can build from nothing is the empty pile, which weighs 0, so <code>dp[0][0]</code> is T. Every other weight in row 0 is F, which is what Java puts in a new <code>boolean</code> table anyway.</p><div class="calc">dp[0][0] = <b>T</b></div>`
+      html: `<p>Row 0 allows no stones at all. The only pile you can build from nothing is the empty pile, which weighs 0, so <code>dp[0][0]</code> is T. Every other weight in row 0 is F${L(', which is what Java puts in a new <code>boolean</code> table anyway.', ': the code created the table full of <code>False</code>.')}</p><div class="calc">dp[0][0] = <b>T</b></div>`
         + `<p>A value known without any calculation is called a <b>base case</b>.</p>`,
     });
 
@@ -58,7 +58,7 @@
         const without = dp[i - 1][s];
         if (s === 0) {
           dp[i][0] = true;
-          const idx = saidIndex ? '' : `<p><code>stones[i - 1]</code> is the ${ORD[i - 1]} stone, because Java counts positions from 0.</p>`;
+          const idx = saidIndex ? '' : `<p><code>stones[i - 1]</code> is the ${ORD[i - 1]} stone, because ${L('Java', 'Python')} counts positions from 0.</p>`;
           saidIndex = true;
           r.step({
             phase: 1, lines: [7, 8, 9, 10, 11], views: views(i, 0, { [upKey]: 'read', [key]: 'cur' }, ['i', 'w', 's']),
@@ -68,7 +68,7 @@
         }
         if (s < w) {
           dp[i][s] = without;
-          const note = saidSmall ? '' : `<p>The test <code>s &gt;= w</code> on line 11 is false, so line 12 is skipped. <code>&amp;&amp;</code> means "and": both parts must be true.</p>`;
+          const note = saidSmall ? '' : L(`<p>The test <code>s &gt;= w</code> on line 11 is false, so line 12 is skipped. <code>&amp;&amp;</code> means "and": both parts must be true.</p>`, `<p>The test <code>s &gt;= w</code> is not true, so the line <code>dp[i][s] = True</code> is skipped. <code>and</code> needs both of its parts to be true.</p>`);
           saidSmall = true;
           r.step({
             routine: repeat('small', 2), recap: 'a weight smaller than the stone: copied the cell above',
@@ -158,11 +158,11 @@
     goal: 'Smash stones together two at a time and find the smallest weight that can be left at the end.',
     complexity: 'O(n × total) time · O(n × total) space',
     idea: 'Smashing two stones leaves their difference. However the smashes are ordered, every stone ends up added or subtracted, so the last stone is the difference between two piles. Trying every way to split n stones takes 2ⁿ tries. Instead, build a table of which pile weights are possible, one stone at a time, and pick the possible weight closest to half of the total.',
-    insight: `<span class="k">dp[i][s] = true if some of the first i stones weigh exactly s</span>
-dp[0][0] = true                         <span class="k">← base case: the empty pile</span>
+    insight: both(...[['true', '/'], ['True', '//']].map(([yes, div]) => `<span class="k">dp[i][s] = ${yes} if some of the first i stones weigh exactly s</span>
+dp[0][0] = ${yes}                         <span class="k">← base case: the empty pile</span>
 dp[i][s] = dp[i-1][s]                   <span class="k">← leave stone i out</span>
         or dp[i-1][s - w]               <span class="k">← put stone i (weight w) in</span>
-answer = total - 2 × (largest s ≤ total / 2 with dp[n][s] true)`,
+answer = total - 2 × (largest s ≤ total ${div} 2 with dp[n][s] ${yes})`)),
     code: {
       lang: 'Java',
       lines: [

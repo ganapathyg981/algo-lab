@@ -6,7 +6,7 @@
   const bits = n => bs(n).split('');
   const sumOf = n => WORTH.filter((w, c) => bits(n)[c] === '1').join(' + ') || '0';
 
-  function build({ nums }) {
+  function build({ nums }, L) {
     const seen = new Map();
     nums.forEach(v => seen.set(v, (seen.get(v) || 0) + 1));
     const singles = [...seen].filter(([, c]) => c === 1), others = [...seen].filter(([, c]) => c !== 1);
@@ -39,7 +39,7 @@
       lines: [1, 2], views: views(m1),
       html: `<p><b>Reading the picture:</b> a computer stores a number as a row of <b>bits</b>, switches that are each 0 or 1. Every column has a place value, shown in the <code>worth</code> row: column 0 is worth 1, column 1 is worth 2, column 2 is worth 4, doubling each time. A number is the sum of the columns that hold a 1.</p>`
         + `<div class="calc">${ex} = ${bs(ex)} = ${sumOf(ex)}</div>`
-        + `<p>Each row is one number of the list${big === 0 ? '' : ` (the amber cells are the 1s of ${big})`}. Row <code>count</code> will hold how many 1s each column has, and row <code>res</code> is the answer being built, starting at 0. <code>i</code> is the column being counted. A Java <code>int</code> has 32 columns; only 5 are drawn because the rest are all 0 here.</p>`,
+        + `<p>Each row is one number of the list${big === 0 ? '' : ` (the amber cells are the 1s of ${big})`}. Row <code>count</code> will hold how many 1s each column has, and row <code>res</code> is the answer being built, starting at 0. <code>i</code> is the column being counted. ${L('A Java <code>int</code> has 32 columns; only 5 are drawn because the rest are all 0 here.', 'The code works on 32 columns, the size of the numbers in this problem; only 5 are drawn because the rest are all 0 here.')}</p>`,
     });
 
     let saidShift = false, saidSet = false, saidSkip = false, saidMod = false;
@@ -101,6 +101,7 @@
     r.step({
       lines: [3, 12], views: views(fin), done: true, answer: { label: 'Single number', text: res },
       html: `<p>The loop still visits columns 5 to 31, but every number here is below 32, so those columns hold only 0s: each count is 0 and nothing more is switched on. <span class="eq">res = ${bs(res)} = ${res}, the number that appears once.</span></p>`
+        + L('', `<p>The two lines before <code>return</code> matter only for a negative answer. A Python <code>int</code> has no fixed width, so a 1 in column 31 would read as a huge positive number; <code>res -= 2**32</code> turns it back into the negative number it stands for. Here <code>res</code> is below <code>2**31</code>, so they do nothing.</p>`)
         + `<p>Why it is correct: in any column, each triple adds 0 or 3 ones, so the remainder after dividing by 3 is exactly the single number's bit, and <code>res</code> was built from those bits.</p>`,
     });
     return r.finish();

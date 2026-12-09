@@ -19,7 +19,7 @@ class WordDictionary:  #@1
             return node.end  #@21
         c = word[i]  #@22
         if c == ".":  #@23
-            for child in node.next.values():  #@24
+            for _, child in sorted(node.next.items()):  #@24
                 if self.dfs(word, i + 1, child):  #@25
                     return True  #@26
             return False  #@27

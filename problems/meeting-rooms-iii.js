@@ -1,7 +1,7 @@
 /* Meeting Rooms III. Two heaps: free room numbers (lowest first) and busy rooms as {end, room} (earliest end first).
    The meetings and the rooms are both drawn as grids whose columns are hours, which reads as two timelines. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const T = 12, MAX = 6, LIMIT = 16;   /* 12 columns fit the pane; a schedule pushed later by delays may scroll up to 16 */
   const show = iv => `[${iv[0]}, ${iv[1]}]`;
   const tag = iv => `[${iv[0]},${iv[1]}]`;        /* compact, never wraps: used as the row label */
@@ -24,7 +24,8 @@
 
   const pad = s => s.padStart(10).replace(/ /g, ' ');   /* same label width in both grids, so their columns line up */
 
-  function build({ n, intervals }) {
+  function build({ n, intervals }, L) {
+    const pr = (e, rm) => L(`{${e}, ${rm}}`, `(${e}, ${rm})`);   /* one busy entry: a Java int[] pair, a Python tuple */
     const given = parse(intervals);
     const a = given.slice().sort((x, y) => x[0] - y[0]);   /* named A, B, C... in start order */
     const m = a.length;
@@ -68,7 +69,7 @@
         { type: 'grid', label: 'meetings, as requested (sorted by start)', cells: mc, marks: mm, colLabels: COLS, rowLabels: a.map((iv, j) => pad(NAME[j] + ' ' + tag(iv))) },
         { type: 'vars', items: { meeting: k != null ? NAME[k] : '–', start: k != null ? a[k][0] : '–', end: o.end ?? (k != null ? a[k][1] : '–'), room: o.room ?? '–' }, hot: o.hot || [] },
         { type: 'array', label: 'free: room numbers, lowest comes out first', items: ready ? free.slice() : [], marks: Object.fromEntries((o.freed || []).map(x => [free.indexOf(x), 'cur'])), emptyText: ready ? '(no free room)' : '(not filled yet)' },
-        { type: 'array', label: 'busy: {end, room}, earliest end comes out first', items: busy.map(b => `{${b.end}, ${b.room}}`), marks: Object.fromEntries(busy.map((b, j) => [j, b.k === o.now ? 'cur' : 'path'])), emptyText: '(no busy room)' },
+        { type: 'array', label: L('busy: {end, room}, earliest end comes out first', 'busy: (end, room) tuples, earliest end comes out first'), items: busy.map(b => pr(b.end, b.room)), marks: Object.fromEntries(busy.map((b, j) => [j, b.k === o.now ? 'cur' : 'path'])), emptyText: '(no busy room)' },
         { type: 'array', label: 'count: meetings held in each room', items: count.slice(), marks: cm, showIndex: true },
         { type: 'grid', label: 'rooms: where each meeting really runs', cells: rc, marks: rm, colLabels: COLS, rowLabels: count.map((_, room) => pad('room ' + room)) },
       ];
@@ -91,8 +92,9 @@
     ready = true;
     r.step({
       lines: [2, 3, 4, 6, 7, 8], views: views(null),
-      html: `<p>Sort the meetings by start time (the rule <code>(a, b) -&gt; a[0] - b[0]</code> tells <code>sort</code> to compare first numbers). Then create two heaps. A heap, Java's <code>PriorityQueue</code>, is a store that always hands back its smallest item first: <code>peek()</code> looks at that item, <code>poll()</code> removes it, <code>offer(x)</code> adds one.</p>`
-        + `<p><code>free</code> holds room numbers, so it hands back the lowest free room; it starts with ${n === 1 ? 'room 0' : `all ${n} rooms`}. <code>busy</code> will hold a pair {end, room} for every room in use, and its rule on lines 6 to 7 puts the earliest end first (the lower room number on a tie). Both are drawn here in the order their items would come out.</p>`,
+      html: L(`<p>Sort the meetings by start time (the rule <code>(a, b) -&gt; a[0] - b[0]</code> tells <code>sort</code> to compare first numbers). Then create two heaps. A heap, Java's <code>PriorityQueue</code>, is a store that always hands back its smallest item first: <code>peek()</code> looks at that item, <code>poll()</code> removes it, <code>offer(x)</code> adds one.</p>`,
+        `<p>Sort the meetings by start time (the rule <code>key=lambda a: a[0]</code> tells <code>sort</code> to compare first numbers). Then create two heaps. A heap is a store that always hands back its smallest item first. In Python a heap is a plain list that the <code>heapq</code> module keeps in heap order: <code>heap[0]</code> looks at the smallest item, <code>heapq.heappop(heap)</code> removes it, <code>heapq.heappush(heap, x)</code> adds one.</p>`)
+        + `<p><code>free</code> holds room numbers, so it hands back the lowest free room; it starts with ${n === 1 ? 'room 0' : `all ${n} rooms`}. ${L('<code>busy</code> will hold a pair {end, room} for every room in use, and its rule on lines 6 to 7 puts the earliest end first (the lower room number on a tie).', '<code>busy</code> will hold a tuple (end, room) for every room in use. Python compares tuples item by item, so the earliest end comes first (the lower room number on a tie).')} Both are drawn here in the order their items would come out.</p>`,
     });
 
     let saidFree = false, saidDelay = false, saidPlace = false;
@@ -110,12 +112,12 @@
           phase: 1, lines: [9, 10, 11, 12], views: views(k, { freed: freed.map(b => b.room), hot: ['meeting', 'start', 'end'] }),
           answer: soFar(),
           html: `<p>${intro}First, hand back every room whose meeting is over by time ${start}. ${saidFree ? '' : 'The loop keeps looking at the top of <code>busy</code>, the room that ends first, and moves it to <code>free</code> while its end is not after the start. '}</p>`
-            + freed.map(b => `<div class="calc">busy.peek()[0] &lt;= start → ${b.end} &lt;= ${start} → room ${b.room} is free again</div>`).join('')
-            + `<p>${busy.length ? `The next one, {${busy[0].end}, ${busy[0].room}}, ends at ${busy[0].end}, after ${start}, so the loop stops.` : '<code>busy</code> is now empty, so the loop stops.'}</p>`,
+            + freed.map(b => `<div class="calc">${L('busy.peek()[0]', 'busy[0][0]')} &lt;= start → ${b.end} &lt;= ${start} → room ${b.room} is free again</div>`).join('')
+            + `<p>${busy.length ? `The next one, ${pr(busy[0].end, busy[0].room)}, ends at ${busy[0].end}, after ${start}, so the loop stops.` : '<code>busy</code> is now empty, so the loop stops.'}</p>`,
         });
         intro = ''; saidFree = true;
       }
-      const none = freed.length ? '' : busy.length ? `No room is handed back: the busy room that ends first, {${busy[0].end}, ${busy[0].room}}, is still in use at time ${start}. ` : (k ? `<code>busy</code> is empty, so there is nothing to hand back. ` : '');
+      const none = freed.length ? '' : busy.length ? `No room is handed back: the busy room that ends first, ${pr(busy[0].end, busy[0].room)}, is still in use at time ${start}. ` : (k ? `<code>busy</code> is empty, so there is nothing to hand back. ` : '');
       /* (b) nothing free: wait for the room that frees first */
       let waited = false;
       if (!free.length) {
@@ -126,7 +128,7 @@
         r.step({
           phase: 1, lines: freed.length ? [13, 14, 15, 16] : [9, 10, 11, 13, 14, 15, 16], views: views(k, { freed: [b.room], end, hot: ['meeting', 'end'] }),
           answer: soFar(),
-          html: `<p>${intro}${none}<span class="rd"><code>free</code> is empty: every room is taken at time ${start}, so meeting ${NAME[k]} must wait.</span> <code>busy.poll()</code> removes the room that frees first, room ${b.room}, which ends at ${b.end}.</p>`
+          html: `<p>${intro}${none}<span class="rd"><code>free</code> is empty: every room is taken at time ${start}, so meeting ${NAME[k]} must wait.</span> <code>${L('busy.poll()', 'heapq.heappop(busy)')}</code> removes the room that frees first, room ${b.room}, which ends at ${b.end}.</p>`
             + `<div class="calc">end = first[0] + (end - start) = ${b.end} + (${end0} - ${start}) = <b>${end}</b></div>`
             + `<p>${saidDelay ? `The meeting keeps its length of ${end0 - start} and will run [${from}, ${end}].` : `The meeting keeps its length, ${end0} - ${start} = ${end0 - start}, but begins when that room is free, at ${from}, so it will run [${from}, ${end}]. Because meetings are handled in start order, the one that asked first is also the one that gets the freed room first.`} Room ${b.room} goes into <code>free</code> so the next line can take it.</p>`,
         });
@@ -141,9 +143,9 @@
       r.step({
         phase: 1, lines: waited || freed.length ? [18, 19, 20] : [9, 10, 11, 13, 18, 19, 20], views: views(k, { now: k, end, room, count: room, hot: ['room'] }),
         answer: soFar(),
-        html: `<p>${pre}<code>free.poll()</code> hands back ${waited ? `room ${room}, the one just freed` : free.length || freed.length > 1 || !freed.length ? `the lowest free room, <b>room ${room}</b>` : `room ${room}, the only free one`}. Meeting ${NAME[k]} runs there over [${from}, ${end}]${waited ? ` instead of ${show(a[k])}` : ''}.</p>`
-          + `<div class="calc">busy.offer({${end}, ${room}})   count[${room}] = <b>${count[room]}</b></div>`
-          + (saidPlace ? '' : `<p>The pair {${end}, ${room}} in <code>busy</code> is how the code remembers that room ${room} is taken until ${end}.</p>`),
+        html: `<p>${pre}<code>${L('free.poll()', 'heapq.heappop(free)')}</code> hands back ${waited ? `room ${room}, the one just freed` : free.length || freed.length > 1 || !freed.length ? `the lowest free room, <b>room ${room}</b>` : `room ${room}, the only free one`}. Meeting ${NAME[k]} runs there over [${from}, ${end}]${waited ? ` instead of ${show(a[k])}` : ''}.</p>`
+          + `<div class="calc">${L(`busy.offer({${end}, ${room}})`, `heapq.heappush(busy, (${end}, ${room}))`)}   count[${room}] = <b>${count[room]}</b></div>`
+          + (saidPlace ? '' : `<p>The ${L('pair', 'tuple')} ${pr(end, room)} in <code>busy</code> is how the code remembers that room ${room} is taken until ${end}.</p>`),
       });
       saidPlace = true;
     });
@@ -168,11 +170,15 @@
     goal: 'Follow the booking rules and find the room that ends up holding the most meetings.',
     complexity: 'O(m log m + m log n) time · O(n) space',
     idea: 'Rooms are numbered 0 to n-1. Each meeting, in start order, takes the free room with the lowest number; if none is free it waits for the room that frees first and keeps its length. Scanning all rooms for every meeting costs O(m·n). Two heaps make each decision O(log n): one gives the lowest free room, the other the busy room with the earliest end.',
-    insight: `<span class="k">for each meeting, in start order:</span>
+    insight: both(`<span class="k">for each meeting, in start order:</span>
 busy top ends &lt;= start   <span class="k">→ move that room to free</span>
 free is empty            <span class="k">→ wait: end = firstEnd + length</span>
 room = free.poll()       <span class="k">→ lowest number; count[room]++</span>
-<span class="k">(LeetCode's big times need long; int is enough here)</span>`,
+<span class="k">(LeetCode's big times need long; int is enough here)</span>`, `<span class="k">for each meeting, in start order:</span>
+busy top ends &lt;= start       <span class="k">→ move that room to free</span>
+free is empty                <span class="k">→ wait: end = first end + length</span>
+room = heapq.heappop(free)   <span class="k">→ lowest number; count[room] += 1</span>
+<span class="k">(Python ints never overflow, so LeetCode's big times are safe)</span>`),
     code: {
       lang: 'Java',
       lines: [

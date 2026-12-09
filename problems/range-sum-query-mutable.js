@@ -1,7 +1,7 @@
 /* Range Sum Query - Mutable: a segment tree. Every node stores the sum of one range of the list;
    an update repairs one root-to-leaf path, a query collects a few whole nodes. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const CODE = [
     'class NumArray {',
@@ -42,13 +42,14 @@
     '}',
   ];
 
-  function build({ nums, ops }) {
+  function build({ nums, ops }, L) {
+    const SR = L('sumRange', 'sum_range'), DIV = L('/', '//');
     if (!Array.isArray(nums) || !nums.length || nums.length > 8) throw new Error('nums needs 1 to 8 numbers.');
     if (!Array.isArray(ops) || !ops.length || ops.length > 6) throw new Error('Give 1 to 6 operations.');
     const a = nums.slice(), n = a.length;
     ops.forEach(([kind, x, y]) => {
       if (kind === 'update') { if (!(x >= 0 && x < n)) throw new Error('update: index is outside the list.'); }
-      else if (!(x >= 0 && x <= y && y < n)) throw new Error('sumRange: needs 0 <= left <= right < nums.length.');
+      else if (!(x >= 0 && x <= y && y < n)) throw new Error(L('sumRange: needs 0 <= left <= right < nums.length.', 'sum_range: needs 0 <= left <= right < len(nums).'));
     });
 
     /* static shape of the tree: id = position in the code's tree[] array */
@@ -70,7 +71,7 @@
     const r = recorder(['Build the tree', 'Updates and queries']);
     let marks = {}, edgeMarks = {};
     const results = ops.filter(o => o[0] !== 'update').map(() => null);
-    const answer = () => (results.some(v => v != null) ? { label: 'sumRange results', slots: results.map(v => (v == null ? null : String(v))) } : undefined);
+    const answer = () => (results.some(v => v != null) ? { label: `${SR} results`, slots: results.map(v => (v == null ? null : String(v))) } : undefined);
     const shown = {};
     const repeat = (kind, keep = 2) => (shown[kind] = (shown[kind] || 0) + 1) > keep;
 
@@ -91,7 +92,7 @@
     r.step({
       lines: [2, 3, 4], views: views(),
       html: `<p><b>Reading the picture:</b> <code>nums</code> is the list, with indices counted from 0. Below it is the segment tree. The top node (the root) stands for the whole list, index 0 to ${n - 1}; each node below stands for half of its parent's range, down to single numbers at the bottom (the leaves). The text under a node is its range; the number inside will be the sum of that range (<code>·</code> = not computed yet). The chips show the operation running, the <code>node</code> being visited and its split point <code>mid</code>.</p>`
-        + `<p>The code keeps the tree in a plain array: the root is <code>tree[1]</code>, and the children of <code>tree[x]</code> are <code>tree[2x]</code> and <code>tree[2x + 1]</code>.</p>`,
+        + `<p>The code keeps the tree in ${L('a plain array', 'a plain list, <code>self.tree</code>')}: the root is <code>tree[1]</code>, and the children of <code>tree[x]</code> are <code>tree[2x]</code> and <code>tree[2x + 1]</code>.</p>`,
     });
 
     /* ---------- build ---------- */
@@ -100,7 +101,7 @@
       r.step({
         phase: 0, lines: [7, 9, 11, 12, 13], views: views({ marks: { 1: 'cur', 2: 'read', 3: 'read' }, node: 1, mid, hot: ['node', 'mid'] }),
         html: `<p><code>build</code> starts at the root, range ${nm(1)}. It cannot know the sum yet, so it splits the range in the middle and asks its two children first.</p>`
-          + `<div class="calc">mid = (0 + ${n - 1}) / 2 = <b>${mid}</b>  →  left child ${nm(2)}, right child ${nm(3)}</div>`
+          + `<div class="calc">mid = (0 + ${n - 1}) ${DIV} 2 = <b>${mid}</b>  →  left child ${nm(2)}, right child ${nm(3)}</div>`
           + `<p><code>build</code> calls itself for each half (this is recursion: the method calls itself and comes back here when the call is finished). Each half splits again, until a range holds a single number.</p>`,
       });
     }
@@ -163,7 +164,7 @@
             phase: 1, lines: goLeft ? [21, 22] : [21, 23], routine: later, recap: `at ${nm(id)}: index ${index} is ${goLeft ? 'left of or at' : 'right of'} mid ${mid}, went ${goLeft ? 'left' : 'right'} to ${nm(child)}`, answer: answer(),
             views: views({ op, index, node: id, mid, marks: { [id]: 'cur' }, nMarks: { [index]: 'cur' }, hot: ['node', 'mid'] }),
             html: `<p>Node ${nm(id)} contains index ${index}. Which half is it in?</p>`
-              + `<div class="calc">mid = (${lo} + ${hi}) / 2 = ${mid},  index ${index} ${goLeft ? '≤' : '&gt;'} ${mid}  →  go <b>${goLeft ? 'left' : 'right'}</b> to ${nm(child)}</div>`
+              + `<div class="calc">mid = (${lo} + ${hi}) ${DIV} 2 = ${mid},  index ${index} ${goLeft ? '≤' : '&gt;'} ${mid}  →  go <b>${goLeft ? 'left' : 'right'}</b> to ${nm(child)}</div>`
               + `<p>The other half, ${nm(goLeft ? T[id].right : T[id].left)}, does not contain index ${index}, so nothing below it changes and it is not visited.</p>`,
           });
           upd(child);
@@ -182,7 +183,7 @@
       }
 
       /* sumRange */
-      const left = x, right = y, op = `sumRange(${left}, ${right})`, me = qi++;
+      const left = x, right = y, op = `${SR}(${left}, ${right})`, me = qi++;
       const firstQ = queries === 0;
       queries++;
       const win = { window: [left, right] };
@@ -246,12 +247,18 @@
     marks = {}; edgeMarks = {};
     r.step({
       phase: 1, lines: [27], done: true, views: views({ op: 'done' }),
-      answer: { label: 'sumRange results', text: results.length ? results.join(', ') : '(no queries)' },
+      answer: { label: `${SR} results`, text: results.length ? results.join(', ') : '(no queries)' },
       html: `<p><span class="eq">All ${ops.length} operation${ops.length > 1 ? 's are' : ' is'} finished${results.length ? `; the queries returned ${results.join(', ')}` : ''}.</span></p>`
         + `<p>This is correct because every node always equals the sum of its two children (an update repairs exactly the nodes above the changed number), and a query adds nodes that lie fully inside the asked range, never overlap, and leave no gap.</p>`,
     });
     return r.finish();
   }
+
+  const insight = div => `<span class="k">node covers [lo..hi], mid = (lo + hi) ${div} 2</span>
+tree[node] = tree[left child] + tree[right child]
+update: follow the half that contains index, repair sums on the way back
+query:  outside → 0 · inside → tree[node] · partly → ask both children
+<span class="k">children of tree[x] live at tree[2x] and tree[2x + 1]</span>`;
 
   AlgoLab.register({
     id: 'range-sum-query-mutable',
@@ -261,11 +268,7 @@
     goal: 'Keep answering "what do the numbers from here to there add up to?" while single numbers keep changing.',
     complexity: 'O(n) to build · O(log n) per update and per query',
     idea: 'A list gets range-sum questions mixed with single-number updates. Adding each range by hand is O(n) per question; prefix sums answer in O(1) but one update forces O(n) rewrites. A <b>segment tree</b> balances both: a binary tree where the root stores the sum of the whole list and every node below stores the sum of half of its parent\'s range. An update rewrites one node per level; a query adds up a few nodes that lie fully inside the range.',
-    insight: `<span class="k">node covers [lo..hi], mid = (lo + hi) / 2</span>
-tree[node] = tree[left child] + tree[right child]
-update: follow the half that contains index, repair sums on the way back
-query:  outside → 0 · inside → tree[node] · partly → ask both children
-<span class="k">children of tree[x] live at tree[2x] and tree[2x + 1]</span>`,
+    insight: both(insight('/'), insight('//')),
     code: { lang: 'Java', lines: CODE },
     presets: [
       { label: 'query, update, query', values: { nums: [2, 1, 5, 3, 4, 6], ops: [['sum', 1, 4], ['update', 2, 9], ['sum', 1, 4]] } },
@@ -282,7 +285,7 @@ query:  outside → 0 · inside → tree[node] · partly → ask both children
       { tone: 'dim', label: 'ruled out: a node entirely outside the asked range' },
       { label: 'text under a node = the indices it covers' },
     ],
-    answerHint: 'One total per sumRange call',
+    answerHint: both('One total per sumRange call', 'One total per sum_range call'),
     openAt: 24,
     build,
   });

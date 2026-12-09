@@ -2,10 +2,10 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ nums }) {
+  function build({ nums }, L) {
     const n = nums.length;
     const r = recorder(['Copy twice']);
-    const ans = new Array(2 * n).fill('');          /* drawn blank until written (Java really starts them at 0) */
+    const ans = new Array(2 * n).fill('');          /* drawn blank until written (both languages really start them at 0) */
     const written = {};                             /* index in ans -> tone */
     let made = false;
 
@@ -30,7 +30,7 @@
     made = true;
     r.step({
       lines: [2, 3], views: views(null, { hot: ['n'] }),
-      html: `<p>Count the numbers and create the answer list. <code>new int[2 * n]</code> makes a list with room for exactly that many numbers. Java fills a new <code>int</code> list with zeros; the cells are drawn blank here until the code writes into them.</p><div class="calc">n = ${n}, length of ans = 2 × ${n} = <b>${2 * n}</b></div>`,
+      html: `<p>Count the numbers and create the answer list. ${L('<code>new int[2 * n]</code> makes a list with room for exactly that many numbers. Java fills a new <code>int</code> list with zeros; the cells are drawn blank here until the code writes into them.', '<code>len(nums)</code> is the count. <code>[0] * (2 * n)</code> makes a list of exactly that many zeros. The cells are drawn blank here until the code writes into them.')}</p><div class="calc">n = ${n}, ${L('length of ans', 'len(ans)')} = 2 × ${n} = <b>${2 * n}</b></div>`,
     });
 
     for (let i = 0; i < n; i++) {

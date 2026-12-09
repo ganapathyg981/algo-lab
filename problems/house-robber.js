@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ nums }) {
+  function build({ nums }, L) {
     const a = nums.slice(), n = a.length;
     const r = recorder(['Start values', 'Fill the table']);
     const dp = Array(n).fill('?');                  /* '?' = not computed yet */
@@ -23,13 +23,13 @@
     });
     r.step({
       lines: [1, 2], views: views(null),
-      html: `<p><b>Reading the picture:</b> the row <code>nums</code> shows the money in each house, with positions (indices) counted from 0. The row <code>dp</code> is the table: <code>dp[i]</code> will hold the most money possible using only houses 0 to <code>i</code>, and a <b>?</b> means "not computed yet" (Java really stores 0 there until we write). The pointer and chip <code>i</code> show the house being decided. The chips <code>skip</code> and <code>take</code> will show the two totals being compared.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>nums</code> shows the money in each house, with positions (indices) counted from 0. The row <code>dp</code> is the table: <code>dp[i]</code> will hold the most money possible using only houses 0 to <code>i</code>, and a <b>?</b> means "not computed yet" (${L('Java really stores 0 there until we write', 'the Python list really holds 0 there until we write')}). The pointer and chip <code>i</code> show the house being decided. The chips <code>skip</code> and <code>take</code> will show the two totals being compared.</p>`,
     });
 
     if (n === 1) {
       r.step({
         lines: [2, 3], views: views(null, { nums: { 0: 'match' } }), done: true, answer: { label: 'Most money', text: a[0] },
-        html: `<p><code>nums.length</code> is the number of houses, so <code>n = 1</code> and the check <code>n == 1</code> is true. The method answers at once, before making any table.</p>`
+        html: `<p><code>${L('nums.length', 'len(nums)')}</code> is the number of houses, so <code>n = 1</code> and the check <code>n == 1</code> is true. The ${L('method', 'function')} answers at once, before making any table.</p>`
           + `<p><span class="eq">The most money is ${a[0]}.</span> With a single house there is no neighbour to worry about, so taking it is the best that can be done.</p>`,
       });
       return r.finish();
@@ -37,8 +37,8 @@
 
     r.step({
       lines: [2, 3, 4], views: views(null),
-      html: `<p><code>nums.length</code> is the number of houses, so <code>n = ${n}</code>. That is not 1, so the early <code>return</code> on line 3 is skipped.</p>`
-        + `<p>Line 4 makes the table: <code>new int[n]</code> is a row of ${n} whole numbers, one per house. Solving small cases first and reusing their answers from a table is called <b>dynamic programming</b>, or DP. That is why the table is named <code>dp</code>.</p>`,
+      html: `<p><code>${L('nums.length', 'len(nums)')}</code> is the number of houses, so <code>n = ${n}</code>. That is not 1, so the early <code>return</code> on line ${L(3, 4)} is skipped.</p>`
+        + `<p>Line ${L(4, 5)} makes the table: ${L(`<code>new int[n]</code> is a row of ${n} whole numbers, one per house.`, `<code>[0] * n</code> is a list of ${n} zeros, one per house.`)} Solving small cases first and reusing their answers from a table is called <b>dynamic programming</b>, or DP. That is why the table is named <code>dp</code>.</p>`,
     });
 
     dp[0] = a[0];
@@ -50,7 +50,7 @@
     dp[1] = Math.max(a[0], a[1]);
     r.step({
       lines: [6], views: views(null, { nums: { 0: 'read', 1: 'read' }, dp: { 1: 'cur' } }),
-      html: `<p>Second base case: with only houses 0 and 1, they are neighbours, so just one of them can be taken. Take the richer one. <code>Math.max(a, b)</code> gives the larger of two numbers.</p>`
+      html: `<p>Second base case: with only houses 0 and 1, they are neighbours, so just one of them can be taken. Take the richer one. <code>${L('Math.max(a, b)', 'max(a, b)')}</code> gives the larger of two numbers.</p>`
         + `<div class="calc">dp[1] = max(nums[0], nums[1]) = max(${a[0]}, ${a[1]}) = <b>${dp[1]}</b></div>`,
     });
 
@@ -94,7 +94,7 @@
       lines: n > 2 ? [7, 12] : [12], views: views(null, { dp: { [n - 1]: 'match' } }), done: true,
       answer: { label: 'Most money', text: dp[n - 1] },
       html: (n > 2
-        ? `<p><code>i</code> would now be ${n}, which is no longer <code>&lt; n</code>, so the loop ends.`
+        ? `<p>${L(`<code>i</code> would now be ${n}, which is no longer <code>&lt; n</code>, so the loop ends.`, `<code>range(2, n)</code> stops after ${n - 1}, so the loop ends.`)}`
         : `<p>There are only 2 houses, so the loop, which starts at <code>i = 2</code>, has nothing to do.`)
         + ` Line 12 returns <code>dp[${n - 1}]</code>, the cell that covers all the houses.</p>`
         + `<p><span class="eq">The most money is ${dp[n - 1]}.</span> This is correct because at every house the table kept the better of the only two choices, leave it or take it, and each choice was built on a total that was already the best possible.</p>`,

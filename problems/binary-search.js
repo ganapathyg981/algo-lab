@@ -1,8 +1,8 @@
 /* Binary Search. Reference problem for the recorder API: copy this file to start a new one. */
 (function () {
-  const { recorder, esc } = AlgoLab;
+  const { recorder, esc, both } = AlgoLab;
 
-  function build({ nums, target }) {
+  function build({ nums, target }, L) {
     const a = nums.slice().sort((x, y) => x - y);   /* the algorithm needs sorted input */
     const r = recorder(['Search']);
     let lo = 0, hi = a.length - 1, found = -1;
@@ -32,8 +32,8 @@
       if (rounds) saidRounding = true;
       r.step({
         lines: [3, 4], views: views(mid, { [mid]: 'read' }),
-        html: `<p>Look at the middle of the window.</p><div class="calc">mid = ${lo} + (${hi} - ${lo}) / 2 = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}, nums[${mid}] = <b>${a[mid]}</b></div>`
-          + (rounds ? `<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>` : ''),
+        html: `<p>Look at the middle of the window.</p><div class="calc">mid = ${L(`${lo} + (${hi} - ${lo}) / 2`, `(${lo} + ${hi}) // 2`)} = <b>${mid}</b>${rounds ? ' (integer division rounds down)' : ''}, nums[${mid}] = <b>${a[mid]}</b></div>`
+          + (rounds ? L(`<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>`, `<p>${lo + hi} / 2 is ${(lo + hi) / 2}, but <code>//</code> is Python's integer division: it drops the fraction, so the result is ${Math.floor((lo + hi) / 2)}.</p>`) : ''),
       });
       if (a[mid] === target) {
         found = mid;
@@ -62,11 +62,13 @@
     if (found < 0) {
       r.step({
         lines: [9], views: views(null), done: true, answer: { label: 'Result', text: '-1 (not found)' },
-        html: `<p><span class="no">The window is empty</span> (<code>lo = ${lo}</code> passed <code>hi = ${hi}</code>), so ${esc(target)} is not in the array.</p>`,
+        html: `<p><span class="no">The window is empty</span> (<code>lo = ${lo}</code> passed <code>hi = ${hi}</code>), so ${esc(target)} is not in the ${L('array', 'list')}.</p>`,
       });
     }
     return r.finish();
   }
+
+  const idea = arr => `Find a target in a sorted ${arr}. Checking every element takes n steps. Because the ${arr} is sorted, comparing the target with the middle element tells you which half cannot contain it.`;
 
   AlgoLab.register({
     id: 'binary-search',
@@ -75,7 +77,7 @@
     subtitle: 'Halve the search window each step',
     goal: 'Find where a number sits in a sorted list, or learn that it is not there.',
     complexity: 'O(log n) time · O(1) space',
-    idea: 'Find a target in a sorted array. Checking every element takes n steps. Because the array is sorted, comparing the target with the middle element tells you which half cannot contain it.',
+    idea: both(idea('array'), idea('list')),
     insight: `<span class="k">invariant: if target exists, it is inside [lo, hi]</span>
 nums[mid] &lt; target   <span class="k">→ answer is right of mid</span>
 nums[mid] &gt; target   <span class="k">→ answer is left of mid</span>`,

@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ weights, days }) {
+  function build({ weights, days }, L) {
     const n = weights.length;
     const lo0 = Math.max(...weights), sum = weights.reduce((s, w) => s + w, 0);
     if (sum - lo0 > 17) throw new Error('Keep the packages lighter: the total weight minus the heaviest package can be at most 17, so the row of capacities fits on screen.');
@@ -53,7 +53,7 @@
     marks[ix(sum)] = 'path';
     r.step({
       phase: 0, lines: [2, 3, 4, 5, 6, 7], views: views(null, null, {}, ['lo', 'hi', 'ans']),
-      html: `<p>First decide which capacities are worth looking at. The loop <code>for (int w : weights)</code> means "take each package in turn and call its weight <code>w</code>"; <code>Math.max(a, b)</code> gives the larger of two numbers.</p>`
+      html: `<p>First decide which capacities are worth looking at. The loop <code>${L('for (int w : weights)', 'for w in weights')}</code> means "take each package in turn and call its weight <code>w</code>"; <code>${L('Math.max(a, b)', 'max(a, b)')}</code> gives the larger of two numbers.</p>`
         + `<p>The ship must be able to carry the heaviest package, or that package never leaves: <code>lo = ${lo0}</code>. A ship that holds all the weight at once, ${weights.join(' + ')}${n > 1 ? ` = ${sum}` : ''}, sends everything on day 1, so nothing bigger is ever needed: <code>hi = ${sum}</code>.</p>`
         + `<p>Capacity ${sum} is a sure yes. Remember it as the answer so far: <code>ans = ${sum}</code> (purple).</p>`,
     });
@@ -65,8 +65,8 @@
       dayOf = weights.map(() => '');
       r.step({
         phase: 1, lines: [8, 9], views: views(cap, null, { [ix(cap)]: 'read' }, ['cap']),
-        html: `<p>${lo === hi ? `Only capacity ${lo} is still in play. Test it.` : `Capacities ${lo} to ${hi} are still in play. Test the middle one.`}</p><div class="calc">cap = ${lo} + (${hi} - ${lo}) / 2 = <b>${cap}</b>${rounds ? ' (integer division rounds down)' : ''}</div>`
-          + (rounds ? `<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>` : ''),
+        html: `<p>${lo === hi ? `Only capacity ${lo} is still in play. Test it.` : `Capacities ${lo} to ${hi} are still in play. Test the middle one.`}</p><div class="calc">cap = ${L(`${lo} + (${hi} - ${lo}) / 2`, `(${lo} + ${hi}) // 2`)} = <b>${cap}</b>${rounds ? ' (integer division rounds down)' : ''}</div>`
+          + (rounds ? L(`<p>${hi - lo} / 2 is ${(hi - lo) / 2}, but dividing two <code>int</code> values in Java drops the fraction, so it counts as ${Math.floor((hi - lo) / 2)}.</p>`, `<p>${lo + hi} / 2 is ${(lo + hi) / 2}, but <code>//</code> is Python's integer division: it drops the fraction, so the result is ${Math.floor((lo + hi) / 2)}.</p>`) : ''),
       });
 
       const groups = load(cap), need = groups.length;
@@ -82,7 +82,7 @@
           const nextI = g[g.length - 1] + 1, last = d === groups.length - 1;
           const tail = last
             ? `No packages are left, so the loading is finished: <code>need = ${d + 1}</code>.`
-            : `The next package weighs ${weights[nextI]}, and ${total} + ${weights[nextI]} = ${total + weights[nextI]} is more than ${cap}, so it waits for a new day: <code>need++</code> makes <code>need = ${d + 2}</code> and <code>load</code> goes back to 0.`;
+            : `The next package weighs ${weights[nextI]}, and ${total} + ${weights[nextI]} = ${total + weights[nextI]} is more than ${cap}, so it waits for a new day: <code>${L('need++', 'need += 1')}</code> makes <code>need = ${d + 2}</code> and <code>load</code> goes back to 0.`;
           r.step({
             phase: 1, lines: d === 0 ? [10, 11, 12, 16] : [11, 12, 13, 14, 16], views: views(cap, d + 1, { [ix(cap)]: 'read' }, ['need'], pk),
             html: (d === 0

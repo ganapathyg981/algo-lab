@@ -1,8 +1,9 @@
 /* Best Time to Buy and Sell Stock: one pass, remembering the lowest price so far. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ prices }) {
+  function build({ prices }, L) {
+    const MP = L('minPrice', 'min_price');
     const p = prices.slice(), n = p.length;
     const r = recorder(['Scan the days']);
     let minIdx = 0, best = 0, bestBuy = null, bestSell = null;
@@ -18,7 +19,7 @@
         { type: 'array', kind: 'bars', label: 'prices, one bar per day', items: p, marks: m,
           pointers: o.final ? { buy: best ? bestBuy : null, sell: best ? bestSell : null } : { min: minIdx, day },
           window: o.final ? (best ? [bestBuy, bestSell] : undefined) : day != null ? [minIdx, day] : undefined },
-        { type: 'vars', items: { minPrice: p[minIdx], day: day ?? '–', 'prices[day]': day == null ? '–' : p[day], profit: o.profit ?? '–', best }, hot: o.hot || [] },
+        { type: 'vars', items: { [MP]: p[minIdx], day: day ?? '–', 'prices[day]': day == null ? '–' : p[day], profit: o.profit ?? '–', best }, hot: o.hot || [] },
       ];
     };
 
@@ -29,7 +30,7 @@
     });
     r.step({
       lines: [1, 2, 3], views: views(null),
-      html: `<p><b>Reading the picture:</b> each bar is the price on one day, a taller bar is a higher price, and days are counted from 0. The pointer <code>min</code> marks the cheapest day seen so far, and its price is the chip <code>minPrice</code>, starting with day 0 at ${p[0]}. The pointer <code>day</code> will mark the day being tried as the selling day, and the shaded band runs from the buying day to the selling day. <code>profit</code> is what that trade earns and <code>best</code> is the largest profit found so far.</p>`,
+      html: `<p><b>Reading the picture:</b> each bar is the price on one day, a taller bar is a higher price, and days are counted from 0. The pointer <code>min</code> marks the cheapest day seen so far, and its price is the chip <code>${MP}</code>, starting with day 0 at ${p[0]}. The pointer <code>day</code> will mark the day being tried as the selling day, and the shaded band runs from the buying day to the selling day. <code>profit</code> is what that trade earns and <code>best</code> is the largest profit found so far.</p>`,
     });
 
     for (let day = 1; day < n; day++) {
@@ -46,8 +47,8 @@
         const oldIdx = minIdx;
         r.step({
           routine: repeat('low'), recap: `day ${day} at ${p[day]} is cheaper than ${p[oldIdx]}: it became the new lowest price`,
-          lines: [4, 5, 6, 7], views: (minIdx = day, views(day, { marks: { [day]: 'path', [oldIdx]: 'read' }, profit, hot: ['minPrice'] })), answer: soFar(),
-          html: `<p>Try selling on day ${day} at <b>${p[day]}</b>, having bought on day ${oldIdx} at ${p[oldIdx]}.</p><div class="calc">profit = ${p[day]} - ${p[oldIdx]} = <b>${profit}</b>  <span class="rd">a loss, best stays ${best}</span></div><p>But ${p[day]} is lower than ${p[oldIdx]}, so day ${day} is now the cheapest day seen. Any later sale earns more buying here than buying on day ${oldIdx}, so remember it: <code>minPrice = ${p[day]}</code>.</p>`,
+          lines: [4, 5, 6, 7], views: (minIdx = day, views(day, { marks: { [day]: 'path', [oldIdx]: 'read' }, profit, hot: [MP] })), answer: soFar(),
+          html: `<p>Try selling on day ${day} at <b>${p[day]}</b>, having bought on day ${oldIdx} at ${p[oldIdx]}.</p><div class="calc">profit = ${p[day]} - ${p[oldIdx]} = <b>${profit}</b>  <span class="rd">a loss, best stays ${best}</span></div><p>But ${p[day]} is lower than ${p[oldIdx]}, so day ${day} is now the cheapest day seen. Any later sale earns more buying here than buying on day ${oldIdx}, so remember it: <code>${MP} = ${p[day]}</code>.</p>`,
         });
       } else {
         r.step({
@@ -68,6 +69,10 @@
     return r.finish();
   }
 
+  const insight = mp => `<span class="k">invariant: ${mp} = lowest price on any day before today</span>
+profit today = prices[day] - ${mp}
+best = largest profit seen   <span class="k">stays 0 if prices only fall</span>`;
+
   AlgoLab.register({
     id: 'best-time-to-buy-and-sell-stock',
     category: 'Sliding Window',
@@ -76,9 +81,7 @@
     goal: 'Pick one day to buy and a later day to sell so the profit is as large as possible.',
     complexity: 'O(n) time · O(1) space',
     idea: 'Buy once and sell once later for the largest profit. Trying every pair of days takes about n² checks. For any selling day the best buying day is simply the cheapest day before it, so one pass that remembers the lowest price so far is enough.',
-    insight: `<span class="k">invariant: minPrice = lowest price on any day before today</span>
-profit today = prices[day] - minPrice
-best = largest profit seen   <span class="k">stays 0 if prices only fall</span>`,
+    insight: both(insight('minPrice'), insight('min_price')),
     code: {
       lang: 'Java',
       lines: [

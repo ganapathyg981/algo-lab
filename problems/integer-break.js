@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ n }) {
+  function build({ n }, L) {
     const dp = Array(n + 1).fill(0);
     const parts = Array.from({ length: n + 1 }, () => []);   /* the split behind each dp value, to spell it out */
     const r = recorder(['Set up', 'Fill the table', 'Answer']);
@@ -33,7 +33,7 @@
     created = true;
     r.step({
       lines: [2], views: views(),
-      html: `<p>Create the table <code>dp</code> with ${n + 1} cells. <b><code>dp[i]</code> means: the largest product you can get by breaking <code>i</code> into at least two parts.</b> Solving a problem by storing answers to smaller versions of it in a table is called dynamic programming (DP). A new <code>int</code> array in Java starts full of zeros.</p>`
+      html: `<p>Create the table <code>dp</code> with ${n + 1} cells. <b><code>dp[i]</code> means: the largest product you can get by breaking <code>i</code> into at least two parts.</b> Solving a problem by storing answers to smaller versions of it in a table is called dynamic programming (DP). ${L('A new <code>int</code> array in Java starts full of zeros.', '<code>[0] * (n + 1)</code> makes a list full of zeros.')}</p>`
         + `<p>Many tables need a <b>base case</b>, a starting cell filled in by hand. This one does not: 0 and 1 cannot be broken into two positive parts, so their cells stay 0, and the smallest real case, 2 = 1 + 1, will come out of the rule itself.</p>`
         + `<div class="calc">dp[0] = dp[1] = <b>0</b>  (cannot be broken)</div>`,
     });

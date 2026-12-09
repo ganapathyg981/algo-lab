@@ -33,7 +33,7 @@
     '}',
   ];
 
-  function build({ n, edges, nodes }) {
+  function build({ n, edges, nodes }, L) {
     const r = recorder(['Count edges per node', 'Peel the leaves']);
     const ids = Array.from({ length: n }, (_, i) => i);
     const adj = ids.map(() => []), degree = ids.map(() => 0);
@@ -69,7 +69,7 @@
     });
     r.step({
       lines: [1, 5], views: views(),
-      html: `<p><b>Reading the picture:</b> the drawing is the tree with its ${n} nodes, numbered 0 to ${n - 1}. The <code>degree</code> table will count how many edges touch each node. A node touched by exactly one edge is a <b>leaf</b>, an outermost node. <code>leaves</code> is a queue, a waiting line where the first one in is the first one out. The chips show <code>remaining</code> (nodes not yet peeled), <code>size</code> (leaves in the current layer) and <code>leaf</code> (the one being peeled).</p>`,
+      html: `<p><b>Reading the picture:</b> the drawing is the tree with its ${n} nodes, numbered 0 to ${n - 1}. The <code>degree</code> table will count how many edges touch each node. A node touched by exactly one edge is a <b>leaf</b>, an outermost node. <code>leaves</code> is a queue${L('', ' (a <code>deque</code>, Python\'s double-ended queue)')}, a waiting line where the first one in is the first one out. The chips show <code>remaining</code> (nodes not yet peeled), <code>size</code> (leaves in the current layer) and <code>leaf</code> (the one being peeled).</p>`,
     });
 
     if (n === 1) {
@@ -99,7 +99,7 @@
     queue.forEach(i => { hd[i] = 'path'; });
     r.step({
       lines: [12, 13, 14, 15], views: views({ hotDeg: hd, hot: ['remaining'] }),
-      html: `<p>Every edge is counted. Now scan the table for nodes whose degree is exactly 1. Those are the leaves: ${queue.map(i => `<b>${i}</b>`).join(', ')}. They join the queue (<code>offer</code> adds at the back).</p><div class="calc">${ids.map(i => `degree[${i}] = ${degree[i]}`).join(', ')}</div><p><code>remaining = ${n}</code>: no node has been peeled yet.</p>`,
+      html: `<p>Every edge is counted. Now scan the table for nodes whose degree is exactly 1. Those are the leaves: ${queue.map(i => `<b>${i}</b>`).join(', ')}. They join the queue (<code>${L('offer', 'append')}</code> adds at the back).</p><div class="calc">${ids.map(i => `degree[${i}] = ${degree[i]}`).join(', ')}</div><p><code>remaining = ${n}</code>: no node has been peeled yet.</p>`,
     });
 
     while (remaining > 2) {
@@ -128,7 +128,7 @@
           recap: nb == null ? `peeled leaf ${lf}` : `peeled leaf ${lf}: degree[${nb}] dropped to ${degree[nb]}${becomes ? `, so ${nb} joined the queue` : ''}`,
           lines: becomes ? [20, 21, 22, 23] : [20, 21, 22],
           views: views({ nodeMarks: nb == null ? { [lf]: 'cur' } : { [lf]: 'cur', [nb]: 'read' }, edgeMarks: nb == null ? {} : { [lf + '-' + nb]: 'cur', [nb + '-' + lf]: 'cur' }, hotDeg: hot, hot: ['leaf'] }),
-          html: `<p>Take leaf <b>${lf}</b> from the front of the queue (<code>poll</code>) and peel it off.${nb == null ? '' : ` Its one remaining neighbour, <b>${nb}</b>, loses an edge.`}</p>`
+          html: `<p>Take leaf <b>${lf}</b> from the front of the queue (<code>${L('poll', 'popleft')}</code>) and peel it off.${nb == null ? '' : ` Its one remaining neighbour, <b>${nb}</b>, loses an edge.`}</p>`
             + (nb == null ? '' : `<div class="calc">degree[${nb}] = ${degree[nb] + 1} - 1 = <b>${degree[nb]}</b></div>`)
             + (nb == null ? '' : becomes
               ? `<p><span class="eq">Degree 1 means ${nb} has just become a leaf of the smaller tree.</span> It joins the back of the queue and waits for the next layer.</p>`

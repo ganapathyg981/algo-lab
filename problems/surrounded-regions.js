@@ -34,7 +34,7 @@
   ];
   const DIRS = [['down', 1, 0, 24], ['up', -1, 0, 25], ['right', 0, 1, 26], ['left', 0, -1, 27]];
 
-  function build({ board }) {
+  function build({ board }, L) {
     if (!Array.isArray(board) || !board.length || !board[0] || !board[0].length) throw new Error('The board needs at least one cell.');
     const g = board.map(line => (Array.isArray(line) ? line.slice() : String(line).split('')));
     const m = g.length, n = g[0].length;
@@ -155,7 +155,7 @@
         html: `<p>Border cell ${at(row, col)} holds O. An O on the border can never be surrounded, so it is safe, and so is every O joined to it.</p>${loops}`
           + (first
             ? `<p><code>dfs${at(row, col)}</code> marks the cell as <b>visited</b> by writing the letter T over it, a temporary mark that means "safe, and already handled".</p>`
-              + `<p>Spreading from one cell to everything joined to it is called a <b>flood fill</b>. Here it is done by <b>depth-first search (DFS)</b>: keep stepping to a neighbour as far as possible, and only then come back and try the other directions. <code>dfs</code> does this with <b>recursion</b>: the method calls itself for a neighbour and comes back here when that call has finished. It looks down, up, right and left, in that order.</p>`
+              + `<p>Spreading from one cell to everything joined to it is called a <b>flood fill</b>. Here it is done by <b>depth-first search (DFS)</b>: keep stepping to a neighbour as far as possible, and only then come back and try the other directions. <code>dfs</code> does this with <b>recursion</b>: the ${L('method', 'function')} calls itself for a neighbour and comes back here when that call has finished. It looks down, up, right and left, in that order.</p>`
             : `<p><code>dfs${at(row, col)}</code> writes T into it and flood-fills from here in the same way: down, up, right, left.</p>`),
       });
       dfs(row, col, first);
@@ -190,7 +190,7 @@
         } else if (g[row][col] === 'T') {
           loopAt = [row, col];
           g[row][col] = 'O';
-          const note = saidElse ? '' : ` <code>else if</code> means this test is only made when the first one was false, so a T that has just become O is not flipped to X by mistake.`;
+          const note = saidElse ? '' : ` <code>${L('else if', 'elif')}</code> means this test is only made when the first one was false, so a T that has just become O is not flipped to X by mistake.`;
           saidElse = true;
           r.step({
             routine: repeat('restore', 2), recap: `${at(row, col)} was T, a safe cell: restored to O`,

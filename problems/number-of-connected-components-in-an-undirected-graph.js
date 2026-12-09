@@ -1,8 +1,9 @@
 /* Number of Connected Components in an Undirected Graph: union-find with a parent array. Graphs come from presets. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ n, nodes, edges: pairs }) {
+  function build({ n, nodes, edges: pairs }, L) {
+    const RA = L('rootA', 'root_a'), RB = L('rootB', 'root_b');   /* chip names: the two roots as the code calls them */
     const r = recorder(['Every node alone', 'Join along each edge']);
     const edges = pairs.map(([a, b]) => ({ a, b }));
     const parent = Array.from({ length: n }, (_, i) => i);
@@ -20,7 +21,7 @@
         { type: 'graph', label: 'graph (text above a node = the root of its group)', height: 240,
           nodes, edges, marks: o.marks || {}, edgeMarks: { ...kept, ...(o.edgeMarks || {}) }, notes },
         { type: 'array', label: 'parent (index = node, value = that node\'s parent)', items: parent, marks: o.pMarks || {}, showIndex: true },
-        { type: 'vars', items: { count, rootA: o.rootA ?? '–', rootB: o.rootB ?? '–' }, hot: o.hot || [] },
+        { type: 'vars', items: { count, [RA]: o.rootA ?? '–', [RB]: o.rootB ?? '–' }, hot: o.hot || [] },
       ];
     };
 
@@ -55,7 +56,7 @@
       r.step({
         phase: 1, lines: [7, 8, 9, 19, 20], routine: quiet || undefined,
         recap: quiet ? `edge ${a}–${b}: find gave roots ${ra} and ${rb}` : undefined,
-        views: views({ marks: { [a]: 'cur', [b]: 'cur' }, edgeMarks: { [key]: 'cur' }, pMarks: pm, rootA: ra, rootB: rb, hot: ['rootA', 'rootB'] }),
+        views: views({ marks: { [a]: 'cur', [b]: 'cur' }, edgeMarks: { [key]: 'cur' }, pMarks: pm, rootA: ra, rootB: rb, hot: [RA, RB] }),
         html: `<p>Edge <b>${a}–${b}</b>${idx === 0 ? ' is the first edge' : ''}. Find the root of each end.</p>`
           + `<div class="calc">${say(a, wa)}<br>${say(b, wb)}</div>`
           + (explain ? `<p><code>find</code> keeps stepping to the parent while <code>parent[x]</code> is not x itself. The amber cells are the ones it read on the way.</p>` : ''),
@@ -75,7 +76,7 @@
         r.step({
           lines: [10],
           views: views({ marks: { [a]: 'read', [b]: 'read' }, edgeMarks: { [key]: 'read' }, pMarks: { [ra]: 'read' }, rootA: ra, rootB: rb }),
-          html: `<p>Edge ${a}–${b}: both ends have the same root, <b>${ra}</b>.</p><div class="calc">rootA = ${ra}, rootB = ${rb} → same group</div>`
+          html: `<p>Edge ${a}–${b}: both ends have the same root, <b>${ra}</b>.</p><div class="calc">${RA} = ${ra}, ${RB} = ${rb} → same group</div>`
             + `<p><span class="rd">Nothing to merge.</span> ${a} and ${b} were already joined through other edges, so this edge ${saidSame ? 'changes nothing' : 'only closes a cycle inside the group'}. <code>count</code> stays ${count}.</p>`,
         });
         saidSame = true;
@@ -95,6 +96,12 @@
     return r.finish();
   }
 
+  const insight = union => `parent[x] == x          <span class="k">→ x is a root (leader of its group)</span>
+find(x)                 <span class="k">→ follow parent links from x up to its root</span>
+find(a) != find(b)      <span class="k">→ union: ${union}</span>
+<span class="k">faster versions also shorten the parent chains</span>
+<span class="k">(path compression, union by size)</span>`;
+
   AlgoLab.register({
     id: 'number-of-connected-components-in-an-undirected-graph',
     category: 'Graphs',
@@ -103,11 +110,7 @@
     goal: 'Count how many separate groups of joined-up points a graph has.',
     complexity: 'O(E · n) time as shown · O(n) space',
     idea: 'A connected component is a group of nodes that can reach each other. Testing every pair of nodes for a route repeats the same walking. Union-find instead gives every group one root: start with n groups of one node, and for each edge find the roots of its two ends. If the roots differ, merge the groups and count one fewer.',
-    insight: `parent[x] == x          <span class="k">→ x is a root (leader of its group)</span>
-find(x)                 <span class="k">→ follow parent links from x up to its root</span>
-find(a) != find(b)      <span class="k">→ union: parent[rootA] = rootB, count--</span>
-<span class="k">faster versions also shorten the parent chains</span>
-<span class="k">(path compression, union by size)</span>`,
+    insight: both(insight('parent[rootA] = rootB, count--'), insight('parent[root_a] = root_b, count -= 1')),
     code: { lang: 'Java', lines: [
       'int[] parent;',
       '',

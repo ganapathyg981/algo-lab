@@ -1,6 +1,6 @@
 /* Missing Number. XOR every index and every value together: pairs cancel, the missing number is left. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const W = 4;                                             /* bits drawn per number: enough for 0..15 */
   const COLS = ['3', '2', '1', '0'];
   const bits = v => Array.from({ length: W }, (_, i) => String((v >> (W - 1 - i)) & 1));
@@ -87,6 +87,8 @@
     return r.finish();
   }
 
+  const idea = aside => `The list has n different numbers from the range 0..n, so one is missing. Checking each candidate against the whole list takes n × n steps. XOR every index 0..n and every value together instead: each number that is present appears twice and cancels, leaving the missing one. ${aside}`;
+
   AlgoLab.register({
     id: 'missing-number',
     category: 'Bit Manipulation',
@@ -94,7 +96,7 @@
     subtitle: 'XOR indices and values: pairs cancel',
     goal: 'A list holds n different numbers from 0 to n. Find the one number in that range that is not in the list.',
     complexity: 'O(n) time · O(1) space',
-    idea: 'The list has n different numbers from the range 0..n, so one is missing. Checking each candidate against the whole list takes n × n steps. XOR every index 0..n and every value together instead: each number that is present appears twice and cancels, leaving the missing one. (Adding 0..n and subtracting the values also works; XOR can never overflow.)',
+    idea: both(idea('(Adding 0..n and subtracting the values also works; XOR can never overflow.)'), idea('(Adding 0..n and subtracting the values also works.)')),
     insight: `a ^ a = 0        <span class="k">a number cancels itself</span>
 a ^ 0 = a        <span class="k">0 changes nothing</span>
 (0 ^ 1 ^ … ^ n) ^ (all values) = the number seen once`,

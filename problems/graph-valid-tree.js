@@ -3,7 +3,8 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ n, nodes, edges: pairs }) {
+  function build({ n, nodes, edges: pairs }, L) {
+    const T = L('true', 'True'), F = L('false', 'False');
     const r = recorder(['Count the edges', 'Walk from node 0']);
     const edges = pairs.map(([a, b]) => ({ a, b }));
     const m = pairs.length;
@@ -59,23 +60,23 @@
       }
       r.step({
         lines: [2], done: true, views: views({ marks, edgeMarks: em, hot: ['edges'] }),
-        answer: { label: 'Valid tree', text: 'false' },
-        html: `<p>Count the edges first.</p><div class="calc">edges.length = <b>${m}</b>, n - 1 = ${n} - 1 = <b>${n - 1}</b></div>${why}<p>Return false. This is correct because every tree with ${n} nodes has exactly ${n - 1} edges.</p>`,
+        answer: { label: 'Valid tree', text: F },
+        html: `<p>Count the edges first.</p><div class="calc">${L('edges.length', 'len(edges)')} = <b>${m}</b>, n - 1 = ${n} - 1 = <b>${n - 1}</b></div>${why}<p>Return ${F}. This is correct because every tree with ${n} nodes has exactly ${n - 1} edges.</p>`,
       });
       return r.finish();
     }
     r.step({
       lines: [2, 5, 6, 7], views: views({ hot: ['edges'] }),
-      html: `<p>Count the edges first.</p><div class="calc">edges.length = <b>${m}</b>, n - 1 = ${n} - 1 = <b>${n - 1}</b></div>`
+      html: `<p>Count the edges first.</p><div class="calc">${L('edges.length', 'len(edges)')} = <b>${m}</b>, n - 1 = ${n} - 1 = <b>${n - 1}</b></div>`
         + `<p><span class="eq">The count is right</span>, but that alone is not enough: the edges could be bunched into a loop in one place and leave another node cut off. What is left to check is that the graph is connected.</p>`
-        + `<p>To prepare the walk, <code>adj.get(a)</code> is filled with the neighbours of each node a. Every edge <code>[a, b]</code> is stored twice, as "b is next to a" and "a is next to b".</p>`,
+        + `<p>To prepare the walk, <code>${L('adj.get(a)', 'adj[a]')}</code> is filled with the neighbours of each node a. Every edge <code>[a, b]</code> is stored twice, as "b is next to a" and "a is next to b".</p>`,
     });
 
     /* ---- breadth-first walk ---- */
     seen[0] = true; queue.push(0); state[0] = 'path';
     r.step({
       phase: 1, lines: [9, 10, 11, 12, 13], views: views({ seenMarks: { 0: 'cur' } }),
-      html: `<p>Start the walk at node <b>0</b>: tick <code>seen[0]</code> and put 0 in the queue (<code>offer</code> adds at the back). Any start would do, because in a connected graph every node reaches every other.</p>`,
+      html: `<p>Start the walk at node <b>0</b>: tick <code>seen[0]</code> and put 0 in the queue (${L('<code>offer</code> adds at the back', 'a <code>deque</code>, Python\'s double-ended queue; <code>append</code> adds at the back')}). Any start would do, because in a connected graph every node reaches every other.</p>`,
     });
 
     let shownSkip = 0, saidPoll = false;
@@ -84,7 +85,7 @@
       count++; state[u] = 'cur';
       r.step({
         lines: [14, 15, 16], views: views({ node: u, hot: ['node', 'count'] }),
-        html: `<p>${saidPoll ? `Take the front node, <b>${u}</b>.` : `Take the node at the front of the queue (<code>poll</code> removes it): <b>${u}</b>.`} <code>count</code> becomes ${count}.</p>`
+        html: `<p>${saidPoll ? `Take the front node, <b>${u}</b>.` : `Take the node at the front of the queue (<code>${L('poll', 'popleft')}</code> removes it): <b>${u}</b>.`} <code>count</code> becomes ${count}.</p>`
           + (adj[u].length
             ? `<p>Now look at each neighbour of ${u}: ${list(adj[u])}.</p>`
             : `<p>Node ${u} has no neighbours, so there is nothing to look at.</p>`),
@@ -116,18 +117,18 @@
     if (count === n) {
       for (let i = 0; i < n; i++) state[i] = 'match';
       r.step({
-        lines: [23], done: true, views: views({ hot: ['count'] }), answer: { label: 'Valid tree', text: 'true' },
+        lines: [23], done: true, views: views({ hot: ['count'] }), answer: { label: 'Valid tree', text: T },
         html: `<p>The queue is empty and <code>count = ${count}</code> equals <code>n = ${n}</code>: the walk reached every node, so the graph is connected.</p>`
-          + `<p><span class="eq">Return true.</span> This is correct because a connected graph with exactly n - 1 edges has no edge to spare: closing a cycle would use up an edge that is needed to reach some node.</p>`,
+          + `<p><span class="eq">Return ${T}.</span> This is correct because a connected graph with exactly n - 1 edges has no edge to spare: closing a cycle would use up an edge that is needed to reach some node.</p>`,
       });
     } else {
       const cut = [];
       for (let i = 0; i < n; i++) if (!seen[i]) cut.push(i);
       r.step({
-        lines: [23], done: true, answer: { label: 'Valid tree', text: 'false' },
+        lines: [23], done: true, answer: { label: 'Valid tree', text: F },
         views: views({ hot: ['count'], marks: Object.fromEntries(cut.map(i => [i, 'bad'])), seenMarks: Object.fromEntries(cut.map(i => [i, 'bad'])) }),
         html: `<p>The queue is empty, but <code>count = ${count}</code> is less than <code>n = ${n}</code>. <span class="no">${cut.length === 1 ? `Node ${cut[0]} was` : `Nodes ${list(cut)} were`} never reached from node 0.</span></p>`
-          + `<p>Return false. The graph is in more than one piece, so it is not a tree. This is correct because the walk follows every edge of every node it finds, so a node it misses has no route to node 0.</p>`,
+          + `<p>Return ${F}. The graph is in more than one piece, so it is not a tree. This is correct because the walk follows every edge of every node it finds, so a node it misses has no route to node 0.</p>`,
       });
     }
     return r.finish();

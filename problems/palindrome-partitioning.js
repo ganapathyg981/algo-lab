@@ -1,6 +1,6 @@
 /* Palindrome Partitioning: backtracking over where to cut; a piece is kept only if it is a palindrome. */
 (function () {
-  const { recorder, esc } = AlgoLab;
+  const { recorder, esc, both } = AlgoLab;
 
   const CODE = [
     'static List<List<String>> res = new ArrayList<>();',
@@ -36,7 +36,9 @@
     rec: L('backtrack(s, end + 1'), undo: L('parts.remove'), pal: L('static boolean isPalindrome'), cmp: L('s.charAt(l++)'),
   };
 
-  function build({ s }) {
+  function build({ s }, pick) {
+    const isPal = pick('isPalindrome', 'is_palindrome');
+    const ch = c => pick(`'${esc(c)}'`, `"${esc(c)}"`);
     s = String(s);
     const n = s.length;
     if (n < 1 || n > 4) throw new Error('Use 1 to 4 characters.');
@@ -83,7 +85,7 @@
       }
       return { pairs, fail: null };
     };
-    const calc = pairs => pairs.map(p => `s[${p.l}] = '${esc(s[p.l])}', s[${p.r}] = '${esc(s[p.r])}' ${p.ok ? '<span class="eq">✓</span>' : '<span class="no">✗ differ</span>'}`).join('   ');
+    const calc = pairs => pairs.map(p => `s[${p.l}] = ${ch(s[p.l])}, s[${p.r}] = ${ch(s[p.r])} ${p.ok ? '<span class="eq">✓</span>' : '<span class="no">✗ differ</span>'}`).join('   ');
 
     r.step({
       lines: [LN.first], views: views(), answer: ans(),
@@ -115,7 +117,7 @@
           r.step({
             routine: badShown >= 2, recap: `"${piece}" is not a palindrome: branch dropped`,
             lines: [LN.loop, LN.test, LN.pal, LN.cmp], views: views(), answer: ans(),
-            html: `<p>${here} <code>isPalindrome</code> compares letters from the two ends, moving inwards.</p><div class="calc">${calc(pairs)}</div><p><span class="no">Not a palindrome.</span> ${badShown === 0 ? `No answer can contain this piece, so the branch is dropped without exploring how the rest could be cut. <code>continue</code> moves on to a longer piece.` : 'The branch is dropped.'}</p>`,
+            html: `<p>${here} <code>${isPal}</code> compares letters from the two ends, moving inwards.</p><div class="calc">${calc(pairs)}</div><p><span class="no">Not a palindrome.</span> ${badShown === 0 ? `No answer can contain this piece, so the branch is dropped without exploring how the rest could be cut. <code>continue</code> moves on to a longer piece.` : 'The branch is dropped.'}</p>`,
           });
           badShown++;
           continue;
@@ -130,15 +132,15 @@
         hot = ['parts'];
         let why;
         if (!pairs.length) {
-          why = singleSaid ? 'A single letter is a palindrome.' : 'A single letter reads the same both ways, so it is always a palindrome and <code>isPalindrome</code> has nothing to compare.';
+          why = singleSaid ? 'A single letter is a palindrome.' : 'A single letter reads the same both ways, so it is always a palindrome and <code>' + isPal + '</code> has nothing to compare.';
           singleSaid = true;
         } else {
-          why = `${multiSaid ? 'The ends match' : '<code>isPalindrome</code> compares letters from the two ends, moving inwards, and they match'}: <span class="calc">${calc(pairs)}</span>`;
+          why = `${multiSaid ? 'The ends match' : '<code>' + isPal + '</code> compares letters from the two ends, moving inwards, and they match'}: <span class="calc">${calc(pairs)}</span>`;
           multiSaid = true;
         }
         let html = `<p>${here} ${why}</p>`;
         if (chooseShown === 0) {
-          html += `<p><b>Choose</b> it: <code>parts</code> = ${fmtE(parts)}.${leaf ? '' : ` <b>Explore</b>: call <code>backtrack</code> again with <code>start = ${end + 1}</code> to cut up the rest, ${q(s.slice(end + 1))}. This is recursion: the method calls itself and comes back to this line when that call has finished.`}</p>`;
+          html += `<p><b>Choose</b> it: <code>parts</code> = ${fmtE(parts)}.${leaf ? '' : ` <b>Explore</b>: call <code>backtrack</code> again with <code>start = ${end + 1}</code> to cut up the rest, ${q(s.slice(end + 1))}. This is recursion: the ${pick('method', 'function')} calls itself and comes back to this line when that call has finished.`}</p>`;
         } else {
           html += `<p>Choose it: <code>parts</code> = ${fmtE(parts)}.${leaf ? '' : ` The new call (start = ${end + 1}) cuts up the rest, ${q(s.slice(end + 1))}.`}</p>`;
         }
@@ -184,6 +186,11 @@
     return r.finish();
   }
 
+  const insight = (full, piece) => `<span class="k">${full} → every letter is used: save parts</span>
+for each end from start: piece = ${piece}
+not a palindrome <span class="k">→ skip the whole branch</span>
+palindrome       <span class="k">→ add piece → recurse from end + 1 → remove piece</span>`;
+
   AlgoLab.register({
     id: 'palindrome-partitioning',
     category: 'Backtracking',
@@ -192,10 +199,7 @@
     goal: 'Find every way to cut a string into pieces that each read the same forwards and backwards.',
     complexity: 'O(n · 2ⁿ) time · O(n) extra space',
     idea: 'Find all ways to split a string so every piece is a palindrome. Trying every placement of cuts and testing all the pieces afterwards repeats work and explores hopeless splits to the end. Choose the first piece only if it is a palindrome, explore the rest of the string the same way, then undo and try a longer piece.',
-    insight: `<span class="k">start == s.length() → every letter is used: save parts</span>
-for each end from start: piece = s[start..end]
-not a palindrome <span class="k">→ skip the whole branch</span>
-palindrome       <span class="k">→ add piece → recurse from end + 1 → remove piece</span>`,
+    insight: both(insight('start == s.length()', 's[start..end]'), insight('start == len(s)', 's[start:end + 1]')),
     code: { lang: 'Java', lines: CODE },
     inputs: [
       { id: 's', label: 'String (up to 4)', type: 'text', max: 4, min: 1, value: 'aab' },

@@ -4,7 +4,7 @@
   const { recorder } = AlgoLab;
   const INF = Infinity;
 
-  function build({ nodes, edges }) {
+  function build({ nodes, edges }, L) {
     const n = nodes.length, m = edges.length;
     if (n > 5 || m > 7) throw new Error('Use at most 5 nodes and 7 edges.');
     /* The code sorts a copy that remembers each edge's original number. Array.sort is stable, like Java's. */
@@ -65,7 +65,7 @@
     r.step({
       lines: [3, 4, 5, 6], views: views(),
       html: `<p>The code copies the edges into <code>es</code>, adding each edge's original number as a fourth value, and sorts the copy by weight, lightest first. The original number is kept because the answer must name edges by it.</p>`
-        + `<p>${sortedAlready ? `This input is already listed lightest first, so position <code>i</code> in the table and the edge number are the same.` : `After sorting, position <code>i</code> in the table and the edge number differ: the top row gives the original number.`} In the code, <code>(x, y) -&gt; x[2] - y[2]</code> tells <code>sort</code> to compare two edges by their weight.</p>`,
+        + `<p>${sortedAlready ? `This input is already listed lightest first, so position <code>i</code> in the table and the edge number are the same.` : `After sorting, position <code>i</code> in the table and the edge number differ: the top row gives the original number.`} ${L('In the code, <code>(x, y) -&gt; x[2] - y[2]</code> tells <code>sort</code> to compare two edges by their weight.', 'In the code, <code>key=lambda e: e[2]</code> tells <code>sort</code> to order the edges by their weight.')}</p>`,
     });
 
     const baseDecision = {};
@@ -111,12 +111,12 @@
         if (i === sk) continue;
         const e = es[i], ra = root(e.a), rb = root(e.b);
         const wa = walk(e.a), wb = walk(e.b);
-        const calc = `<div class="calc">root of ${e.a}: ${wa}${wa.includes('→') ? '' : ' (points to itself)'} &nbsp;·&nbsp; root of ${e.b}: ${wb}${wb.includes('→') ? '' : ' (points to itself)'}</div>`;
+        const calc = `<div class="calc">${L('root of', 'walk from')} ${e.a}: ${wa}${wa.includes('→') ? '' : ' (points to itself)'} &nbsp;·&nbsp; ${L('root of', 'walk from')} ${e.b}: ${wb}${wb.includes('→') ? '' : ' (points to itself)'}</div>`;
         if (i === fo) {
           r.step({
             phase: 1, routine: mode !== 'full' || saidForcedSelf, recap: `${tag}: reached the forced edge itself, already in the tree`,
             lines: [24, 26, 34, 35, 36], views: views({ roots: [ra], hot: [] }),
-            html: `<p>The loop reaches ${en(i)}, the edge that was forced in at the start. Its two ends already share the root <b>${ra}</b>, so <code>union</code> returns <code>false</code> and the edge is not counted a second time.</p>${calc}`,
+            html: `<p>The loop reaches ${en(i)}, the edge that was forced in at the start. Its two ends already share the root <b>${ra}</b>, so <code>union</code> returns <code>${L('false', 'False')}</code> and the edge is not counted a second time.</p>${calc}`,
           });
           if (mode === 'full') saidForcedSelf = true;
           continue;
@@ -146,7 +146,7 @@
             phase: ph,
             lines: [24, 26, 34, 35, 36], views: views({ roots: [ra], hot: [] }),
             html: `<p>${en(i).replace(/^e/, 'E')}${saidReject ? `, ${what}` : ''}: nodes ${e.a} and ${e.b} both lead to the same root, <b>${ra}</b>.</p>${calc}`
-              + `<p><span class="no">They are already connected</span>${saidReject ? ', so this edge would close a loop. Leave it out.' : ' through the green edges, so adding this edge would close a loop, and a tree has no loops. Leave it out (red). <code>union</code> returns <code>false</code> and nothing changes.'}${note}</p>`,
+              + `<p><span class="no">They are already connected</span>${saidReject ? ', so this edge would close a loop. Leave it out.' : ` through the green edges, so adding this edge would close a loop, and a tree has no loops. Leave it out (red). <code>union</code> returns <code>${L('false', 'False')}</code> and nothing changes.`}${note}</p>`,
           });
           saidReject = true;
         }
@@ -165,7 +165,7 @@
     r.step({
       lines: [30, 7], views: views({ hot: ['best', 'used'] }),
       html: `<p>Every edge has been looked at. The tree used ${used} edges, and ${n} nodes need exactly ${n} - 1 = ${n - 1}, so all nodes are connected.</p><div class="calc">best = ${sum(base.took)} = <b>${best}</b></div>`
-        + `<p><span class="eq">The green edges are one MST, with weight ${best}.</span> Taking the lightest safe edge every time can never be beaten, so no spanning tree weighs less. But another tree might also weigh ${best}; the experiments will tell. In the code, <code>cond ? a : b</code> means "a if cond is true, otherwise b".</p>`,
+        + `<p><span class="eq">The green edges are one MST, with weight ${best}.</span> Taking the lightest safe edge every time can never be beaten, so no spanning tree weighs less. But another tree might also weigh ${best}; the experiments will tell. ${L('In the code, <code>cond ? a : b</code> means "a if cond is true, otherwise b".', 'In the code, <code>weight if used == n - 1 else INF</code> means "<code>weight</code> if <code>used == n - 1</code> is true, otherwise <code>INF</code>".')}</p>`,
     });
 
     /* ---- phase 2: two experiments per edge ---- */
@@ -180,7 +180,7 @@
         phase: 1, lines: [9, 10, 30], views: views({ hot: ['skip', 'weight', 'used'], cell: '3,' + i }),
         html: `<p>Cheapest tree <b>without</b> ${en(i)}: Kruskal took edge${s.took.length === 1 ? '' : 's'} ${list(s.took) || 'none'}.</p>`
           + (s.total === INF
-            ? `<div class="calc">used = ${used}, but ${n} nodes need ${n - 1} edges → no spanning tree</div><p><span class="no">Without this edge the graph falls into two pieces.</span> The code returns <code>Integer.MAX_VALUE</code>, the largest <code>int</code>, to say "impossible"; the table shows it as ∞. That is more than best = ${best}, so <span class="eq">edge ${es[i].id} is critical</span>: every MST must contain it.</p>`
+            ? `<div class="calc">used = ${used}, but ${n} nodes need ${n - 1} edges → no spanning tree</div><p><span class="no">Without this edge the graph falls into two pieces.</span> The code returns ${L('<code>Integer.MAX_VALUE</code>, the largest <code>int</code>,', '<code>INF</code>, which is <code>float("inf")</code>, Python\'s infinity,')} to say "impossible"; the table shows it as ∞. That is more than best = ${best}, so <span class="eq">edge ${es[i].id} is critical</span>: every MST must contain it.</p>`
             : `<div class="calc">${sum(s.took)} = <b>${s.total}</b>, ${critical ? 'more than' : 'the same as'} best = ${best}</div>`
               + (critical
                 ? `<p><span class="eq">Edge ${es[i].id} is critical.</span> Without it the cheapest tree gets heavier, so every MST must contain it. The code adds it to <code>critical</code> and does not need the second experiment.</p>`

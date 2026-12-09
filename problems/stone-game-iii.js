@@ -3,7 +3,8 @@
   const { recorder } = AlgoLab;
   const NEG = '-∞';
 
-  function build({ stones }) {
+  function build({ stones }, L) {
+    const tf = v => (v ? L('true', 'True') : L('false', 'False'));
     const a = stones.slice(), n = a.length;
     const dp = Array(n + 1).fill(0);
     const filled = Array(n + 1).fill(false);
@@ -40,7 +41,7 @@
     r.step({
       lines: [2, 3], views: views({ marks: { [n]: 'cur' } }),
       html: `<p>Create the table <code>dp</code> with ${n + 1} cells. <b><code>dp[i]</code> means: if only piles <code>i</code> to the end are left and it is your turn, the best lead you can finish with</b>, where lead = your points minus the other player's points from here on. A negative lead means you finish behind. Solving a problem by storing answers to smaller versions of it in a table is called dynamic programming (DP).</p>`
-        + `<p>A new <code>int</code> array in Java starts full of zeros. That is already right for the extra cell <code>dp[${n}]</code>: with no piles left, nobody scores, so the lead is 0. A cell whose answer we know without any calculation is called a <b>base case</b>. The cells are filled from right to left, and a cell turns grey once its value is final.</p>`
+        + `<p>${L('A new <code>int</code> array in Java starts full of zeros.', '<code>[0] * (n + 1)</code> makes a list full of zeros.')} That is already right for the extra cell <code>dp[${n}]</code>: with no piles left, nobody scores, so the lead is 0. A cell whose answer we know without any calculation is called a <b>base case</b>. The cells are filled from right to left, and a cell turns grey once its value is final.</p>`
         + `<div class="calc">dp[${n}] = <b>0</b>  (base case: no piles left)</div>`,
     });
 
@@ -54,7 +55,7 @@
         if (k === 1) {
           head = `<p><b>Piles from index ${i} on.</b> Fill <code>dp[${i}]</code>: the player to move may take ${maxK === 3 ? '1, 2 or 3' : maxK === 2 ? '1 or 2' : '1'} pile${maxK === 1 ? ' (only one is left)' : 's'}.`
             + (saidNeg ? ` <code>dp[${i}]</code> starts at ${NEG} and <code>taken</code> at 0.</p>`
-              : ` Before any move is tried, <code>dp[${i}]</code> is set to <code>Integer.MIN_VALUE</code>, the smallest number an <code>int</code> can hold. It is a placeholder meaning "no move tried yet", so the first real move always beats it, even a losing one. Think of it as minus infinity, written ${NEG}. <code>taken</code> starts at 0.</p>`);
+              : ` Before any move is tried, <code>dp[${i}]</code> is set to ${L(`<code>Integer.MIN_VALUE</code>, the smallest number an <code>int</code> can hold. It is a placeholder meaning "no move tried yet", so the first real move always beats it, even a losing one. Think of it as minus infinity, written ${NEG}.`, `<code>float("-inf")</code>, Python's minus infinity, which is smaller than every number. It is a placeholder meaning "no move tried yet", so the first real move always beats it, even a losing one. The picture writes it as ${NEG}.`)} <code>taken</code> starts at 0.</p>`);
           saidNeg = true;
         }
         const rule = saidRule ? '' : `<p>Why this works: after you take the piles, the other player is the one to move, with piles from index <code>i + k</code> on. By the meaning of the table, they will finish <code>dp[i + k]</code> ahead of you on that part. So your lead is what you just took minus their lead: <code>taken - dp[i + k]</code>. Try each allowed <code>k</code> and keep the largest. A rule like this, which fills a cell from cells filled earlier, is called a <b>recurrence</b>.</p>`;
@@ -83,7 +84,7 @@
         if (k === maxK) {
           if (maxK < 3 && !saidStop) {
             saidStop = true;
-            html += `<p>The loop condition <code>i + k &lt;= n</code> stops here: taking ${k + 1} piles would need more piles than are left.</p>`;
+            html += `<p>${L('The loop condition <code>i + k &lt;= n</code> stops here', 'The check <code>if i + k &gt; n</code> would <code>break</code> out of the loop here')}: taking ${k + 1} piles would need more piles than are left.</p>`;
           }
           html += `<p>All moves tried: <code>dp[${i}]</code> = ${cur} is final. The best move from index ${i} takes ${best[i]} pile${best[i] === 1 ? '' : 's'}.</p>`;
           filled[i] = true;
@@ -114,7 +115,7 @@
       answer: { label: 'Winner', text: winner },
       html: `<p><code>dp[0]</code> is the lead of the player who moves first with all the piles, and that is Alice. <span class="${d < 0 ? 'no' : 'eq'}">dp[0] = ${d}</span>: `
         + (d > 0 ? `positive, so Alice finishes ${d} ahead. Return "Alice".` : d < 0 ? `negative, so Alice finishes ${-d} behind and Bob wins. Return "Bob".` : `zero, so neither player finishes ahead. Return "Tie".`) + `</p>`
-        + `<div class="calc">dp[0] &gt; 0 ?  ${d} &gt; 0 is ${d > 0}${d > 0 ? '' : `\ndp[0] &lt; 0 ?  ${d} &lt; 0 is ${d < 0}`} → return <b>"${winner}"</b></div>`
+        + `<div class="calc">dp[0] &gt; 0 ?  ${d} &gt; 0 is ${tf(d > 0)}${d > 0 ? '' : `\ndp[0] &lt; 0 ?  ${d} &lt; 0 is ${tf(d < 0)}`} → return <b>"${winner}"</b></div>`
         + `<p>Best play for both: ${moves.join(', then ')}. Alice ${score[0]}, Bob ${score[1]}.</p>`
         + `<p>This is correct because at every position the table tried every allowed move and assumed the other player also answers with their best move.</p>`,
     });

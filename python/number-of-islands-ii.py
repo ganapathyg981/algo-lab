@@ -1,9 +1,11 @@
-parent: list[int] = []  #@1
-
-
 def num_islands2(m: int, n: int, positions: list[list[int]]) -> list[int]:  #@3
-    global parent
-    parent = [-1] * (m * n)  # -1 = water  #@4,5
+    parent = [-1] * (m * n)  # -1 = water  #@1,4,5
+
+    def find(x: int) -> int:  #@31
+        while parent[x] != x:  #@32
+            x = parent[x]  #@32
+        return x  #@33
+
     dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)]  #@6
     result = []  #@7
     count = 0  #@8
@@ -25,12 +27,6 @@ def num_islands2(m: int, n: int, positions: list[list[int]]) -> list[int]:  #@3
                     count -= 1  #@22
         result.append(count)  #@26
     return result  #@28
-
-
-def find(x: int) -> int:  #@31
-    while parent[x] != x:  #@32
-        x = parent[x]  #@32
-    return x  #@33
 
 # ---- tests (not shown in the app) ----
 assert num_islands2(3, 3, [[0, 0], [0, 2], [1, 1], [0, 1], [2, 2]]) == [1, 2, 3, 1, 2]

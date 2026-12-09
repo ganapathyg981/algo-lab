@@ -13,27 +13,23 @@ def write(node: "TreeNode | None", out: list[str]) -> None:  #@7
     write(node.right, out)  #@11
 
 
-i = 0   # position of the next token to read  #@14
-
-
 def deserialize(data: str) -> "TreeNode | None":  #@16
-    global i
     tokens = data.split(",")  #@17
-    i = 0  #@18
-    return read(tokens)  #@19
+    i = 0   # position of the next token to read  #@18
 
+    def read() -> "TreeNode | None":  #@22
+        nonlocal i
+        if tokens[i] == "N":  #@23
+            i += 1  #@23
+            return None  #@23
+        val = int(tokens[i])  #@24
+        i += 1  #@24
+        node = TreeNode(val)  #@25
+        node.left = read()  #@26
+        node.right = read()  #@27
+        return node  #@28
 
-def read(tokens: list[str]) -> "TreeNode | None":  #@22
-    global i
-    if tokens[i] == "N":  #@23
-        i += 1  #@23
-        return None  #@23
-    val = int(tokens[i])  #@24
-    i += 1  #@24
-    node = TreeNode(val)  #@25
-    node.left = read(tokens)  #@26
-    node.right = read(tokens)  #@27
-    return node  #@28
+    return read()  #@19
 
 # ---- tests (not shown in the app) ----
 class TreeNode:

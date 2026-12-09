@@ -10,10 +10,10 @@ def four_sum(nums: list[int], target: int) -> list[list[int]]:  #@1
                 continue  #@8
             l, r = b + 1, n - 1  #@9
             while l < r:  #@10
-                sum = nums[a] + nums[b] + nums[l] + nums[r]  #@11
-                if sum < target:  #@12
+                total = nums[a] + nums[b] + nums[l] + nums[r]  #@11
+                if total < target:  #@12
                     l += 1  #@12
-                elif sum > target:  #@13
+                elif total > target:  #@13
                     r -= 1  #@13
                 else:  #@14
                     res.append([nums[a], nums[b], nums[l], nums[r]])  #@15

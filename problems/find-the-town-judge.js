@@ -1,8 +1,9 @@
 /* Find the Town Judge: count, for every person, how many people trust them and how many they trust. Towns come from presets. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ n, trust, nodes }) {
+  function build({ n, trust, nodes }, L) {
+    const IN = L('in', 'in_count'), OUT = L('out', 'out_count');   /* the names of the two count arrays in the code */
     const r = recorder(['Count the trust', 'Look for the judge']);
     const inn = Array(n + 1).fill(0), out = Array(n + 1).fill(0);
     const people = Array.from({ length: n }, (_, i) => i + 1);
@@ -23,11 +24,11 @@
       people.forEach(p => { if (marks[p]) { cm['0,' + (p - 1)] = marks[p]; cm['1,' + (p - 1)] = marks[p]; } });
       Object.assign(cm, o.cellMarks || {});
       return [
-        { type: 'graph', label: 'town: an arrow a → b means "a trusts b" (above each person: in / out)', height: 230,
+        { type: 'graph', label: `town: an arrow a → b means "a trusts b" (above each person: ${IN} / ${OUT})`, height: 230,
           nodes, edges, marks, edgeMarks: { ...edgeTone, ...(o.edgeMarks || {}) }, notes },
         { type: 'array', label: 'trust: the input pairs', items: trust.map(([a, b]) => `${a}→${b}`), marks: tm,
           pointers: { t: o.t ?? null }, showIndex: false, emptyText: '(nobody trusts anybody)' },
-        { type: 'grid', label: 'the two count arrays', colLabels: people.map(String), rowLabels: ['in (trusted by)', 'out (trusts)'],
+        { type: 'grid', label: L('the two count arrays', 'the two count lists'), colLabels: people.map(String), rowLabels: [`${IN} (trusted by)`, `${OUT} (trusts)`],
           cells: [people.map(p => inn[p]), people.map(p => out[p])], marks: cm },
         { type: 'vars', items: { n, 'n - 1': n - 1, i: o.i ?? '–' }, hot: o.i != null ? ['i'] : [] },
       ];
@@ -40,7 +41,7 @@
     });
     r.step({
       lines: [1, 2, 3], views: views(),
-      html: `<p><b>Reading the picture:</b> the town is drawn as a <b>graph</b>: circles called <b>nodes</b> (the people) joined by lines called <b>edges</b>. These edges are <b>directed</b>, meaning each has an arrow, and an arrow from a to b says "a trusts b". The row <code>trust</code> lists the same arrows as pairs, with <code>t</code> on the pair being read. The table holds the two count arrays, and the same two numbers appear above each node, written <code>in / out</code>: arrows coming in, then arrows going out. The chips show <code>n</code>, the count a judge needs (<code>n - 1</code>), and <code>i</code>, the person being tested.</p>`,
+      html: `<p><b>Reading the picture:</b> the town is drawn as a <b>graph</b>: circles called <b>nodes</b> (the people) joined by lines called <b>edges</b>. These edges are <b>directed</b>, meaning each has an arrow, and an arrow from a to b says "a trusts b". The row <code>trust</code> lists the same arrows as pairs, with <code>t</code> on the pair being read. The table holds the two count ${L('arrays', 'lists')}, and the same two numbers appear above each node, written <code>${IN} / ${OUT}</code>: arrows coming in, then arrows going out. The chips show <code>n</code>, the count a judge needs (<code>n - 1</code>), and <code>i</code>, the person being tested.</p>`,
     });
 
     const seen = {};
@@ -58,9 +59,9 @@
       const key = a + '-' + b;
       r.step({
         lines: [4, 5, 6], views: views({ t: k, edgeMarks: { [key]: 'cur' }, cellMarks: { ['1,' + (a - 1)]: 'cur', ['0,' + (b - 1)]: 'cur' } }),
-        routine: repeat('count'), recap: `${a} trusts ${b}: out[${a}] = ${out[a]}, in[${b}] = ${inn[b]}`,
+        routine: repeat('count'), recap: `${a} trusts ${b}: ${OUT}[${a}] = ${out[a]}, ${IN}[${b}] = ${inn[b]}`,
         html: `<p>Pair ${k + 1} of ${trust.length}: person <b>${a}</b> trusts person <b>${b}</b>.</p>`
-          + `<div class="calc">out[${a}]++ → ${out[a]} &nbsp;&nbsp; in[${b}]++ → ${inn[b]}</div>`
+          + `<div class="calc">${L(`out[${a}]++`, `out_count[${a}] += 1`)} → ${out[a]} &nbsp;&nbsp; ${L(`in[${b}]++`, `in_count[${b}] += 1`)} → ${inn[b]}</div>`
           + (k === 0 ? `<p>One arrow changes two counts: it leaves ${a}, so ${a} trusts one more person, and it arrives at ${b}, so ${b} is trusted by one more person. <code>t[0]</code> is the first number of the pair and <code>t[1]</code> the second.</p>`
             : k === 1 ? `<p>Same move: the arrow leaves ${a} and arrives at ${b}.</p>` : ''),
       });
@@ -81,7 +82,7 @@
           phase: 1, lines: [8, 9, 10], views: views({ i, edgeMarks: em }), done: true,
           answer: { label: 'Judge', text: i },
           html: `<p>${first ? 'Now test each person against the two rules. ' : ''}Person <b>${i}</b>:</p>`
-            + `<div class="calc">in[${i}] = ${inn[i]} == n - 1 = ${n - 1} ✓ &nbsp;&nbsp; out[${i}] = ${out[i]} == 0 ✓</div>`
+            + `<div class="calc">${IN}[${i}] = ${inn[i]} == n - 1 = ${n - 1} ✓ &nbsp;&nbsp; ${OUT}[${i}] = ${out[i]} == 0 ✓</div>`
             + `<p><span class="eq">Person ${i} is the judge.</span> ${n === 1 ? 'There is nobody else in town, so "everybody else trusts them" needs 0 people, and they trust nobody.' : `All ${n - 1} other people trust ${i}, and ${i} trusts nobody.`} ${n === 1 ? '' : `There can be only one such person, because a second judge would have to be trusted by person ${i}, who trusts no one. `}Return ${i}.</p>`,
         });
         return r.finish();
@@ -95,15 +96,15 @@
         phase: 1, lines: [8, 9], views: views({ i, nodeMarks: { [i]: 'bad' } }),
         routine: !first && repeat(kind, 2), recap: `person ${i} is not the judge: in ${inn[i]}, out ${out[i]}`,
         html: `<p>${first ? 'The list has been read once. Now test each person against the two rules. ' : ''}Person <b>${i}</b>:</p>`
-          + `<div class="calc">in[${i}] = ${inn[i]} == n - 1 = ${n - 1} ${okIn ? '✓' : '✗'} &nbsp;&nbsp; out[${i}] = ${out[i]} == 0 ${okOut ? '✓' : '✗'}</div>`
-          + `<p><span class="no">Not the judge:</span> ${why}.${first ? ' <code>&amp;&amp;</code> means "and": both tests must pass.' : ''}</p>`,
+          + `<div class="calc">${IN}[${i}] = ${inn[i]} == n - 1 = ${n - 1} ${okIn ? '✓' : '✗'} &nbsp;&nbsp; ${OUT}[${i}] = ${out[i]} == 0 ${okOut ? '✓' : '✗'}</div>`
+          + `<p><span class="no">Not the judge:</span> ${why}.${first ? L(' <code>&amp;&amp;</code> means "and": both tests must pass.', ' <code>and</code> joins the two tests: both must pass.') : ''}</p>`,
       });
       nodeTone[i] = 'dim';
     }
 
     r.step({
       lines: [12], views: views(), done: true, answer: { label: 'Judge', text: '-1 (no judge)' },
-      html: `<p>All ${n} people were tested and nobody has <code>in = ${n - 1}</code> together with <code>out = 0</code>.</p>`
+      html: `<p>All ${n} people were tested and nobody has <code>${IN} = ${n - 1}</code> together with <code>${OUT} = 0</code>.</p>`
         + `<p><span class="no">There is no judge: return -1.</span> The two counts are exactly the two rules of the problem, so if no person passes both, no person can be the judge.</p>`,
     });
     return r.finish();
@@ -117,9 +118,11 @@
     goal: 'Find the one person whom everybody else trusts and who trusts nobody, or report that there is no such person.',
     complexity: 'O(n + trust pairs) time · O(n) space',
     idea: 'Each pair [a, b] says "a trusts b". The judge trusts nobody and is trusted by all n − 1 others. Checking each person against the whole list is slow. Reading the list once while counting, for every person, the arrows coming in and going out is enough: the judge is the person with n − 1 in and 0 out.',
-    insight: `for each pair [a, b]:   out[a]++   in[b]++
+    insight: both(`for each pair [a, b]:   out[a]++   in[b]++
 <span class="k">judge i  ⇔  in[i] == n - 1  and  out[i] == 0</span>
-<span class="k">people are numbered from 1: arrays have n + 1 slots</span>`,
+<span class="k">people are numbered from 1: arrays have n + 1 slots</span>`, `for each pair [a, b]:   out_count[a] += 1   in_count[b] += 1
+<span class="k">judge i  ⇔  in_count[i] == n - 1  and  out_count[i] == 0</span>
+<span class="k">people are numbered from 1: lists have n + 1 slots</span>`),
     code: {
       lang: 'Java',
       lines: [
@@ -157,7 +160,7 @@
       { tone: 'done', label: 'finished: pairs already counted' },
       { tone: 'dim', label: 'ruled out: people already tested' },
     ],
-    answerHint: 'The judge has in = n − 1 and out = 0.',
+    answerHint: both('The judge has in = n − 1 and out = 0.', 'The judge has in_count = n − 1 and out_count = 0.'),
     openAt: 3,
     build,
   });

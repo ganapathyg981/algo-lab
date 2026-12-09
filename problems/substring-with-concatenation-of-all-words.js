@@ -1,8 +1,9 @@
 /* Substring with Concatenation of All Words: a window that moves a whole word at a time, one pass per offset. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ s: inS, words: inW }) {
+  function build({ s: inS, words: inW }, L) {
+    const wl = L('words.length', 'len(words)');
     const s = String(inS).toLowerCase(), words = (inW || []).map(x => String(x).toLowerCase());
     if (!/^[a-z]+$/.test(s)) throw new Error('Use letters a to z only.');
     if (!words.length) throw new Error('Give at least one word.');
@@ -36,7 +37,7 @@
           window: o.win && !o.final ? o.win : undefined },
         { type: 'grid', label: 'need: how often each word is wanted · have: how often it is inside the window', colLabels: keys.map(q), rowLabels: ['need', 'have'],
           cells: [keys.map(k => need[k] || (o.blankNeed ? '' : 0)), keys.map(k => have[k])], marks: o.gridMarks || {} },
-        { type: 'vars', items: { 'word length': w, offset: offset ?? '–', word: o.word != null ? q(o.word) : '–', count, 'words.length': m, res: resText() }, hot: o.hot || [] },
+        { type: 'vars', items: { [L('word length', 'w')]: w, offset: offset ?? '–', word: o.word != null ? q(o.word) : '–', count, [wl]: m, res: resText() }, hot: o.hot || [] },
       ];
     };
     const win = right => (count > 0 ? [left, right + w - 1] : undefined);
@@ -48,7 +49,7 @@
     });
     r.step({
       lines: [1, 2], views: views({ blankNeed: true }),
-      html: `<p><b>Reading the picture:</b> the row <code>s</code> is the string, one letter per cell, with positions (indices) counted from 0. <code>left</code> and <code>right</code> are pointers, markers on the start of the window and the start of the block being read, and the shaded band is the window. In the table, <code>need</code> says how often each word is wanted and <code>have</code> how often it is inside the window. The chips show the word length, the pass's <code>offset</code>, the block just read (<code>word</code>), how many words the window holds (<code>count</code>) against how many it must hold (<code>words.length</code>), and <code>res</code>, the start indices found.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>s</code> is the string, one letter per cell, with positions (indices) counted from 0. <code>left</code> and <code>right</code> are pointers, markers on the start of the window and the start of the block being read, and the shaded band is the window. In the table, <code>need</code> says how often each word is wanted and <code>have</code> how often it is inside the window. The chips show the word length${L('', ' (<code>w</code>)')}, the pass's <code>offset</code>, the block just read (<code>word</code>), how many words the window holds (<code>count</code>) against how many it must hold (<code>${wl}</code>), and <code>res</code>, the start indices found.</p>`,
     });
 
     for (const x of words) need[x]++;
@@ -57,7 +58,8 @@
     r.step({
       lines: [3, 4, 5], views: views({ gridMarks: gm0 }),
       html: `<p>Count the words into the row <code>need</code>: ${keys.map(k => `${q(k)} × ${need[k]}`).join(', ')}. A window is an answer when it holds ${m} word${m === 1 ? '' : 's'} and no word more often than <code>need</code> allows.</p>`
-        + `<p>In the code, <code>need</code> and <code>have</code> are hash maps: lookup tables from a key to a value, here from a word to a count. <code>merge(word, 1, Integer::sum)</code> adds 1 to the count stored for <code>word</code>, or stores 1 if the word is not in the map yet. With -1 it takes one away.</p>`,
+        + `<p>${L('In the code, <code>need</code> and <code>have</code> are hash maps: lookup tables from a key to a value, here from a word to a count. <code>merge(word, 1, Integer::sum)</code> adds 1 to the count stored for <code>word</code>, or stores 1 if the word is not in the map yet. With -1 it takes one away.',
+          'In the code, <code>need</code> and <code>have</code> are dictionaries (a <code>dict</code> is Python\'s hash map): lookup tables from a key to a value, here from a word to a count. <code>need.get(x, 0)</code> reads the count stored for <code>x</code>, or gives 0 if the word is not in the dictionary yet. So <code>need[x] = need.get(x, 0) + 1</code> adds 1 to the count, or stores 1 the first time.')}</p>`,
     });
 
     let saidSub = false, saidDrop = false;
@@ -68,14 +70,14 @@
       for (let b = offset; b + w <= n; b += w) blocks.push(s.slice(b, b + w));
       r.step({
         phase: 1, lines: [6, 7, 8], views: views({ hot: ['offset'] }), answer: soFar(),
-        html: `<p><b>Pass with offset ${offset}.</b> Start with an empty window at index ${offset}: <code>have</code> is a fresh empty map, <code>count = 0</code>.</p>`
+        html: `<p><b>Pass with offset ${offset}.</b> Start with an empty window at index ${offset}: <code>have</code> is a fresh empty ${L('map', 'dictionary')}, <code>count = 0</code>.</p>`
           + (blocks.length ? `<div class="calc">blocks from index ${offset}: ${blocks.join(' | ')}</div>` : `<p>No full block of ${w} letters fits from index ${offset}, so this pass has nothing to read.</p>`)
           + (offset === 0 && w > 1 ? `<p>This pass only finds answers that start at index 0, ${w}, ${2 * w}, and so on. ${w === 2 ? 'The next pass, offset 1, covers the odd indices.' : `The other ${w - 1} passes shift the cuts by one letter each.`}</p>` : ''),
       });
 
       for (let right = offset; right + w <= n; right += w) {
         const word = s.slice(right, right + w);
-        const subNote = saidSub ? '' : ` <code>s.substring(a, b)</code> copies the letters from index a up to, but not including, index b.`;
+        const subNote = saidSub ? '' : ` <code>${L('s.substring(a, b)', 's[a:b]')}</code> copies the letters from index a up to, but not including, index b.`;
         saidSub = true;
 
         if (!(word in need)) {
@@ -127,7 +129,7 @@
             lines: excess ? [24] : [9, 10, 11, 16, 17, 18, 24], views: views({ right, word, win: win(right), marks: wm, gridMarks: gm, hot: ['count', 'res'] }), answer: soFar(),
             html: (excess ? `<p>Check the window "${s.slice(left, right + w)}", ${at(left, right + w - 1)}.</p>`
               : `<p>Read the block at ${at(right, right + w - 1)}: ${q(word)} is a word, and <code>have[${q(word)}] = ${have[word]}</code> is within <code>need[${q(word)}] = ${need[word]}</code>, so it joins the window.${subNote}</p>`)
-              + `<div class="calc">count = <b>${count}</b> == words.length = ${m}</div>`
+              + `<div class="calc">count = <b>${count}</b> == ${wl} = ${m}</div>`
               + `<p><span class="eq">The window "${s.slice(left, right + w)}" holds ${m} word${m === 1 ? '' : 's'} and none too often, so it is every word exactly once.</span> Add its start, <code>left = ${left}</code>, to <code>res</code>: ${resText()}.</p>`,
           });
         } else if (!excess) {
@@ -141,7 +143,7 @@
           r.step({
             routine: repeat('short'), recap: `window "${s.slice(left, right + w)}" holds ${count} of ${m} words, not complete`,
             lines: [24], views: views({ right, word, win: win(right) }), answer: soFar(),
-            html: `<p>Check the window "${s.slice(left, right + w)}", ${at(left, right + w - 1)}.</p><div class="calc">count = <b>${count}</b>, words.length = ${m}  <span class="rd">not complete</span></div><p>It holds only ${count} of the ${m} words, so nothing is recorded.</p>`,
+            html: `<p>Check the window "${s.slice(left, right + w)}", ${at(left, right + w - 1)}.</p><div class="calc">count = <b>${count}</b>, ${wl} = ${m}  <span class="rd">not complete</span></div><p>It holds only ${count} of the ${m} words, so nothing is recorded.</p>`,
           });
         }
       }
@@ -162,6 +164,11 @@
     return r.finish();
   }
 
+  const insight = (full, add) => `<span class="k">per pass: s[left .. right+w) is whole words, none over need</span>
+block is not a word   <span class="k">→ empty the window, left = right + w</span>
+have[word] &gt; need     <span class="k">→ drop words from the left until it fits</span>
+${full} <span class="k">→ ${add}</span>`;
+
   AlgoLab.register({
     id: 'substring-with-concatenation-of-all-words',
     category: 'Sliding Window',
@@ -170,10 +177,7 @@
     goal: 'Find every place in a string where all the given equal-length words appear glued together, each exactly once, in any order.',
     complexity: 'O(n · w) time · O(m) space, w = word length, m = number of words',
     idea: 'Find every start index where the words, all of the same length, appear back to back in some order. Trying every ordering is m! searches. Because the words have one length <code>w</code>, treat each block of w letters as a single unit and slide a window of whole words with <code>need</code> and <code>have</code> counts. One pass per starting offset 0 .. w-1 covers every possible alignment.',
-    insight: `<span class="k">per pass: s[left .. right+w) is whole words, none over need</span>
-block is not a word   <span class="k">→ empty the window, left = right + w</span>
-have[word] &gt; need     <span class="k">→ drop words from the left until it fits</span>
-count == words.length <span class="k">→ res.add(left)</span>`,
+    insight: both(insight('count == words.length', 'res.add(left)'), insight('count == len(words)  ', 'res.append(left)')),
     code: {
       lang: 'Java',
       lines: [

@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ nums, target }) {
+  function build({ nums, target }, L) {
     const a = nums.slice();
     if (new Set(a).size !== a.length) throw new Error('The numbers must all be different.');
     const dp = Array(target + 1).fill(0);
@@ -38,7 +38,7 @@
     created = true; dp[0] = 1; ways[0] = [[]];
     r.step({
       lines: [2, 3], views: views({ marks: { 0: 'cur' } }),
-      html: `<p>Create the table <code>dp</code> with ${target + 1} cells, one for each total 0 to ${target}. <b><code>dp[i]</code> means: the number of different ordered ways to add up to exactly <code>i</code>.</b> Solving a problem by storing answers to smaller versions of it in a table is called dynamic programming (DP). A new <code>int</code> array in Java starts full of zeros.</p>`
+      html: `<p>Create the table <code>dp</code> with ${target + 1} cells, one for each total 0 to ${target}. <b><code>dp[i]</code> means: the number of different ordered ways to add up to exactly <code>i</code>.</b> Solving a problem by storing answers to smaller versions of it in a table is called dynamic programming (DP). ${L('A new <code>int</code> array in Java starts full of zeros.', '<code>[0] * (target + 1)</code> makes a list full of zeros.')}</p>`
         + `<p>Total 0 can be reached in exactly one way: write nothing at all. A cell we can fill without any calculation is called a <b>base case</b>, and all other cells build on it.</p><div class="calc">dp[0] = <b>1</b>  (base case: the empty row)</div>`,
     });
 
@@ -48,14 +48,14 @@
       for (let c = 0; c < a.length; c++) {
         const num = a[c], lastNum = c === a.length - 1;
         const head = c === 0
-          ? `<p><b>Total ${i}.</b> Fill <code>dp[${i}]</code>, the number of ways to reach ${i}, by trying each number as the last one in the row. It starts at 0.${saidEach ? '' : ` The line <code>for (int num : nums)</code> takes the numbers one at a time, in the order given.`}</p>` : '';
+          ? `<p><b>Total ${i}.</b> Fill <code>dp[${i}]</code>, the number of ways to reach ${i}, by trying each number as the last one in the row. It starts at 0.${saidEach ? '' : ` The line <code>${L('for (int num : nums)', 'for num in nums')}</code> takes the numbers one at a time, in the order given.`}</p>` : '';
         if (c === 0) saidEach = true;
         let kind, html, marks = { [i]: 'cur' }, from = null, lines, recap, changed = false;
         if (num > i) {
           kind = 'nofit'; lines = [5, 6];
           recap = 'a number larger than the total was skipped';
           html = `${head}<p>Total ${i}, number ${num}: ${num} is larger than ${i}, so no row that adds up to ${i} can contain it. Skip it.</p>`
-            + `<div class="calc">num &lt;= i ?  ${num} &lt;= ${i} is <span class="no">false</span>, dp[${i}] stays <b>${dp[i]}</b></div>`;
+            + `<div class="calc">num &lt;= i ?  ${num} &lt;= ${i} is <span class="no">${L('false', 'False')}</span>, dp[${i}] stays <b>${dp[i]}</b></div>`;
         } else {
           from = i - num; lines = [5, 6, 7];
           const old = dp[i], add = dp[from];

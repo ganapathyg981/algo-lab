@@ -1,8 +1,8 @@
 /* Remove Duplicates from Sorted Array: a reader pointer i and a writer pointer k. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ nums }) {
+  function build({ nums }, L) {
     const a = nums.slice().sort((x, y) => x - y);   /* the algorithm needs sorted input */
     const n = a.length;
     const r = recorder(['Scan and pack']);
@@ -20,7 +20,7 @@
 
     r.step({
       lines: [2], views: views(),
-      html: `<p><b>Goal:</b> keep one copy of each different number, packed at the front of this same array, and return <code>k</code>, how many there are. The list is sorted, so equal numbers always sit next to each other.</p>`
+      html: `<p><b>Goal:</b> keep one copy of each different number, packed at the front of this same ${L('array', 'list')}, and return <code>k</code>, how many there are. The list is sorted, so equal numbers always sit next to each other.</p>`
         + `<p><b>The plan:</b> deleting each duplicate by sliding everything after it one place left is slow (a whole slide per duplicate). The trick: read every number once, and whenever it differs from the number just before it, it is new, so copy it to the next free place at the front.</p>`,
     });
     r.step({
@@ -68,6 +68,10 @@
     return r.finish();
   }
 
+  const insight = inc => `<span class="k">invariant: nums[0 .. k-1] holds each distinct number seen so far, once</span>
+nums[i] != nums[i-1]   <span class="k">→ new: nums[k] = nums[i], ${inc}</span>
+nums[i] == nums[i-1]   <span class="k">→ duplicate: skip</span>`;
+
   AlgoLab.register({
     id: 'remove-duplicates-from-sorted-array',
     category: 'Two Pointers',
@@ -76,9 +80,7 @@
     goal: 'Keep one copy of each number at the front of a sorted list and count how many different numbers there are.',
     complexity: 'O(n) time · O(1) space',
     idea: 'In a sorted array, equal numbers are neighbours. Deleting duplicates one by one means shifting the rest of the array each time. Instead a reader pointer i visits every number, and a writer pointer k marks where the next new number goes: a number is new exactly when it differs from the one before it.',
-    insight: `<span class="k">invariant: nums[0 .. k-1] holds each distinct number seen so far, once</span>
-nums[i] != nums[i-1]   <span class="k">→ new: nums[k] = nums[i], k++</span>
-nums[i] == nums[i-1]   <span class="k">→ duplicate: skip</span>`,
+    insight: both(insight('k++'), insight('k += 1')),
     code: {
       lang: 'Java',
       lines: [

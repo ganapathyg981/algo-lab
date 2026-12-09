@@ -2,11 +2,11 @@
 (function () {
   const { recorder, esc } = AlgoLab;
 
-  function build({ str1, str2 }) {
+  function build({ str1, str2 }, L) {
     if (!str1 || !str2) throw new Error('Both strings need at least one character.');
     const s1 = str1.split(''), s2 = str2.split('');
     const ab = (str1 + str2).split(''), ba = (str2 + str1).split('');
-    const L = ab.length;
+    const N = ab.length;
     const r = recorder(['Same building block?', 'Length of the block']);
     const q = s => `"${esc(s)}"`;
     let a = null, b = null, rem = null;
@@ -35,27 +35,27 @@
     showGlue = true;
     r.step({
       phase: 0, lines: [2], views: views(),
-      html: `<p>Glue the strings together both ways. In Java, <code>+</code> between two strings joins them end to end.</p><div class="calc">str1 + str2 = ${q(str1 + str2)}</div><div class="calc">str2 + str1 = ${q(str2 + str1)}</div>`
-        + `<p><b>Why this test?</b> If both strings are the same block repeated, then either order is just that block repeated more times, so the two rows are identical. If the rows differ anywhere, no shared block exists. The <code>!</code> in the code means "not": the method gives up only when the two are <b>not</b> equal.</p>`,
+      html: `<p>Glue the strings together both ways. In ${L('Java', 'Python')}, <code>+</code> between two strings joins them end to end.</p><div class="calc">str1 + str2 = ${q(str1 + str2)}</div><div class="calc">str2 + str1 = ${q(str2 + str1)}</div>`
+        + `<p><b>Why this test?</b> If both strings are the same block repeated, then either order is just that block repeated more times, so the two rows are identical. If the rows differ anywhere, no shared block exists. The ${L('<code>!</code> in the code means "not": the method', '<code>!=</code> in the code means "not equal": the function')} gives up only when the two are <b>not</b> equal.</p>`,
     });
 
     let diff = -1;
-    for (let i = 0; i < L; i++) {
+    for (let i = 0; i < N; i++) {
       const same = ab[i] === ba[i];
       cmp = {};
       for (let k = 0; k < i; k++) cmp[k] = 'done';
       cmp[i] = same ? 'read' : 'bad';
       if (!same) { diff = i; break; }
       r.step({
-        phase: 0, lines: [2], views: views(), routine: i >= 2 && i < L - 1, recap: 'the next position held the same letter in both rows',
-        html: `<p>Compare position ${i} of the two glued rows: <b>'${esc(ab[i])}'</b> and <b>'${esc(ba[i])}'</b>. They are the same${i === 0 ? '. <code>.equals</code> checks every position like this, left to right' : ''}${i === L - 1 ? ', and that was the last position' : ''}.</p>`,
+        phase: 0, lines: [2], views: views(), routine: i >= 2 && i < N - 1, recap: 'the next position held the same letter in both rows',
+        html: `<p>Compare position ${i} of the two glued rows: <b>'${esc(ab[i])}'</b> and <b>'${esc(ba[i])}'</b>. They are the same${i === 0 ? L('. <code>.equals</code> checks every position like this, left to right', '. <code>!=</code> compares every position like this, left to right') : ''}${i === N - 1 ? ', and that was the last position' : ''}.</p>`,
       });
     }
 
     if (diff >= 0) {
       r.step({
         phase: 0, lines: [2, 3], views: views(), done: true, answer: { label: 'Common divisor string', text: '"" (none)' },
-        html: `<p><span class="no">Position ${diff} differs: '${esc(ab[diff])}' in one row, '${esc(ba[diff])}' in the other.</span> The glued strings are not equal, so <code>!</code> ("not") makes the test true and the method returns the empty string <code>""</code>.</p>`
+        html: `<p><span class="no">Position ${diff} differs: '${esc(ab[diff])}' in one row, '${esc(ba[diff])}' in the other.</span> The glued strings are not equal, so ${L('<code>!</code> ("not") makes the test true and the method', '<code>!=</code> ("not equal") is true and the function')} returns the empty string <code>""</code>.</p>`
           + `<p>This is correct because two strings built from one shared block would read the same in either order, and these do not.</p>`,
       });
       return r.finish();
@@ -65,8 +65,8 @@
     a = s1.length; b = s2.length;
     r.step({
       phase: 1, lines: [5, 9], views: views(['a', 'b']),
-      html: `<p><span class="eq">All ${L} positions agree</span>, so a shared block exists. How long is the longest one?</p>`
-        + `<p>The block must fit a whole number of times into ${s1.length} letters and into ${s2.length} letters, so its length must divide both numbers. The largest number that divides two numbers with nothing left over is their <b>greatest common divisor</b>, or <b>gcd</b>. The helper method <code>gcd</code> starts with <code>a = ${a}</code>, <code>b = ${b}</code>.</p>`,
+      html: `<p><span class="eq">All ${N} positions agree</span>, so a shared block exists. How long is the longest one?</p>`
+        + `<p>The block must fit a whole number of times into ${s1.length} letters and into ${s2.length} letters, so its length must divide both numbers. The largest number that divides two numbers with nothing left over is their <b>greatest common divisor</b>, or <b>gcd</b>. The helper ${L('method', 'function')} <code>gcd</code> starts with <code>a = ${a}</code>, <code>b = ${b}</code>.</p>`,
     });
 
     let it = 0;
@@ -89,7 +89,7 @@
     for (let i = 0; i < g; i++) prefix[i] = 'match';
     r.step({
       phase: 1, lines: [15, 5, 6], views: views(['a']), done: true, answer: { label: 'Common divisor string', text: `"${ans}"` },
-      html: `<p><code>b</code> is 0, so the loop stops and <code>a = ${g}</code> is the gcd of ${s1.length} and ${s2.length}. <code>substring(0, ${g})</code> takes the first ${g} letter${g === 1 ? '' : 's'} of <code>str1</code>.</p>`
+      html: `<p><code>b</code> is 0, so the loop stops and <code>a = ${g}</code> is the gcd of ${s1.length} and ${s2.length}. <code>${L(`substring(0, ${g})`, `str1[:${g}]`)}</code> takes the first ${g} letter${g === 1 ? '' : 's'} of <code>str1</code>.</p>`
         + `<div class="calc">${q(ans)} × ${s1.length / g} = ${q(str1)}</div><div class="calc">${q(ans)} × ${s2.length / g} = ${q(str2)}</div>`
         + `<p><span class="eq">The answer is ${q(ans)}.</span> It is correct because the equal glued strings prove a shared block exists, and ${g} is the largest length that fits a whole number of times into both strings.</p>`,
     });

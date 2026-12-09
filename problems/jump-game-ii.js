@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ nums }) {
+  function build({ nums }, L) {
     const a = nums.slice();
     const n = a.length, lastIdx = n - 1;
     /* the problem promises the end is reachable; refuse inputs where it is not (the loop would never end) */
@@ -59,7 +59,7 @@
           lines: [5, 6], views: views(i, { marks: { [i]: 'cur' }, hot: grew ? ['farthest'] : [] }),
           html: `<p>From index ${i} the longest jump is ${a[i]}, landing on index ${cand}${cand > lastIdx ? ', past the end' : ''}.${a[i] === 0 ? ' A 0 means no jump is possible from here.' : ''}</p>`
             + `<div class="calc">farthest = max(${old}, ${i} + ${a[i]}) = <b>${farthest}</b>  ${grew ? '<span class="eq">reach grows</span>' : '<span class="rd">no gain</span>'}</div>`
-            + (scans === 1 ? `<p><code>Math.max</code> gives the larger of two numbers, so <code>farthest</code> only ever moves forward.</p>` : ''),
+            + (scans === 1 ? `<p><code>${L('Math.max', 'max')}</code> gives the larger of two numbers, so <code>farthest</code> only ever moves forward.</p>` : ''),
         });
       }
       const oldL = l, oldR = rr;
@@ -70,7 +70,7 @@
         lines: [8, 9, 10], views: views(null, { hot: ['jumps', 'l', 'r'] }),
         html: `<p>This level (${span(oldL, oldR)}) is fully scanned, and the best any of its indices can do is reach index ${far}. Shorter jumps are allowed, so one more jump reaches every index from ${oldR + 1} to ${Math.min(far, lastIdx)}. That stretch is the next level.</p>`
           + `<div class="calc">l = ${oldR} + 1 = <b>${l}</b>,  r = farthest = <b>${far}</b>,  jumps = ${jumps - 1} + 1 = <b>${jumps}</b></div>`
-          + (levelsShown === 1 ? `<p>Every index in the band now needs exactly ${jumps} jump${jumps === 1 ? '' : 's'}: it could not be reached with fewer, or it would have been in an earlier level. <code>jumps++</code> is shorthand for "add 1 to jumps".</p>` : '')
+          + (levelsShown === 1 ? `<p>Every index in the band now needs exactly ${jumps} jump${jumps === 1 ? '' : 's'}: it could not be reached with fewer, or it would have been in an earlier level. <code>${L('jumps++', 'jumps += 1')}</code> is shorthand for "add 1 to jumps".</p>` : '')
           + (rr > lastIdx ? `<p>${rr} is past the last index, so the band stops at index ${lastIdx}.</p>` : ''),
       });
     }

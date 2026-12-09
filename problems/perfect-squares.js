@@ -2,7 +2,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ n }) {
+  function build({ n }, L) {
     const dp = Array(n + 1).fill(0);
     const last = Array(n + 1).fill(1);                /* square that gave the best value, to spell out the answer */
     const squares = [];
@@ -37,7 +37,7 @@
     r.step({
       lines: [2], views: views({ marks: { 0: 'cur' } }),
       html: `<p>Create the table <code>dp</code> with ${n + 1} cells, one for each number 0 to ${n}. <b><code>dp[i]</code> means: the fewest perfect squares that add up to exactly <code>i</code>.</b> Solving a problem by storing answers to smaller versions of it in a table is called dynamic programming (DP).</p>`
-        + `<p>A new <code>int</code> array in Java starts full of zeros. That is already right for <code>dp[0]</code>: the number 0 needs 0 squares. A cell whose answer we know without any calculation is called a <b>base case</b>.</p><div class="calc">dp[0] = <b>0</b>  (base case)</div>`,
+        + `<p>${L('A new <code>int</code> array in Java starts full of zeros.', '<code>[0] * (n + 1)</code> makes a list full of zeros.')} That is already right for <code>dp[0]</code>: the number 0 needs 0 squares. A cell whose answer we know without any calculation is called a <b>base case</b>.</p><div class="calc">dp[0] = <b>0</b>  (base case)</div>`,
     });
 
     for (let i = 1; i <= n; i++) {

@@ -1,8 +1,8 @@
 /* Container With Most Water: two pointers from both ends, always drop the shorter bar. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
-  function build({ heights }) {
+  function build({ heights }, L) {
     const h = heights.slice(), n = h.length;
     if (n < 2) throw new Error('Give at least two bars.');
     const r = recorder(['Search']);
@@ -46,9 +46,9 @@
           better ? {} : { [l]: 'read', [hi]: 'read' }),
         answer: { label: 'Most water', text: best },
         html: (saidArea ? `<p>Measure the container between wall ${l} (height ${h[l]}) and wall ${hi} (height ${h[hi]}).</p>`
-          : `<p>Measure the container between wall ${l} (height ${h[l]}) and wall ${hi} (height ${h[hi]}). The water fills the shaded band: it is <code>r − l</code> = ${width} wide, and it can only rise to the <b>shorter</b> wall, ${level}, because anything higher spills over that wall. <code>Math.min</code> picks the smaller of two numbers.</p>`)
+          : `<p>Measure the container between wall ${l} (height ${h[l]}) and wall ${hi} (height ${h[hi]}). The water fills the shaded band: it is <code>r − l</code> = ${width} wide, and it can only rise to the <b>shorter</b> wall, ${level}, because anything higher spills over that wall. <code>${L('Math.min', 'min')}</code> picks the smaller of two numbers.</p>`)
           + calc
-          + (better ? `<p><span class="eq">${area} beats the best so far (${prev}).</span> <code>Math.max</code> keeps the larger of the two, so <code>best = ${area}</code>.</p>`
+          + (better ? `<p><span class="eq">${area} beats the best so far (${prev}).</span> <code>${L('Math.max', 'max')}</code> keeps the larger of the two, so <code>best = ${area}</code>.</p>`
             : `<p>${area} ${area === prev ? 'does not beat' : 'is less than'} the best so far, ${prev}, so <code>best</code> stays ${prev}.</p>`),
       });
       saidArea = true;
@@ -91,6 +91,11 @@
     return r.finish();
   }
 
+  const insight = (inc, dec) => `area = (r − l) × min(heights[l], heights[r])
+<span class="k">the shorter wall limits the water level</span>
+heights[l] &lt;= heights[r]  <span class="k">→ drop the left wall: ${inc}</span>
+otherwise                <span class="k">→ drop the right wall: ${dec}</span>`;
+
   AlgoLab.register({
     id: 'container-with-most-water',
     category: 'Two Pointers',
@@ -99,10 +104,7 @@
     goal: 'Pick two walls from a row of walls so that the space between them holds the most water.',
     complexity: 'O(n) time · O(1) space',
     idea: 'Each number is the height of a wall; two walls and the ground form a container whose water is width × the shorter wall. Trying every pair takes n² checks. Start with the outermost walls and move the pointer on the shorter wall inward: that wall has already been measured at its widest, so it can never do better.',
-    insight: `area = (r − l) × min(heights[l], heights[r])
-<span class="k">the shorter wall limits the water level</span>
-heights[l] &lt;= heights[r]  <span class="k">→ drop the left wall: l++</span>
-otherwise                <span class="k">→ drop the right wall: r--</span>`,
+    insight: both(insight('l++', 'r--'), insight('l += 1', 'r -= 1')),
     code: {
       lang: 'Java',
       lines: [

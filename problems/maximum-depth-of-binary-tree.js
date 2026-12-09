@@ -1,6 +1,6 @@
 /* Maximum Depth of Binary Tree, recursive: 1 + the deeper of the two subtrees. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const FN = 'maxDepth';
   const CODE = [
@@ -12,8 +12,8 @@
     '    return 1 + Math.max(left, right);',
     '}',
   ];
-  const L = s => CODE.findIndex(l => l.includes(s)) + 1;
-  const LINE = { left: L('int left'), right: L('int right'), head: L('static int'), base: L('root == null'), ret: L('Math.max') };
+  const ln = s => CODE.findIndex(l => l.includes(s)) + 1;
+  const LINE = { left: ln('int left'), right: ln('int right'), head: ln('static int'), base: ln('root == null'), ret: ln('Math.max') };
 
   /* Level-order array with nulls (children of a null are not listed) -> view nodes. */
   function toNodes(arr) {
@@ -34,13 +34,14 @@
     return nodes;
   }
 
-  const F = v => `<code>${FN}(${v})</code>`;
-
-  function build({ tree }) {
+  function build({ tree }, L) {
+    const FN = L('maxDepth', 'max_depth'), NIL = L('null', 'None'), METHOD = L('method', 'function');
+    const F = v => `<code>${FN}(${v})</code>`;
+    const callLine = side => L(`int ${side} = maxDepth(root.${side});`, `${side} = max_depth(root.${side})`);
     const nodes = toNodes(tree);
     const r = recorder(['Measure']);
     const marks = {}, notes = {};
-    const stack = [];            /* open calls: { v, left, right }; v is 'null' for a call on a missing child */
+    const stack = [];            /* open calls: { v, left, right }; v is null (None in Python) for a call on a missing child */
     let hot = [];
 
     const views = () => {
@@ -56,7 +57,7 @@
 
     r.step({
       lines: [LINE.head], views: views(),
-      html: `<p>Goal: find the maximum depth of this ${nodes.length}-node tree: the number of nodes on the longest way down from the top node <b>${nodes[0].val}</b> (the root) to a leaf, which is a node with no children.</p><p>Plan: the depth of a tree is 1 for its root plus the depth of its deeper side. "The depth of a side" is the same question about a smaller tree, so the method <b>calls itself</b> for each child, waits for the answer, and then adds 1. A method that calls itself is called <b>recursion</b>. Every node is looked at once, so there is no slower way to beat.</p>`,
+      html: `<p>Goal: find the maximum depth of this ${nodes.length}-node tree: the number of nodes on the longest way down from the top node <b>${nodes[0].val}</b> (the root) to a leaf, which is a node with no children.</p><p>Plan: the depth of a tree is 1 for its root plus the depth of its deeper side. "The depth of a side" is the same question about a smaller tree, so the ${METHOD} <b>calls itself</b> for each child, waits for the answer, and then adds 1. A ${METHOD} that calls itself is called <b>recursion</b>. Every node is looked at once, so there is no slower way to beat.</p>`,
     });
     r.step({
       lines: [LINE.head], views: views(),
@@ -70,9 +71,9 @@
 
     const lead = v => {
       let t = back; back = '';
-      if (popped) { t += `${F('null')} has returned 0, so <code>${popped}</code> = 0. `; popped = null; }
-      if (pend.length === 2) t += `${v} has no children, so both of its calls meet <code>null</code> and return 0 at once: <code>left</code> = 0 and <code>right</code> = 0. `;
-      else if (pend.length === 1) t += `${v} has no ${pend[0]} child, so its ${pend[0]} call meets <code>null</code> and returns 0 at once: <code>${pend[0]}</code> = 0. `;
+      if (popped) { t += `${F(NIL)} has returned 0, so <code>${popped}</code> = 0. `; popped = null; }
+      if (pend.length === 2) t += `${v} has no children, so both of its calls meet <code>${NIL}</code> and return 0 at once: <code>left</code> = 0 and <code>right</code> = 0. `;
+      else if (pend.length === 1) t += `${v} has no ${pend[0]} child, so its ${pend[0]} call meets <code>${NIL}</code> and returns 0 at once: <code>${pend[0]}</code> = 0. `;
       pend = [];
       return t;
     };
@@ -82,21 +83,21 @@
       nullsSeen++;
       if (nullsSeen > 2) { pend.push(side); frame[side] = 0; return; }
       const t = lead(v);
-      marks[id] = 'path'; stack.push({ v: 'null' }); hot = ['root'];
+      marks[id] = 'path'; stack.push({ v: NIL }); hot = ['root'];
       if (nullsSeen === 1) {
         r.step({
           lines: [LINE[side]], views: views(),
-          html: `<p>${t}${F(v)} calls itself for ${v}'s ${side} child. But ${v} has no ${side} child: <code>root.${side}</code> is <code>null</code>, Java's word for "nothing here". The call ${F('null')} starts all the same, and ${F(v)} waits for its answer.</p>`,
+          html: `<p>${t}${F(v)} calls itself for ${v}'s ${side} child. But ${v} has no ${side} child: <code>root.${side}</code> is <code>${NIL}</code>, ${L('Java', 'Python')}'s word for "nothing here". The call ${F(NIL)} starts all the same, and ${F(v)} waits for its answer.</p>`,
         });
         stack.pop(); marks[id] = 'cur'; frame[side] = 0; hot = [side];
         r.step({
           lines: [LINE.base, LINE[side]], views: views(),
-          html: `<p>Inside ${F('null')}, the first line <code>if (root == null) return 0;</code> is true: an empty tree has no nodes, so its depth is 0. This is the <b>base case</b>: the situation in which the method answers directly and does not call itself. Without it the calls would never stop.</p><p>${F('null')} has left the call stack. ${F(v)} is running again and stores the answer.</p><div class="calc">${side} = <b>0</b></div>`,
+          html: `<p>Inside ${F(NIL)}, the first line <code>${L('if (root == null) return 0;', 'if root is None:')}</code> is true: an empty tree has no nodes, so its depth is 0${L('', ' and the call returns 0')}. This is the <b>base case</b>: the situation in which the ${METHOD} answers directly and does not call itself. Without it the calls would never stop.</p><p>${F(NIL)} has left the call stack. ${F(v)} is running again and stores the answer.</p><div class="calc">${side} = <b>0</b></div>`,
         });
       } else {
         r.step({
           lines: [LINE[side], LINE.base], views: views(),
-          html: `<p>${t}${F(v)} calls itself for its ${side} child, but ${v} has no ${side} child, so <code>root</code> is <code>null</code> again. The base case: ${F('null')} returns 0 at once.</p>`,
+          html: `<p>${t}${F(v)} calls itself for its ${side} child, but ${v} has no ${side} child, so <code>root</code> is <code>${NIL}</code> again. The base case: ${F(NIL)} returns 0 at once.</p>`,
         });
         stack.pop(); marks[id] = 'cur'; frame[side] = 0; popped = side;
       }
@@ -112,7 +113,7 @@
       if (parent == null) {
         r.step({
           lines: [LINE.head, LINE.base], views: views(),
-          html: `<p>The first call gets <code>root</code> = ${v}. The picture writes that call as ${F(v)}, and it goes on the call stack.</p><p>Node ${v} is not <code>null</code> (it exists), so the call carries on to the next line.</p>`,
+          html: `<p>The first call gets <code>root</code> = ${v}. The picture writes that call as ${F(v)}, and it goes on the call stack.</p><p>Node ${v} is not <code>${NIL}</code> (it exists), so the call carries on to the next line.</p>`,
         });
       } else {
         marks[parent] = 'path';
@@ -120,7 +121,7 @@
         r.step({
           lines: [LINE[side], LINE.head, LINE.base], views: views(),
           html: enters === 1
-            ? `<p>${t0}${F(pv)} reaches the line <code>${CODE[LINE[side] - 1].trim()}</code>. Here the method calls itself, this time for ${pv}'s ${side} child, <b>${v}</b>.</p><p>A new call ${F(v)} starts at the top of the method with its own <code>root</code> = ${v}, and goes on top of the call stack. ${F(pv)} is not finished: it <b>waits</b> on that line (purple) for the answer, and will store it in <code>${side}</code> when it arrives.</p>`
+            ? `<p>${t0}${F(pv)} reaches the line <code>${callLine(side)}</code>. Here the ${METHOD} calls itself, this time for ${pv}'s ${side} child, <b>${v}</b>.</p><p>A new call ${F(v)} starts at the top of the ${METHOD} with its own <code>root</code> = ${v}, and goes on top of the call stack. ${F(pv)} is not finished: it <b>waits</b> on that line (purple) for the answer, and will store it in <code>${side}</code> when it arrives.</p>`
             : `<p>${t0}${F(pv)} calls itself for its ${side} child <b>${v}</b> and waits (purple) for the answer, which will go into its <code>${side}</code>. ${F(v)} starts on top of the call stack.</p>`,
         });
       }
@@ -139,7 +140,7 @@
       r.step({
         lines: [LINE.ret], views: views(), answer: parent == null ? { label: 'Maximum depth', text: d } : undefined,
         html: computes === 1
-          ? `<p>${t}${F(v)} has both answers, so it can work out its own. The longest way down from ${v} is ${v} itself (that is the 1) plus the longer of its two sides. <code>Math.max(a, b)</code> gives the larger of two numbers.</p>${calc}<p>The depth of the subtree that starts at ${v} is ${d}.</p>`
+          ? `<p>${t}${F(v)} has both answers, so it can work out its own. The longest way down from ${v} is ${v} itself (that is the 1) plus the longer of its two sides. <code>${L('Math.max(a, b)', 'max(a, b)')}</code> gives the larger of two numbers.</p>${calc}<p>The depth of the subtree that starts at ${v} is ${d}.</p>`
           : `<p>${t}${F(v)} has both answers: ${frame.left} from the left and ${frame.right} from the right. Count ${v} itself and add the ${frame.left === frame.right ? 'larger side (they are equal)' : `deeper side, the ${frame.left > frame.right ? 'left' : 'right'}`}.</p>${calc}`,
       });
       hot = [];
@@ -163,7 +164,7 @@
 
     const ans = depth(0, null, null);
     stack.pop();
-    /* one longest way down, picked the way Math.max would see it (left on a tie) */
+    /* one longest way down, picked the way max would see it (left on a tie) */
     const dep = id => id == null ? 0 : +notes[id];
     const way = [];
     for (let id = 0; id != null; id = dep(nodes[id].left) >= dep(nodes[id].right) ? nodes[id].left : nodes[id].right) way.push(id);
@@ -176,6 +177,10 @@
     return r.finish();
   }
 
+  const insight = (base, fn) => `${base}                    <span class="k">base case: an empty tree</span>
+${fn}(root) = 1 + max(left, right)${fn === 'maxDepth' ? '  ' : ' '}<span class="k">the node itself + its deeper side</span>
+<span class="k">left, right = the answers of the two calls it waited for</span>`;
+
   AlgoLab.register({
     id: 'maximum-depth-of-binary-tree',
     category: 'Trees',
@@ -184,9 +189,7 @@
     goal: 'Count the nodes on the longest way down from the top of a tree to a node with no children.',
     complexity: 'O(n) time · O(h) space, h = height of the tree',
     idea: 'Find how many nodes lie on the longest path from the root down to a leaf. Following every path separately would walk the top of the tree again and again. Recursion asks each child one question, "how deep is your side?", waits for the two answers, and replies with 1 plus the larger one.',
-    insight: `maxDepth(null) = 0                     <span class="k">base case: an empty tree</span>
-maxDepth(root) = 1 + max(left, right)  <span class="k">the node itself + its deeper side</span>
-<span class="k">left, right = the answers of the two calls it waited for</span>`,
+    insight: both(insight('maxDepth(null) = 0 ', 'maxDepth'), insight('max_depth(None) = 0', 'max_depth')),
     code: { lang: 'Java', lines: CODE },
     inputs: [],
     presets: [

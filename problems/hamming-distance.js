@@ -1,13 +1,13 @@
 /* Hamming Distance: x ^ y has a 1 exactly where x and y differ; count those 1s by reading the last bit and shifting right. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
   const W = 8, COLS = ['7', '6', '5', '4', '3', '2', '1', '0'], WORTH = [128, 64, 32, 16, 8, 4, 2, 1];
   const bs = n => n.toString(2).padStart(W, '0');
   const bits = n => bs(n).split('');
   const sumOf = n => WORTH.filter((w, c) => bits(n)[c] === '1').join(' + ') || '0';
   const BLANK = Array(W).fill('');
 
-  function build({ x, y }) {
+  function build({ x, y }, L) {
     const r = recorder(['Mark the differences', 'Count the 1s']);
     const all = x ^ y;
     let diff = null, res = null;
@@ -23,7 +23,7 @@
     r.step({
       phase: 0, lines: [1], views: views(false, {}),
       html: `<p><b>Goal:</b> write <b>${x}</b> and <b>${y}</b> in bits and count the positions where one has a 0 and the other a 1. That count is called the Hamming distance.</p>`
-        + `<p><b>The plan:</b> comparing the two numbers position by position needs a test for every one of the 32 bits. Instead, one operation, XOR, builds a number with a 1 in exactly the positions where they differ. Then the answer is the number of 1s in it.</p>`,
+        + `<p><b>The plan:</b> comparing the two numbers position by position needs a test for ${L('every one of the 32 bits', 'every bit position')}. Instead, one operation, XOR, builds a number with a 1 in exactly the positions where they differ. Then the answer is the number of 1s in it.</p>`,
     });
     const ex = x || y || 5, exRow = x ? 1 : y ? 2 : 0;
     const m1 = {};
@@ -32,7 +32,7 @@
       lines: [1], views: views(false, m1),
       html: `<p><b>Reading the picture:</b> a computer stores a number as a row of <b>bits</b>, switches that are each 0 or 1. Every column has a place value, shown in the <code>worth</code> row: column 0 is worth 1, column 1 is worth 2, column 2 is worth 4, doubling each time. A number is the sum of the columns that hold a 1.</p>`
         + `<div class="calc">${ex} = ${bs(ex)} = ${sumOf(ex)}</div>`
-        + `<p>Rows <code>x</code> and <code>y</code> are the two inputs${exRow ? ` (the amber cells are the 1s of ${ex})` : ''}. Row <code>x ^ y</code> will mark the columns where they differ, and row <code>diff</code> is the working copy the loop uses up. <code>res</code> is the count. Only 8 of an <code>int</code>'s 32 columns are drawn; the rest are all 0 here.</p>`,
+        + `<p>Rows <code>x</code> and <code>y</code> are the two inputs${exRow ? ` (the amber cells are the 1s of ${ex})` : ''}. Row <code>x ^ y</code> will mark the columns where they differ, and row <code>diff</code> is the working copy the loop uses up. <code>res</code> is the count. ${L(`Only 8 of an <code>int</code>'s 32 columns are drawn; the rest are all 0 here.`, `Only 8 columns are drawn. A Python <code>int</code> grows to as many bits as it needs; every column further left is 0 here.`)}</p>`,
     });
 
     diff = all; res = 0;
@@ -104,6 +104,8 @@
     return r.finish();
   }
 
+  const idea = each => `The Hamming distance of two numbers is how many bit positions hold different values. Testing ${each} of both numbers is clumsy. <code>x ^ y</code> puts a 1 in exactly the positions that differ, so the task becomes counting the 1s of one number.`;
+
   AlgoLab.register({
     id: 'hamming-distance',
     category: 'Bit Manipulation',
@@ -111,7 +113,7 @@
     subtitle: 'x ^ y marks the differences, then count the 1s',
     goal: 'Count the bit positions where two numbers differ.',
     complexity: 'O(number of bits) time · O(1) space',
-    idea: 'The Hamming distance of two numbers is how many bit positions hold different values. Testing each of the 32 positions of both numbers is clumsy. <code>x ^ y</code> puts a 1 in exactly the positions that differ, so the task becomes counting the 1s of one number.',
+    idea: both(idea('each of the 32 positions'), idea('each position')),
     insight: `x ^ y       <span class="k">1 where the bits differ, 0 where they match</span>
 diff &amp; 1    <span class="k">the last bit of diff</span>
 diff &gt;&gt; 1   <span class="k">drop the last bit, the next one moves into its place</span>`,

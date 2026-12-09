@@ -3,7 +3,7 @@
 (function () {
   const { recorder } = AlgoLab;
 
-  function build({ nums }) {
+  function build({ nums }, L) {
     const n = nums.length;
     const a = [1, ...nums, 1];                               /* a[1..n] are the balloons, a[0] and a[n+1] the added 1s */
     const r = recorder(['Single balloons', 'Longer intervals', 'Answer']);
@@ -28,7 +28,7 @@
           window: o.left != null ? [o.left, o.right] : undefined },
         { type: 'grid', label: 'dp[left][right] = most coins from bursting every balloon in left..right',
           cells, marks: { ...grey, ...(o.gm || {}) }, rowLabels, colLabels },
-        { type: 'vars', items: { len: o.len ?? '–', left: o.left ?? '–', right: o.right ?? '–', k: o.k ?? '–', coins: o.coins ?? '–' }, hot: o.hot || [] },
+        { type: 'vars', items: { [L('len', 'length')]: o.len ?? '–', left: o.left ?? '–', right: o.right ?? '–', k: o.k ?? '–', coins: o.coins ?? '–' }, hot: o.hot || [] },
       ];
     };
 
@@ -39,7 +39,7 @@
     });
     r.step({
       lines: [2, 3, 4, 5, 6, 7], views: views(),
-      html: `<p><b>Reading the picture:</b> the row <code>a</code> is the input with an extra 1 at each end, so that the first and last balloon also have two neighbours; the real balloons sit at positions 1 to ${n}. Pointers <code>left</code> and <code>right</code> with the shaded band will mark the stretch being solved, called an <b>interval</b>, and <code>k</code> the balloon tried as the last one to burst. In the table, row <code>left</code> and column <code>right</code> give the cell for the interval left..right; the grey cells have right smaller than left, which is not an interval, so they are never filled. The chips show the interval length <code>len</code>, its ends, <code>k</code>, and the <code>coins</code> that choice earns.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>a</code> is the input with an extra 1 at each end, so that the first and last balloon also have two neighbours; the real balloons sit at positions 1 to ${n}. Pointers <code>left</code> and <code>right</code> with the shaded band will mark the stretch being solved, called an <b>interval</b>, and <code>k</code> the balloon tried as the last one to burst. In the table, row <code>left</code> and column <code>right</code> give the cell for the interval left..right; the grey cells have right smaller than left, which is not an interval, so they are never filled. The chips show the interval length <code>${L('len', 'length')}</code>, its ends, <code>k</code>, and the <code>coins</code> that choice earns.</p>`,
     });
 
     /* Pacing: single balloons are routine from the third one; a try that does not improve the cell is routine once
@@ -54,8 +54,8 @@
         const lo = a[left - 1], hi = a[right + 1];
         for (let k = left; k <= right; k++) {
           const hasL = k > left, hasR = k < right;
-          const L = hasL ? dp[left][k - 1] : 0, R = hasR ? dp[k + 1][right] : 0;
-          const burst = lo * a[k] * hi, coins = L + burst + R, old = dp[left][right];
+          const Lv = hasL ? dp[left][k - 1] : 0, R = hasR ? dp[k + 1][right] : 0;
+          const burst = lo * a[k] * hi, coins = Lv + burst + R, old = dp[left][right];
           const better = coins > old;
           dp[left][right] = Math.max(old, coins);
           filled[left][right] = true;
@@ -74,32 +74,32 @@
                   + `<p>Start with intervals of length 1. Interval ${left}..${right} holds one balloon, ${a[k]}. It is burst while its outside neighbours <code>a[${left - 1}]</code> = ${lo} and <code>a[${right + 1}]</code> = ${hi} still stand, so it earns the three numbers multiplied. This is the <b>base case</b>: it needs no other table cell.</p>`
                 : `<p>Interval ${left}..${right} holds one balloon, ${a[k]}. It is burst while its outside neighbours <code>a[${left - 1}]</code> = ${lo} and <code>a[${right + 1}]</code> = ${hi} still stand.</p>`)
                 + `<div class="calc">dp[${left}][${right}] = a[${left - 1}] × a[${k}] × a[${right + 1}] = ${lo} × ${a[k]} × ${hi} = <b>${coins}</b></div>`
-                + (firstSingle ? `<p>The code uses the same lines as for longer intervals. The two <code>dp</code> cells it adds stand for the empty stretches beside the balloon. They were never filled, and Java starts every <code>int</code> at 0, so they add nothing.</p>` : ''),
+                + (firstSingle ? `<p>The code uses the same lines as for longer intervals. The two <code>dp</code> cells it adds stand for the empty stretches beside the balloon. They were never filled, and ${L('Java starts every <code>int</code> at 0', 'the table was created full of 0s')}, so they add nothing.</p>` : ''),
             });
             firstSingle = false;
             continue;
           }
 
           const leftPart = hasL
-            ? `the balloon${k - left > 1 ? 's' : ''} on its left inside the interval (${left === k - 1 ? `position ${left}` : `positions ${left}..${k - 1}`}) ${k - left > 1 ? 'are' : 'is'} burst for <code>dp[${left}][${k - 1}]</code> = ${L} coins`
+            ? `the balloon${k - left > 1 ? 's' : ''} on its left inside the interval (${left === k - 1 ? `position ${left}` : `positions ${left}..${k - 1}`}) ${k - left > 1 ? 'are' : 'is'} burst for <code>dp[${left}][${k - 1}]</code> = ${Lv} coins`
             : `there is nothing on its left inside the interval, 0 coins`;
           const rightPart = hasR
             ? `the balloon${right - k > 1 ? 's' : ''} on its right (${k + 1 === right ? `position ${right}` : `positions ${k + 1}..${right}`}) ${right - k > 1 ? 'are' : 'is'} burst for <code>dp[${k + 1}][${right}]</code> = ${R} coins`
             : `there is nothing on its right inside the interval, 0 coins`;
           let zeroNote = '';
-          if (k === left && !saidZero) { saidZero = true; zeroNote = `<p>The cell starts at 0 and keeps the best choice of <code>k</code> seen so far. <code>Math.max(a, b)</code> gives the larger of two numbers.</p>`; }
+          if (k === left && !saidZero) { saidZero = true; zeroNote = `<p>The cell starts at 0 and keeps the best choice of <code>k</code> seen so far. <code>${L('Math.max(a, b)', 'max(a, b)')}</code> gives the larger of two numbers.</p>`; }
           let emptyNote = '';
           if (!saidEmpty && hasL && hasR) { saidEmpty = true; emptyNote = `<p>Both sides of <code>k</code> are real intervals here, and the two amber cells are their answers, filled earlier because they are shorter.</p>`; }
           const routine = k > left && !better && !whole && repeat('no-gain');
           r.step({
             phase: 1, lines: k === left ? [8, 9, 10, 11, 12, 13, 14, 15, 16] : [11, 12, 13, 14, 15, 16], routine,
-            recap: `k = ${k} last in ${left}..${right}: ${L} + ${burst} + ${R} = ${coins}, no better than ${old}`,
+            recap: `k = ${k} last in ${left}..${right}: ${Lv} + ${burst} + ${R} = ${coins}, no better than ${old}`,
             views: views({ len, left, right, k, coins, gm, hot: ['k', 'coins'] }),
             html: (firstLong
               ? `<p>Now intervals of length ${len}, where there is a real choice. The key idea: do not ask which balloon to burst first, ask which one is burst <b>last</b>. If you burst one first, its two neighbours become neighbours of each other and the two sides get tangled. But the balloon burst last in an interval is still standing while everything else inside is burst, so it keeps the left side and the right side apart: each side is a smaller interval, already solved. And when the last balloon finally goes, everything else inside is gone, so its neighbours are the two balloons just <i>outside</i> the interval.</p>`
               : '')
               + `<p>Interval ${left}..${right} (balloons ${inside})${whole ? ', the whole row' : ''}. Suppose the balloon at k = ${k}, value ${a[k]}, is burst last. Before that, ${leftPart}, and ${rightPart}. Then it bursts, standing between the outside neighbours <code>a[${left - 1}]</code> = ${lo} and <code>a[${right + 1}]</code> = ${hi}.</p>`
-              + `<div class="calc">coins = ${L} + ${lo} × ${a[k]} × ${hi} + ${R} = ${L} + ${burst} + ${R} = <b>${coins}</b></div>`
+              + `<div class="calc">coins = ${Lv} + ${lo} × ${a[k]} × ${hi} + ${R} = ${Lv} + ${burst} + ${R} = <b>${coins}</b></div>`
               + `<div class="calc">dp[${left}][${right}] = max(${old}, ${coins}) = <b>${dp[left][right]}</b>  ${better ? '<span class="eq">best so far</span>' : '<span class="rd">no better</span>'}</div>`
               + zeroNote + emptyNote
               + (k === right ? `<p>Every balloon of the interval has been tried as the last one, so <code>dp[${left}][${right}]</code> = ${dp[left][right]} is final.</p>` : ''),

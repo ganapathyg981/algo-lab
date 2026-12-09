@@ -1,6 +1,6 @@
 /* Walls and Gates: multi-source breadth-first search. Every gate starts in the queue, and distances spread outward one step at a time. */
 (function () {
-  const { recorder } = AlgoLab;
+  const { recorder, both } = AlgoLab;
 
   const CODE = [
     'static void wallsAndGates(int[][] rooms) {',
@@ -29,7 +29,7 @@
   const DIRS = [['up', -1, 0], ['down', 1, 0], ['left', 0, -1], ['right', 0, 1]];
   const INF = 2147483647;
 
-  function build({ rooms }) {
+  function build({ rooms }, L) {
     if (!Array.isArray(rooms) || !rooms.length || !Array.isArray(rooms[0]) || !rooms[0].length) throw new Error('The grid needs at least one cell.');
     const m = rooms.length, n = rooms[0].length;
     if (m > 5 || n > 6) throw new Error('The grid can have at most 5 rows and 6 columns.');
@@ -69,7 +69,7 @@
     });
     r.step({
       lines: [1, 2, 3, 4], views: views(),
-      html: `<p><b>Reading the picture:</b> the <b>rooms</b> grid is the input and also where the answers are written. ∞ stands for <code>INF</code>, the largest <code>int</code> Java has (2147483647), used as "not reached yet"; walls are faded. The <b>queue</b> is a waiting line that is first in, first out: cells join at the back and leave from the front, and <code>d</code> is the distance written in that cell. Cells waiting in the queue are purple in the grid, the cell just taken out is blue, and cells that have finished spreading are grey.</p>`,
+      html: `<p><b>Reading the picture:</b> the <b>rooms</b> grid is the input and also where the answers are written. ∞ stands for <code>INF</code>, ${L('the largest <code>int</code> Java has (2147483647), used as "not reached yet"', 'the number 2147483647 (<code>2**31 - 1</code>) that the input puts in every empty room, used as "not reached yet"')}; walls are faded. The <b>queue</b> ${L('is a waiting line', '(a <code>deque</code>, a list that is fast at both ends) is a waiting line')} that is first in, first out: cells join at the back and leave from the front, and <code>d</code> is the distance written in that cell. Cells waiting in the queue are purple in the grid, the cell just taken out is blue, and cells that have finished spreading are grey.</p>`,
     });
 
     /* Phase 0: the scan that puts every gate into the queue, as one step. */
@@ -78,7 +78,7 @@
     r.step({
       phase: 0, lines: [5, 6, 7], views: views(),
       html: (gates
-        ? `<p>The two loops look at every cell, row by row, and put each gate into the queue: ${queue.map(([a, b]) => at(a, b)).join(', ')}. <code>queue.offer</code> adds at the back, and <code>new int[]{r, c}</code> is a small two-number array holding a row and a column.</p>`
+        ? `<p>The two loops look at every cell, row by row, and put each gate into the queue: ${queue.map(([a, b]) => at(a, b)).join(', ')}. ${L('<code>queue.offer</code> adds at the back, and <code>new int[]{r, c}</code> is a small two-number array holding a row and a column.', '<code>queue.append</code> adds at the back, and <code>(r, c)</code> is a tuple: a fixed pair of numbers, here a row and a column.')}</p>`
           + (gates > 1 ? `<p>Putting <b>all</b> ${gates} gates in before the search starts is the whole trick. They all sit at distance 0, so they will take turns, and the search grows around every gate at the same speed.</p>` : `<p>There is only one gate, so the search grows around it alone. With several gates, all of them would go in now.</p>`)
         : `<p><span class="no">The two loops look at every cell and find no gate</span>, so nothing is put into the queue.</p>`),
     });
@@ -99,9 +99,9 @@
       r.step({
         phase: 1, lines: [10, 11, 12], views: views({}, ['cell (r, c)', 'rooms[r][c]']),
         html: full
-          ? `<p>The queue is not empty, so take the cell at the front: <code>queue.poll()</code> removes and returns it. It is ${at(row, col)}, ${d === 0 ? 'a gate, at distance 0' : `at distance ${d}`}.</p>`
+          ? `<p>The queue is not empty, so take the cell at the front: <code>${L('queue.poll()', 'queue.popleft()')}</code> removes and returns it. It is ${at(row, col)}, ${d === 0 ? 'a gate, at distance 0' : `at distance ${d}`}.</p>`
             + `<p>This way of searching is called <b>breadth-first search (BFS)</b>: handle cells in the order they were found, nearest first, using a queue. Each cell taken out looks at its four neighbours, up, down, left and right, and any empty room among them is one step farther than this cell.</p>`
-          : `<p>Poll the front of the queue: ${at(row, col)}, ${d === 0 ? 'a gate, at distance 0' : `a room at distance ${d} from its nearest gate`}. Any neighbour that still shows ∞ is one step farther, so it gets ${d + 1}.</p>`,
+          : `<p>${L('Poll', 'Take')} the front of the queue: ${at(row, col)}, ${d === 0 ? 'a gate, at distance 0' : `a room at distance ${d} from its nearest gate`}. Any neighbour that still shows ∞ is one step farther, so it gets ${d + 1}.</p>`,
       });
       for (const [name, dr, dc] of DIRS) {
         const nr = row + dr, nc = col + dc, nkey = nr + ',' + nc;
@@ -183,7 +183,7 @@ neighbour is a wall, a gate or already filled → skip
       { label: 'no gate', values: { rooms: [[F, W], [F, F]] } },
     ],
     legend: [
-      { tone: 'cur', label: 'working on: the cell just polled from the queue' },
+      { tone: 'cur', label: both('working on: the cell just polled from the queue', 'working on: the cell just taken from the front of the queue') },
       { tone: 'read', label: 'looked at: the neighbour being checked' },
       { tone: 'match', label: 'accepted: a room with its final distance' },
       { tone: 'bad', label: 'rejected: a room no gate can reach, left at ∞' },
