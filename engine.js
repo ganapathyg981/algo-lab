@@ -420,8 +420,7 @@
     $('code').innerHTML = lines.map(line => `<li class="ln">${hl(line, now)}</li>`).join('');
     [...$('code-h').querySelectorAll('.lang')].forEach(b => {
       b.onclick = () => {
-        lang = b.dataset.lang;
-        try { localStorage.setItem('algolab-lang', lang); } catch (e) { /* this visit only */ }
+        window.AlgoLab.setLang(b.dataset.lang);
         paintCode();
         if (run) render();
       };
@@ -501,6 +500,6 @@
   window.AlgoLab = window.DPLab = {
     register: p => registry.set(p.id, p), problems: () => [...registry.values()],
     recorder, tracer, esc, quote, start, renderView, valuesFor, CATEGORIES,
-    slug, diffTag, hl, refreshMenu: () => menu(), reroute: () => open(location.hash.slice(1), false),
+    slug, diffTag, hl, getLang: () => lang, setLang: l => { lang = l; try { localStorage.setItem('algolab-lang', l); } catch (e) { /* this visit only */ } }, refreshMenu: () => menu(), reroute: () => open(location.hash.slice(1), false),
   };
 })();

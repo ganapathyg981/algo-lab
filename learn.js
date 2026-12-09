@@ -271,7 +271,12 @@
         + `<div class="cards">${list('Reach for it when', g.signals)}${list('Probably not when', g.avoid)}</div>`
         + (choose.length ? `<div class="panel card"><h3>Which sub-pattern is it?</h3><div class="choose">${choose.map(x => `<div class="crow"><span>${esc(x.if)}</span><button class="link" data-g="${names.indexOf(x.then)}">${esc(x.then)}</button></div>`).join('')}</div></div>` : '');
     } else if (tt.tab === 'code') {
-      body = (s.templates || []).map(t => `<div class="panel card"><div class="tplh"><h2>${esc(t.name)}</h2><span class="cx">${esc(t.cost || '')}</span></div><p class="tplu">${esc(t.use || '')}</p><pre class="tplc">${(t.java || []).map(x => A.hl(x, 'Java')).join('\n')}</pre></div>`).join('');
+      /* each template is shown in the language picked on any code panel (Java unless it has a Python version) */
+      body = (s.templates || []).map(t => {
+        const now = A.getLang() === 'Python' && t.python ? 'Python' : 'Java';
+        const sw = t.python ? `<span class="langs" role="group" aria-label="Language">${['Java', 'Python'].map(l => `<button type="button" class="lang${l === now ? ' on' : ''}" data-lang="${l}" aria-pressed="${l === now}">${l}</button>`).join('')}</span>` : '';
+        return `<div class="panel card"><div class="tplh"><h2>${esc(t.name)}</h2><span class="cx">${esc(t.cost || '')}</span>${sw}</div><p class="tplu">${esc(t.use || '')}</p><pre class="tplc">${(now === 'Python' ? t.python : t.java || []).map(x => A.hl(x, now)).join('\n')}</pre></div>`;
+      }).join('');
     } else {
       const rel = (s.related || []).filter(r => topicsInUse().includes(r.topic));
       body = `<div class="panel card"><h3>Common mistakes</h3><ul class="slips">${(s.mistakes || []).map(m => `<li><span class="bad">${esc(m.slip)}</span><span>${esc(m.fix)}</span></li>`).join('')}</ul></div>`
@@ -289,8 +294,9 @@
       <div class="tbody" ${tone(c)}>${body}</div>
       <nav class="tnav">${k > 0 ? `<a href="#${slug(ts[k - 1])}">← ${esc(ts[k - 1])}</a>` : '<span></span>'}${k < ts.length - 1 ? `<a href="#${slug(ts[k + 1])}">${esc(ts[k + 1])} →</a>` : ''}</nav>`;
     $('home').onclick = e => {
-      const t = e.target.closest('[data-tab]'), b = e.target.closest('[data-g]');
-      if (t) { tt.tab = t.dataset.tab; tt.g = null; topic(c); }
+      const t = e.target.closest('[data-tab]'), b = e.target.closest('[data-g]'), l = e.target.closest('[data-lang]');
+      if (l) { A.setLang(l.dataset.lang); topic(c); }
+      else if (t) { tt.tab = t.dataset.tab; tt.g = null; topic(c); }
       else if (b) { tt.tab = 'problems'; tt.g = +b.dataset.g; topic(c); const el = $('grp-' + tt.g); if (el) el.scrollIntoView({ block: 'start' }); }
     };
   }

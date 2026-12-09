@@ -63,6 +63,7 @@ if (!process.argv.slice(2).length) {
       }
     }
     for (const g of names) if (!t.guide.choose.some(r => r.then.includes(g))) say(`topics.js: ${topic}: no "Spot the pattern" row (guide.choose) leads to subtopic "${g}"`);
+    for (const x of t.guide.templates || []) if (!(x.java || []).length || !(x.python || []).length) say(`topics.js: ${topic}: template "${x.name}" needs both java and python lines`);
     for (const r of t.guide.related || []) if (!A.TOPICS[r.topic]) say(`topics.js: ${topic}: related topic "${r.topic}" does not exist`);
   }
   const used = {};

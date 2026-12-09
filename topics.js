@@ -117,7 +117,19 @@ AlgoLab.TOPICS = {
       "    return dp[n];",
       "}"
      ],
-     "cost": "O(n) time, O(n) space, or O(1) with two variables"
+     "cost": "O(n) time, O(n) space, or O(1) with two variables",
+     "python": [
+      "def solve(a: list[int]) -> int:",
+      "    n = len(a)",
+      "    dp = [0] * (n + 1)",
+      "    dp[0] = 1  # base case: the empty input",
+      "    for i in range(1, n + 1):",
+      "        # problem rule: combine the answers just before i",
+      "        dp[i] = dp[i - 1]",
+      "        if i >= 2:",
+      "            dp[i] += dp[i - 2]",
+      "    return dp[n]"
+     ]
     },
     {
      "name": "Two running states",
@@ -136,7 +148,19 @@ AlgoLab.TOPICS = {
       "    return Math.max(take, skip);",
       "}"
      ],
-     "cost": "O(n) time, O(1) space"
+     "cost": "O(n) time, O(1) space",
+     "python": [
+      "def solve(a: list[int]) -> int:",
+      "    take = 0  # best when the last item was taken",
+      "    skip = 0  # best when the last item was skipped",
+      "    for x in a:",
+      "        # problem rule: build each new state from old",
+      "        new_take = skip + x",
+      "        new_skip = max(skip, take)",
+      "        take = new_take",
+      "        skip = new_skip",
+      "    return max(take, skip)"
+     ]
     },
     {
      "name": "List indexed by amount",
@@ -159,7 +183,20 @@ AlgoLab.TOPICS = {
       "    return dp[target] >= inf ? -1 : dp[target];",
       "}"
      ],
-     "cost": "O(target * pieces) time, O(target) space"
+     "cost": "O(target * pieces) time, O(target) space",
+     "python": [
+      "def solve(pieces: list[int], target: int) -> int:",
+      "    inf = target + 1  # stands for \"cannot be made\"",
+      "    dp = [inf] * (target + 1)",
+      "    dp[0] = 0  # zero pieces make a total of 0",
+      "    for t in range(1, target + 1):",
+      "        for p in pieces:",
+      "            if p > t:",
+      "                continue",
+      "            # to count ways: start at 0 and add dp[t - p]",
+      "            dp[t] = min(dp[t], dp[t - p] + 1)",
+      "    return -1 if dp[target] >= inf else dp[target]"
+     ]
     }
    ],
    "mistakes": [
@@ -325,7 +362,24 @@ AlgoLab.TOPICS = {
       "    return dp[m][n];",
       "}"
      ],
-     "cost": "O(m * n) time, O(m * n) space"
+     "cost": "O(m * n) time, O(m * n) space",
+     "python": [
+      "def solve(s: str, t: str) -> int:",
+      "    m = len(s)",
+      "    n = len(t)",
+      "    dp = [[0] * (n + 1) for _ in range(m + 1)]",
+      "    # row 0 and column 0 are the empty string cases",
+      "    for i in range(1, m + 1):",
+      "        for j in range(1, n + 1):",
+      "            if s[i - 1] == t[j - 1]:",
+      "                dp[i][j] = dp[i - 1][j - 1] + 1",
+      "            else:",
+      "                # problem rule for letters that differ",
+      "                up = dp[i - 1][j]",
+      "                left = dp[i][j - 1]",
+      "                dp[i][j] = max(up, left)",
+      "    return dp[m][n]"
+     ]
     },
     {
      "name": "Items by total",
@@ -345,7 +399,19 @@ AlgoLab.TOPICS = {
       "    return ways[target];",
       "}"
      ],
-     "cost": "O(items * target) time, O(target) space"
+     "cost": "O(items * target) time, O(target) space",
+     "python": [
+      "def solve(items: list[int], target: int) -> int:",
+      "    ways = [0] * (target + 1)",
+      "    ways[0] = 1  # one way to make 0: pick nothing",
+      "    for item in items:",
+      "        # high to low so each item is used at most once",
+      "        # (low to high lets an item be reused)",
+      "        for t in range(target, item - 1, -1):",
+      "            # problem rule: count, best value or yes/no",
+      "            ways[t] += ways[t - item]",
+      "    return ways[target]"
+     ]
     },
     {
      "name": "Stretches by length",
@@ -370,7 +436,23 @@ AlgoLab.TOPICS = {
       "    return n == 0 ? 0 : dp[0][n - 1];",
       "}"
      ],
-     "cost": "O(n^3) time, O(n^2) space"
+     "cost": "O(n^3) time, O(n^2) space",
+     "python": [
+      "def solve(a: list[int]) -> int:",
+      "    n = len(a)",
+      "    dp = [[0] * n for _ in range(n)]",
+      "    # dp[i][i] stays 0: a single element costs nothing",
+      "    for length in range(2, n + 1):",
+      "        for i in range(n - length + 1):",
+      "            j = i + length - 1",
+      "            dp[i][j] = float(\"inf\")",
+      "            for k in range(i, j):",
+      "                # problem rule: cost of joining at cut k",
+      "                join = a[i] + a[j]",
+      "                cost = dp[i][k] + dp[k + 1][j] + join",
+      "                dp[i][j] = min(dp[i][j], cost)",
+      "    return 0 if n == 0 else dp[0][n - 1]"
+     ]
     }
    ],
    "mistakes": [
@@ -514,7 +596,28 @@ AlgoLab.TOPICS = {
       "    return dist;",
       "}"
      ],
-     "cost": "O(edges * log nodes) time, O(nodes + edges) space"
+     "cost": "O(edges * log nodes) time, O(nodes + edges) space",
+     "python": [
+      "import heapq",
+      "",
+      "def dijkstra(adj: list[list[tuple[int, int]]], src: int) -> list[float]:",
+      "    dist = [float(\"inf\")] * len(adj)",
+      "    dist[src] = 0",
+      "    # heapq is a min-heap on the first field, so cost goes first",
+      "    heap = [(0, src)]",
+      "    while heap:",
+      "        cost, u = heapq.heappop(heap)",
+      "        if cost > dist[u]:",
+      "            continue  # stale entry",
+      "        for v, edge_cost in adj[u]:  # (v, cost)",
+      "            # cost rule: use max() for worst-step paths",
+      "            cand = dist[u] + edge_cost",
+      "            if cand >= dist[v]:",
+      "                continue",
+      "            dist[v] = cand",
+      "            heapq.heappush(heap, (cand, v))",
+      "    return dist"
+     ]
     },
     {
      "name": "Bellman-Ford with rounds",
@@ -538,7 +641,24 @@ AlgoLab.TOPICS = {
       "    return dist; // inf means not reachable",
       "}"
      ],
-     "cost": "O(rounds * edges) time, O(nodes) space"
+     "cost": "O(rounds * edges) time, O(nodes) space",
+     "python": [
+      "def relax(n: int, edges: list[list[int]], src: int, rounds: int) -> list[float]:",
+      "    # rounds = most edges allowed, such as stops + 1",
+      "    inf = float(\"inf\")",
+      "    dist = [inf] * n",
+      "    dist[src] = 0",
+      "    for _ in range(rounds):",
+      "        nxt = dist[:]  # freeze this round",
+      "        for e in edges:  # e = [from, to, cost]",
+      "            if dist[e[0]] == inf:",
+      "                continue",
+      "            cand = dist[e[0]] + e[2]",
+      "            if cand < nxt[e[1]]:",
+      "                nxt[e[1]] = cand",
+      "        dist = nxt",
+      "    return dist  # inf means not reachable"
+     ]
     },
     {
      "name": "Kruskal spanning tree",
@@ -567,7 +687,29 @@ AlgoLab.TOPICS = {
       "    return x;",
       "}"
      ],
-     "cost": "O(edges * log edges) time, O(nodes) space"
+     "cost": "O(edges * log edges) time, O(nodes) space",
+     "python": [
+      "def kruskal(n: int, edges: list[list[int]]) -> int:  # [a, b, cost]",
+      "    edges.sort(key=lambda e: e[2])",
+      "    lead = list(range(n))",
+      "    total = 0",
+      "    used = 0",
+      "    for e in edges:",
+      "        a = find(lead, e[0])",
+      "        b = find(lead, e[1])",
+      "        if a == b:",
+      "            continue  # would close a loop",
+      "        lead[a] = b",
+      "        total += e[2]  # problem-specific tally here",
+      "        used += 1",
+      "    return total if used == n - 1 else -1",
+      "",
+      "def find(lead: list[int], x: int) -> int:",
+      "    while lead[x] != x:",
+      "        lead[x] = lead[lead[x]]  # shorten path",
+      "        x = lead[x]",
+      "    return x"
+     ]
     }
    ],
    "mistakes": [
@@ -770,7 +912,18 @@ AlgoLab.TOPICS = {
       "    return new int[0];",
       "}"
      ],
-     "cost": "O(n) time, O(n) space"
+     "cost": "O(n) time, O(n) space",
+     "python": [
+      "def find_pair(nums: list[int], target: int) -> list[int]:",
+      "    seen = {}",
+      "    for i in range(len(nums)):",
+      "        # problem-specific: the key this item looks for",
+      "        need = target - nums[i]",
+      "        if need in seen:",
+      "            return [seen[need], i]",
+      "        seen[nums[i]] = i  # store after the check",
+      "    return []"
+     ]
     },
     {
      "name": "Prefix sum array",
@@ -790,7 +943,19 @@ AlgoLab.TOPICS = {
       "    return prefix[right + 1] - prefix[left];",
       "}"
      ],
-     "cost": "O(n) to build, O(1) per question, O(n) space"
+     "cost": "O(n) to build, O(1) per question, O(n) space",
+     "python": [
+      "def build_prefix(nums: list[int]) -> list[int]:",
+      "    # prefix[i] = sum of the first i items",
+      "    prefix = [0] * (len(nums) + 1)",
+      "    for i in range(len(nums)):",
+      "        prefix[i + 1] = prefix[i] + nums[i]",
+      "    return prefix",
+      "",
+      "def range_sum(prefix: list[int], left: int, right: int) -> int:",
+      "    # problem-specific: combine two stored totals",
+      "    return prefix[right + 1] - prefix[left]"
+     ]
     },
     {
      "name": "Running sum with map",
@@ -811,7 +976,23 @@ AlgoLab.TOPICS = {
       "    return answer;",
       "}"
      ],
-     "cost": "O(n) time, O(n) space"
+     "cost": "O(n) time, O(n) space",
+     "python": [
+      "from collections import defaultdict",
+      "",
+      "def count_subarrays(nums: list[int], k: int) -> int:",
+      "    # how many times each running sum has appeared",
+      "    count = defaultdict(int)",
+      "    count[0] = 1  # the empty start, before any item",
+      "    total = 0",
+      "    answer = 0",
+      "    for x in nums:",
+      "        total += x",
+      "        # problem-specific: the earlier sum that pairs up",
+      "        answer += count.get(total - k, 0)",
+      "        count[total] += 1",
+      "    return answer"
+     ]
     }
    ],
    "mistakes": [
@@ -989,7 +1170,20 @@ AlgoLab.TOPICS = {
       "    }",
       "}"
      ],
-     "cost": "O(n * 2^n) time, O(n) extra space"
+     "cost": "O(n * 2^n) time, O(n) extra space",
+     "python": [
+      "def backtrack(nums: list[int], start: int,",
+      "              path: list[int], res: list[list[int]]) -> None:",
+      "    # problem-specific: record only when path is valid",
+      "    res.append(path[:])                      # save a copy",
+      "    for i in range(start, len(nums)):",
+      "        # skip equal neighbours (input must be sorted)",
+      "        if i > start and nums[i] == nums[i - 1]:",
+      "            continue",
+      "        path.append(nums[i])                 # choose",
+      "        backtrack(nums, i + 1, path, res)    # explore",
+      "        path.pop()                           # undo"
+     ]
     },
     {
      "name": "Permutations with used",
@@ -1012,7 +1206,23 @@ AlgoLab.TOPICS = {
       "    }",
       "}"
      ],
-     "cost": "O(n * n!) time, O(n) extra space"
+     "cost": "O(n * n!) time, O(n) extra space",
+     "python": [
+      "def permute(nums: list[int], used: list[bool],",
+      "            path: list[int], res: list[list[int]]) -> None:",
+      "    if len(path) == len(nums):",
+      "        res.append(path[:])              # save a copy",
+      "        return",
+      "    for i in range(len(nums)):",
+      "        if used[i]:",
+      "            continue",
+      "        # problem-specific: skip rule-breaking choices",
+      "        used[i] = True                   # choose",
+      "        path.append(nums[i])",
+      "        permute(nums, used, path, res)   # explore",
+      "        path.pop()                       # undo",
+      "        used[i] = False"
+     ]
     },
     {
      "name": "Grid search with undo",
@@ -1034,7 +1244,25 @@ AlgoLab.TOPICS = {
       "    return ok;",
       "}"
      ],
-     "cost": "O(cells * 3^L) time for path length L, O(L) space"
+     "cost": "O(cells * 3^L) time for path length L, O(L) space",
+     "python": [
+      "def dfs(g: list[list[str]], r: int, c: int, w: str, k: int) -> bool:",
+      "    if k == len(w):",
+      "        return True                      # all matched",
+      "    if r < 0 or c < 0 or r >= len(g) or c >= len(g[0]):",
+      "        return False",
+      "    # problem-specific: is this cell allowed right now?",
+      "    if g[r][c] != w[k]:",
+      "        return False",
+      "    keep = g[r][c]",
+      "    g[r][c] = \"#\"                        # mark as used",
+      "    ok = (dfs(g, r + 1, c, w, k + 1)",
+      "          or dfs(g, r - 1, c, w, k + 1)",
+      "          or dfs(g, r, c + 1, w, k + 1)",
+      "          or dfs(g, r, c - 1, w, k + 1))",
+      "    g[r][c] = keep                       # undo the mark",
+      "    return ok"
+     ]
     }
    ],
    "mistakes": [
@@ -1211,7 +1439,21 @@ AlgoLab.TOPICS = {
       "    return -1; // lo is where target would be inserted",
       "}"
      ],
-     "cost": "O(log n) time, O(1) space"
+     "cost": "O(log n) time, O(1) space",
+     "python": [
+      "def search(a: list[int], target: int) -> int:",
+      "    lo, hi = 0, len(a) - 1",
+      "    while lo <= hi:",
+      "        mid = lo + (hi - lo) // 2  # no overflow",
+      "        if a[mid] == target:",
+      "            return mid",
+      "        # problem rule: decide which half to drop",
+      "        if a[mid] < target:",
+      "            lo = mid + 1",
+      "        else:",
+      "            hi = mid - 1",
+      "    return -1  # lo is where target would be inserted"
+     ]
     },
     {
      "name": "First value that passes",
@@ -1232,7 +1474,22 @@ AlgoLab.TOPICS = {
       "    return true;",
       "}"
      ],
-     "cost": "O(log(range) * check) time, O(1) space"
+     "cost": "O(log(range) * check) time, O(1) space",
+     "python": [
+      "def first_true(lo: int, hi: int) -> int:",
+      "    # lo..hi holds every possible answer, hi must pass",
+      "    while lo < hi:",
+      "        mid = lo + (hi - lo) // 2",
+      "        if ok(mid):",
+      "            hi = mid      # mid works, try smaller",
+      "        else:",
+      "            lo = mid + 1  # mid fails, go bigger",
+      "    return lo",
+      "",
+      "def ok(guess: int) -> bool:",
+      "    # problem check: one simple pass over the input",
+      "    return True"
+     ]
     },
     {
      "name": "Matrix staircase walk",
@@ -1249,7 +1506,20 @@ AlgoLab.TOPICS = {
       "    return false;",
       "}"
      ],
-     "cost": "O(rows + cols) time, O(1) space"
+     "cost": "O(rows + cols) time, O(1) space",
+     "python": [
+      "def staircase(m: list[list[int]], target: int) -> bool:",
+      "    r, c = 0, len(m[0]) - 1  # top right corner",
+      "    while r < len(m) and c >= 0:",
+      "        if m[r][c] == target:",
+      "            return True",
+      "        # problem rule: count or record here if needed",
+      "        if m[r][c] > target:",
+      "            c -= 1  # column is too big",
+      "        else:",
+      "            r += 1  # row is too small",
+      "    return False"
+     ]
     }
    ],
    "mistakes": [
@@ -1411,7 +1681,16 @@ AlgoLab.TOPICS = {
       "    return acc;",
       "}"
      ],
-     "cost": "O(n) time, O(1) space"
+     "cost": "O(n) time, O(1) space",
+     "python": [
+      "def solve(nums: list[int]) -> int:",
+      "    acc = 0  # x ^ 0 is x, so 0 is a safe start",
+      "    for x in nums:",
+      "        acc ^= x  # equal values cancel: x ^ x is 0",
+      "    # problem rule: also XOR in the indexes or the",
+      "    # full expected range when a value is missing",
+      "    return acc"
+     ]
     },
     {
      "name": "Scan the 32 bits",
@@ -1432,7 +1711,22 @@ AlgoLab.TOPICS = {
       "    return result;",
       "}"
      ],
-     "cost": "O(32 * n) time, O(1) space"
+     "cost": "O(32 * n) time, O(1) space",
+     "python": [
+      "def solve(nums: list[int]) -> int:",
+      "    result = 0",
+      "    for bit in range(32):",
+      "        ones = 0  # how many numbers have this bit",
+      "        for x in nums:",
+      "            ones += (x >> bit) & 1",
+      "        # problem rule: should this bit be in the answer?",
+      "        if ones % 3 != 0:",
+      "            result |= 1 << bit",
+      "    # Python ints have no fixed width: bit 31 set means negative",
+      "    if result >= 1 << 31:",
+      "        result -= 1 << 32",
+      "    return result"
+     ]
     },
     {
      "name": "Clear lowest 1 bit",
@@ -1448,7 +1742,17 @@ AlgoLab.TOPICS = {
       "    return count;",
       "}"
      ],
-     "cost": "O(number of 1 bits) time, O(1) space"
+     "cost": "O(number of 1 bits) time, O(1) space",
+     "python": [
+      "def solve(n: int) -> int:",
+      "    n &= 0xFFFFFFFF  # view n as 32 bits, so negatives also end",
+      "    count = 0",
+      "    while n != 0:",
+      "        # problem rule: use the lowest 1 bit, n & -n",
+      "        n &= n - 1  # removes the lowest 1 bit",
+      "        count += 1",
+      "    return count"
+     ]
     }
    ],
    "mistakes": [
@@ -1637,7 +1941,31 @@ AlgoLab.TOPICS = {
       "    return -1; // goal never reached",
       "}"
      ],
-     "cost": "O(rows * cols) time, O(rows * cols) space"
+     "cost": "O(rows * cols) time, O(rows * cols) space",
+     "python": [
+      "from collections import deque",
+      "",
+      "def grid_bfs(grid: list[list[int]], sr: int, sc: int) -> int:",
+      "    rows, cols = len(grid), len(grid[0])",
+      "    d = [0, 1, 0, -1, 0]  # four directions",
+      "    dist = [[-1] * cols for _ in range(rows)]",
+      "    queue = deque()",
+      "    queue.append((sr, sc))  # add every start",
+      "    dist[sr][sc] = 0",
+      "    while queue:",
+      "        cur = queue.popleft()",
+      "        # if cur is the goal, return its dist",
+      "        for k in range(4):",
+      "            r, c = cur[0] + d[k], cur[1] + d[k + 1]",
+      "            if r < 0 or c < 0 or r == rows:",
+      "                continue",
+      "            if c == cols or dist[r][c] != -1:",
+      "                continue",
+      "            # skip blocked cells: test grid[r][c] here",
+      "            dist[r][c] = dist[cur[0]][cur[1]] + 1",
+      "            queue.append((r, c))",
+      "    return -1  # goal never reached"
+     ]
     },
     {
      "name": "Topological order (Kahn)",
@@ -1666,7 +1994,30 @@ AlgoLab.TOPICS = {
       "    return placed == n ? order : new int[0]; // cycle",
       "}"
      ],
-     "cost": "O(nodes + edges) time, O(nodes + edges) space"
+     "cost": "O(nodes + edges) time, O(nodes + edges) space",
+     "python": [
+      "from collections import deque",
+      "",
+      "def topo_order(n: int, edges: list[list[int]]) -> list[int]:",
+      "    adj = [[] for _ in range(n)]",
+      "    waiting = [0] * n  # unmet prerequisites",
+      "    for e in edges:  # e[0] comes before e[1]",
+      "        adj[e[0]].append(e[1])",
+      "        waiting[e[1]] += 1",
+      "    queue = deque()",
+      "    for i in range(n):",
+      "        if waiting[i] == 0:",
+      "            queue.append(i)",
+      "    order = []",
+      "    while queue:",
+      "        node = queue.popleft()",
+      "        order.append(node)  # problem logic here",
+      "        for nxt in adj[node]:",
+      "            waiting[nxt] -= 1",
+      "            if waiting[nxt] == 0:",
+      "                queue.append(nxt)",
+      "    return order if len(order) == n else []  # cycle"
+     ]
     },
     {
      "name": "Union-find groups",
@@ -1695,7 +2046,27 @@ AlgoLab.TOPICS = {
       "    return x;",
       "}"
      ],
-     "cost": "Almost O(nodes + edges) time, O(nodes) space"
+     "cost": "Almost O(nodes + edges) time, O(nodes) space",
+     "python": [
+      "def count_groups(n: int, edges: list[list[int]]) -> int:",
+      "    lead = list(range(n))",
+      "    groups = n",
+      "    for e in edges:",
+      "        a = find(lead, e[0])",
+      "        b = find(lead, e[1])",
+      "        if a == b:",
+      "            continue  # edge closes a loop",
+      "        lead[a] = b  # merge the two groups",
+      "        groups -= 1",
+      "        # problem-specific work per merge goes here",
+      "    return groups",
+      "",
+      "def find(lead: list[int], x: int) -> int:",
+      "    while lead[x] != x:",
+      "        lead[x] = lead[lead[x]]  # shorten path",
+      "        x = lead[x]",
+      "    return x"
+     ]
     }
    ],
    "mistakes": [
@@ -1873,7 +2244,21 @@ AlgoLab.TOPICS = {
       "    return count;",
       "}"
      ],
-     "cost": "O(n log n) time, O(1) extra space"
+     "cost": "O(n log n) time, O(1) extra space",
+     "python": [
+      "def count_groups(iv: list[list[int]]) -> int:",
+      "    if len(iv) == 0:",
+      "        return 0",
+      "    iv.sort(key=lambda a: a[1])",
+      "    count = 1",
+      "    end = iv[0][1]               # end of current group",
+      "    for x in iv:",
+      "        # problem-specific: when does x need a new group?",
+      "        if x[0] > end:",
+      "            count += 1",
+      "            end = x[1]",
+      "    return count"
+     ]
     },
     {
      "name": "Farthest reach scan",
@@ -1893,7 +2278,20 @@ AlgoLab.TOPICS = {
       "    return jumps;",
       "}"
      ],
-     "cost": "O(n) time, O(1) space"
+     "cost": "O(n) time, O(1) space",
+     "python": [
+      "def min_jumps(nums: list[int]) -> int:",
+      "    jumps, end, far = 0, 0, 0",
+      "    for i in range(len(nums) - 1):",
+      "        # problem-specific: how far index i can reach",
+      "        far = max(far, i + nums[i])",
+      "        if far <= i:",
+      "            return -1                # stuck here",
+      "        if i == end:                 # jump is used up",
+      "            jumps += 1",
+      "            end = far",
+      "    return jumps"
+     ]
     },
     {
      "name": "Running value, reset",
@@ -1913,7 +2311,19 @@ AlgoLab.TOPICS = {
       "    return best;",
       "}"
      ],
-     "cost": "O(n) time, O(1) space"
+     "cost": "O(n) time, O(1) space",
+     "python": [
+      "def best_run(nums: list[int]) -> int:",
+      "    best = nums[0]",
+      "    cur = 0",
+      "    for x in nums:",
+      "        cur += x                     # extend the run",
+      "        best = max(best, cur)",
+      "        # problem-specific: when is the run not worth it?",
+      "        if cur < 0:",
+      "            cur = 0                  # start fresh",
+      "    return best"
+     ]
     }
    ],
    "mistakes": [
@@ -2057,7 +2467,20 @@ AlgoLab.TOPICS = {
       "    return heap.peek();          // kth largest",
       "}"
      ],
-     "cost": "O(n log k) time, O(k) space"
+     "cost": "O(n log k) time, O(k) space",
+     "python": [
+      "import heapq",
+      "",
+      "def kth_largest(nums: list[int], k: int) -> int:",
+      "    # min-heap: the smallest of the kept items is on top",
+      "    heap = []",
+      "    for x in nums:",
+      "        heapq.heappush(heap, x)  # add the new item",
+      "        if len(heap) > k:",
+      "            heapq.heappop(heap)  # drop the worst one",
+      "    # problem-specific: read the top or drain the heap",
+      "    return heap[0]               # kth largest"
+     ]
     },
     {
      "name": "Take biggest, push back",
@@ -2077,7 +2500,23 @@ AlgoLab.TOPICS = {
       "    return heap.isEmpty() ? 0 : heap.peek();",
       "}"
      ],
-     "cost": "O(n log n) time, O(n) space"
+     "cost": "O(n log n) time, O(n) space",
+     "python": [
+      "import heapq",
+      "",
+      "def reduce(nums: list[int]) -> int:",
+      "    # heapq is a min-heap: store negatives to get a max-heap",
+      "    heap = [-x for x in nums]",
+      "    heapq.heapify(heap)",
+      "    while len(heap) > 1:",
+      "        a = -heapq.heappop(heap)     # biggest",
+      "        b = -heapq.heappop(heap)     # second biggest",
+      "        # problem-specific: how one round uses a and b",
+      "        left = a - b",
+      "        if left > 0:",
+      "            heapq.heappush(heap, -left)",
+      "    return -heap[0] if heap else 0"
+     ]
     },
     {
      "name": "Sort, heap of available",
@@ -2102,7 +2541,26 @@ AlgoLab.TOPICS = {
       "    return total;",
       "}"
      ],
-     "cost": "O(n log n) time, O(n) space"
+     "cost": "O(n log n) time, O(n) space",
+     "python": [
+      "import heapq",
+      "",
+      "def pick_best(items: list[list[int]], rounds: int) -> int:",
+      "    # items[i] = [unlock_time, value]",
+      "    items.sort(key=lambda item: item[0])",
+      "    # heapq is a min-heap: store negatives to get a max-heap",
+      "    ready = []",
+      "    i, now, total = 0, 0, 0",
+      "    for _ in range(rounds):",
+      "        while i < len(items) and items[i][0] <= now:",
+      "            heapq.heappush(ready, -items[i][1])   # now available",
+      "            i += 1",
+      "        if not ready:",
+      "            break",
+      "        total += -heapq.heappop(ready)   # take the best one",
+      "        now += 1   # problem-specific: how time moves on",
+      "    return total"
+     ]
     }
    ],
    "mistakes": [
@@ -2241,7 +2699,20 @@ AlgoLab.TOPICS = {
       "    return out.toArray(new int[0][]);",
       "}"
      ],
-     "cost": "O(n log n) time, O(n) space"
+     "cost": "O(n log n) time, O(n) space",
+     "python": [
+      "def merge(iv: list[list[int]]) -> list[list[int]]:",
+      "    iv.sort(key=lambda x: x[0])",
+      "    out = []",
+      "    for cur in iv:",
+      "        if out and cur[0] <= out[-1][1]:",
+      "            # overlap: problem-specific, here we merge",
+      "            last = out[-1]",
+      "            last[1] = max(last[1], cur[1])",
+      "        else:",
+      "            out.append([cur[0], cur[1]])",
+      "    return out"
+     ]
     },
     {
      "name": "Sweep with +1 and -1",
@@ -2263,7 +2734,23 @@ AlgoLab.TOPICS = {
       "    return best;",
       "}"
      ],
-     "cost": "O(n log n) time, O(n) space"
+     "cost": "O(n log n) time, O(n) space",
+     "python": [
+      "from collections import defaultdict",
+      "",
+      "def max_overlap(iv: list[list[int]]) -> int:",
+      "    # time -> change in the number of open ranges",
+      "    delta = defaultdict(int)",
+      "    for x in iv:",
+      "        delta[x[0]] += 1    # start",
+      "        delta[x[1]] -= 1    # end",
+      "    cur, best = 0, 0",
+      "    for time in sorted(delta):   # in time order",
+      "        cur += delta[time]       # open right now",
+      "        # problem-specific: use cur, here keep the peak",
+      "        best = max(best, cur)",
+      "    return best"
+     ]
     },
     {
      "name": "Min-heap of end times",
@@ -2286,7 +2773,23 @@ AlgoLab.TOPICS = {
       "    return best;",
       "}"
      ],
-     "cost": "O(n log n) time, O(n) space"
+     "cost": "O(n log n) time, O(n) space",
+     "python": [
+      "import heapq",
+      "",
+      "def rooms_needed(iv: list[list[int]]) -> int:",
+      "    iv.sort(key=lambda x: x[0])",
+      "    ends = []   # min-heap of end times",
+      "    best = 0",
+      "    for x in iv:",
+      "        # release everything that ended by this start",
+      "        while ends and ends[0] <= x[0]:",
+      "            heapq.heappop(ends)",
+      "        heapq.heappush(ends, x[1])   # x is now running",
+      "        # problem-specific: use the heap, here its size",
+      "        best = max(best, len(ends))",
+      "    return best"
+     ]
     }
    ],
    "mistakes": [
@@ -2421,7 +2924,16 @@ AlgoLab.TOPICS = {
       "    return slow; // middle, second one if length is even",
       "}"
      ],
-     "cost": "O(n) time, O(1) space"
+     "cost": "O(n) time, O(1) space",
+     "python": [
+      "def middle(head: ListNode | None) -> ListNode | None:",
+      "    slow, fast = head, head",
+      "    while fast is not None and fast.next is not None:",
+      "        slow = slow.next",
+      "        fast = fast.next.next",
+      "        # loop check goes here: if slow is fast: ...",
+      "    return slow  # middle, second one if length is even"
+     ]
     },
     {
      "name": "Reverse in place",
@@ -2438,7 +2950,17 @@ AlgoLab.TOPICS = {
       "    return prev; // prev is the new head",
       "}"
      ],
-     "cost": "O(n) time, O(1) space"
+     "cost": "O(n) time, O(1) space",
+     "python": [
+      "def reverse(head: ListNode | None) -> ListNode | None:",
+      "    prev, cur = None, head",
+      "    while cur is not None:  # or stop after k nodes",
+      "        nxt = cur.next   # save it first",
+      "        cur.next = prev  # flip the link",
+      "        prev = cur",
+      "        cur = nxt",
+      "    return prev  # prev is the new head"
+     ]
     },
     {
      "name": "Dummy head build",
@@ -2462,7 +2984,23 @@ AlgoLab.TOPICS = {
       "    return dummy.next;",
       "}"
      ],
-     "cost": "O(n + m) time, O(1) space"
+     "cost": "O(n + m) time, O(1) space",
+     "python": [
+      "def build(a: ListNode | None, b: ListNode | None) -> ListNode | None:",
+      "    dummy = ListNode(0)  # placeholder",
+      "    tail = dummy",
+      "    while a is not None and b is not None:",
+      "        # problem rule: choose which node comes next",
+      "        if a.val <= b.val:",
+      "            tail.next = a",
+      "            a = a.next",
+      "        else:",
+      "            tail.next = b",
+      "            b = b.next",
+      "        tail = tail.next",
+      "    tail.next = a if a is not None else b  # attach the rest",
+      "    return dummy.next"
+     ]
     }
    ],
    "mistakes": [
@@ -2600,7 +3138,25 @@ AlgoLab.TOPICS = {
       "    return out.reverse().toString();",
       "}"
      ],
-     "cost": "O(n) time, O(n) space"
+     "cost": "O(n) time, O(n) space",
+     "python": [
+      "def add_digits(a: str, b: str) -> str:",
+      "    out = []",
+      "    i, j = len(a) - 1, len(b) - 1",
+      "    carry = 0",
+      "    while i >= 0 or j >= 0 or carry > 0:",
+      "        total = carry",
+      "        if i >= 0:",
+      "            total += int(a[i])",
+      "            i -= 1",
+      "        if j >= 0:",
+      "            total += int(b[j])",
+      "            j -= 1",
+      "        # change the base or the digit rule here",
+      "        out.append(str(total % 10))",
+      "        carry = total // 10",
+      "    return \"\".join(reversed(out))"
+     ]
     },
     {
      "name": "GCD and fast power",
@@ -2629,7 +3185,27 @@ AlgoLab.TOPICS = {
       "    return result;",
       "}"
      ],
-     "cost": "O(log n) time, O(1) space"
+     "cost": "O(log n) time, O(1) space",
+     "python": [
+      "def gcd(a: int, b: int) -> int:",
+      "    while b != 0:",
+      "        rest = a % b",
+      "        a = b",
+      "        b = rest",
+      "    return a",
+      "",
+      "def power(x: float, n: int) -> float:  # Python ints never overflow",
+      "    if n < 0:",
+      "        x = 1 / x",
+      "        n = -n",
+      "    result = 1.0",
+      "    while n > 0:",
+      "        if n & 1 == 1:",
+      "            result *= x  # odd exponent",
+      "        x *= x  # apply % mod here if one is given",
+      "        n >>= 1",
+      "    return result"
+     ]
     },
     {
      "name": "Spiral boundary walk",
@@ -2657,7 +3233,29 @@ AlgoLab.TOPICS = {
       "    return out;",
       "}"
      ],
-     "cost": "O(rows * cols) time, O(1) extra space"
+     "cost": "O(rows * cols) time, O(1) extra space",
+     "python": [
+      "def spiral(m: list[list[int]]) -> list[int]:",
+      "    out = []",
+      "    top, bottom = 0, len(m) - 1",
+      "    left, right = 0, len(m[0]) - 1",
+      "    while top <= bottom and left <= right:",
+      "        for c in range(left, right + 1):",
+      "            out.append(m[top][c])  # visit rule goes here",
+      "        top += 1",
+      "        for r in range(top, bottom + 1):",
+      "            out.append(m[r][right])",
+      "        right -= 1",
+      "        if top > bottom or left > right:",
+      "            break",
+      "        for c in range(right, left - 1, -1):",
+      "            out.append(m[bottom][c])",
+      "        bottom -= 1",
+      "        for r in range(bottom, top - 1, -1):",
+      "            out.append(m[r][left])",
+      "        left += 1",
+      "    return out"
+     ]
     }
    ],
    "mistakes": [
@@ -2771,7 +3369,31 @@ AlgoLab.TOPICS = {
       "        + query(2 * node + 1, mid + 1, hi, l, r);",
       "}"
      ],
-     "cost": "O(log n) per update or query, O(n) space"
+     "cost": "O(log n) per update or query, O(n) space",
+     "python": [
+      "tree: list[int] = []  # size 4 * n, node 1 is the root",
+      "",
+      "def update(node: int, lo: int, hi: int, i: int, val: int) -> None:",
+      "    if lo == hi:",
+      "        tree[node] = val",
+      "        return",
+      "    mid = (lo + hi) // 2",
+      "    if i <= mid:",
+      "        update(2 * node, lo, mid, i, val)",
+      "    else:",
+      "        update(2 * node + 1, mid + 1, hi, i, val)",
+      "    # combine rule: swap + for min or max",
+      "    tree[node] = tree[2 * node] + tree[2 * node + 1]",
+      "",
+      "def query(node: int, lo: int, hi: int, l: int, r: int) -> int:",
+      "    if r < lo or hi < l:",
+      "        return 0  # no overlap",
+      "    if l <= lo and hi <= r:",
+      "        return tree[node]",
+      "    mid = (lo + hi) // 2",
+      "    return (query(2 * node, lo, mid, l, r)",
+      "            + query(2 * node + 1, mid + 1, hi, l, r))"
+     ]
     },
     {
      "name": "Segment tree, range assign with lazy notes",
@@ -2811,7 +3433,42 @@ AlgoLab.TOPICS = {
       "                    query(2 * node + 1, mid + 1, hi, l, r));",
       "}"
      ],
-     "cost": "O(log n) per assign and per query, O(n) space"
+     "cost": "O(log n) per assign and per query, O(n) space",
+     "python": [
+      "mx: list[int] = []     # size 4 * n, the max of each node",
+      "lazy: list[int] = []   # size 4 * n; lazy 0 = no note",
+      "",
+      "def push_down(node: int) -> None:",
+      "    if lazy[node] == 0:",
+      "        return",
+      "    for c in (2 * node, 2 * node + 1):",
+      "        mx[c] = lazy[node]",
+      "        lazy[c] = lazy[node]",
+      "    lazy[node] = 0",
+      "",
+      "def assign(node: int, lo: int, hi: int, l: int, r: int, h: int) -> None:",
+      "    if r < lo or hi < l:                # no overlap",
+      "        return",
+      "    if l <= lo and hi <= r:             # fully inside",
+      "        mx[node] = h",
+      "        lazy[node] = h                  # leave a note, stop here",
+      "        return",
+      "    push_down(node)                     # about to look below",
+      "    mid = (lo + hi) // 2",
+      "    assign(2 * node, lo, mid, l, r, h)",
+      "    assign(2 * node + 1, mid + 1, hi, l, r, h)",
+      "    mx[node] = max(mx[2 * node], mx[2 * node + 1])",
+      "",
+      "def query(node: int, lo: int, hi: int, l: int, r: int) -> int:",
+      "    if r < lo or hi < l:",
+      "        return 0",
+      "    if l <= lo and hi <= r:",
+      "        return mx[node]",
+      "    push_down(node)",
+      "    mid = (lo + hi) // 2",
+      "    return max(query(2 * node, lo, mid, l, r),",
+      "               query(2 * node + 1, mid + 1, hi, l, r))"
+     ]
     },
     {
      "name": "Fenwick tree for sums",
@@ -2836,7 +3493,28 @@ AlgoLab.TOPICS = {
       "    return prefix(r) - prefix(l - 1);",
       "}"
      ],
-     "cost": "O(log n) per update or query, O(n) space"
+     "cost": "O(log n) per update or query, O(n) space",
+     "python": [
+      "bit: list[int] = []  # size n + 1, slot 0 is not used",
+      "",
+      "def add(i: int, delta: int) -> None:  # add delta at index i",
+      "    i += 1",
+      "    while i < len(bit):",
+      "        bit[i] += delta",
+      "        i += i & -i",
+      "",
+      "def prefix(i: int) -> int:  # sum of indexes 0 to i",
+      "    total = 0",
+      "    i += 1",
+      "    while i > 0:",
+      "        total += bit[i]",
+      "        i -= i & -i",
+      "    return total",
+      "",
+      "def range_sum(l: int, r: int) -> int:",
+      "    # to set a value, add the difference from the old one",
+      "    return prefix(r) - prefix(l - 1)"
+     ]
     },
     {
      "name": "Sorted map of ranges",
@@ -2861,7 +3539,36 @@ AlgoLab.TOPICS = {
       "    return s != null && ranges.get(s) >= right;",
       "}"
      ],
-     "cost": "O(log n) per call on average, O(n) space"
+     "cost": "O(log n) per call on average, O(n) space",
+     "python": [
+      "from bisect import bisect_left, bisect_right",
+      "",
+      "# Python has no sorted map: keep sorted starts plus a dict",
+      "starts: list[int] = []      # range starts, kept sorted",
+      "ends: dict[int, int] = {}   # range start -> range end (not included)",
+      "",
+      "def floor_key(x: int) -> int | None:  # biggest start <= x",
+      "    i = bisect_right(starts, x) - 1",
+      "    return starts[i] if i >= 0 else None",
+      "",
+      "def add_range(left: int, right: int) -> None:",
+      "    s = floor_key(left)",
+      "    if s is not None and ends[s] >= left:",
+      "        left = s",
+      "    s = floor_key(right)",
+      "    if s is not None and ends[s] > right:",
+      "        right = ends[s]",
+      "    # drop every range swallowed by the new one",
+      "    lo, hi = bisect_left(starts, left), bisect_right(starts, right)",
+      "    for gone in starts[lo:hi]:",
+      "        del ends[gone]",
+      "    starts[lo:hi] = [left]",
+      "    ends[left] = right",
+      "",
+      "def covers(left: int, right: int) -> bool:",
+      "    s = floor_key(left)",
+      "    return s is not None and ends[s] >= right"
+     ]
     }
    ],
    "mistakes": [
@@ -3021,7 +3728,21 @@ AlgoLab.TOPICS = {
       "    return best;",
       "}"
      ],
-     "cost": "O(n) time, O(1) space"
+     "cost": "O(n) time, O(1) space",
+     "python": [
+      "def best_fixed_window(nums: list[int], k: int) -> int:",
+      "    # assumes 1 <= k <= len(nums)",
+      "    window_sum = 0",
+      "    for i in range(k):",
+      "        window_sum += nums[i]  # build the first window",
+      "    best = window_sum",
+      "    for right in range(k, len(nums)):",
+      "        window_sum += nums[right]      # item entering",
+      "        window_sum -= nums[right - k]  # item leaving",
+      "        # problem-specific: score this window",
+      "        best = max(best, window_sum)",
+      "    return best"
+     ]
     },
     {
      "name": "Longest valid window",
@@ -3045,7 +3766,23 @@ AlgoLab.TOPICS = {
       "    return best;",
       "}"
      ],
-     "cost": "O(n) time, O(1) space for a fixed alphabet"
+     "cost": "O(n) time, O(1) space for a fixed alphabet",
+     "python": [
+      "def longest_valid(s: str) -> int:",
+      "    count = [0] * 128  # count of each character",
+      "    left = 0",
+      "    best = 0",
+      "    for right in range(len(s)):",
+      "        entering = ord(s[right])",
+      "        count[entering] += 1",
+      "        # problem-specific: the test for a broken window",
+      "        while count[entering] > 1:",
+      "            count[ord(s[left])] -= 1",
+      "            left += 1",
+      "        # the window left..right is valid here",
+      "        best = max(best, right - left + 1)",
+      "    return best"
+     ]
     },
     {
      "name": "Shortest covering window",
@@ -3068,7 +3805,22 @@ AlgoLab.TOPICS = {
       "    return best == Integer.MAX_VALUE ? 0 : best;",
       "}"
      ],
-     "cost": "O(n) time, O(1) space"
+     "cost": "O(n) time, O(1) space",
+     "python": [
+      "def shortest_covering(nums: list[int], target: int) -> int:",
+      "    left = 0",
+      "    total = 0",
+      "    best = float(\"inf\")",
+      "    for right in range(len(nums)):",
+      "        total += nums[right]",
+      "        # problem-specific: the test for \"has enough\"",
+      "        while total >= target:",
+      "            # record first, then try to shrink",
+      "            best = min(best, right - left + 1)",
+      "            total -= nums[left]",
+      "            left += 1",
+      "    return 0 if best == float(\"inf\") else best"
+     ]
     }
    ],
    "mistakes": [
@@ -3213,7 +3965,25 @@ AlgoLab.TOPICS = {
       "    return stack.isEmpty(); // nothing may be left open",
       "}"
      ],
-     "cost": "O(n) time, O(n) space"
+     "cost": "O(n) time, O(n) space",
+     "python": [
+      "def is_balanced(s: str) -> bool:",
+      "    stack = []  # a Python list works as a stack",
+      "    for c in s:",
+      "        if c in \"([{\":",
+      "            stack.append(c)  # an opener waits on the stack",
+      "            continue",
+      "        if not stack:",
+      "            return False",
+      "        opener = stack.pop()",
+      "        # problem-specific: does the top match c?",
+      "        ok = ((opener == \"(\" and c == \")\")",
+      "              or (opener == \"[\" and c == \"]\")",
+      "              or (opener == \"{\" and c == \"}\"))",
+      "        if not ok:",
+      "            return False",
+      "    return not stack  # nothing may be left open"
+     ]
     },
     {
      "name": "Monotonic stack",
@@ -3236,7 +4006,20 @@ AlgoLab.TOPICS = {
       "    return answer;",
       "}"
      ],
-     "cost": "O(n) time, O(n) space"
+     "cost": "O(n) time, O(n) space",
+     "python": [
+      "def next_greater(nums: list[int]) -> list[int]:",
+      "    answer = [-1] * len(nums)  # -1 means no greater item",
+      "    # indexes still waiting for a greater item",
+      "    stack = []",
+      "    for i in range(len(nums)):",
+      "        while stack and nums[stack[-1]] < nums[i]:",
+      "            waiting = stack.pop()",
+      "            # problem-specific: nums[i] answers waiting",
+      "            answer[waiting] = nums[i]",
+      "        stack.append(i)",
+      "    return answer"
+     ]
     },
     {
      "name": "Widest span per bar",
@@ -3263,7 +4046,24 @@ AlgoLab.TOPICS = {
       "    return best;",
       "}"
      ],
-     "cost": "O(n) time, O(n) space"
+     "cost": "O(n) time, O(n) space",
+     "python": [
+      "def largest_rectangle(heights: list[int]) -> int:",
+      "    stack = []  # indexes",
+      "    n = len(heights)",
+      "    best = 0",
+      "    for i in range(n + 1):",
+      "        # a final bar of height 0 empties the stack",
+      "        cur = 0 if i == n else heights[i]",
+      "        while stack and heights[stack[-1]] >= cur:",
+      "            h = heights[stack.pop()]",
+      "            prev = stack[-1] if stack else -1",
+      "            width = i - prev - 1",
+      "            # problem-specific: use h and width",
+      "            best = max(best, h * width)",
+      "        stack.append(i)",
+      "    return best"
+     ]
     }
    ],
    "mistakes": [
@@ -3429,7 +4229,21 @@ AlgoLab.TOPICS = {
       "    return 1 + Math.max(left, right);",
       "}"
      ],
-     "cost": "O(n) time, O(h) space for a tree of height h"
+     "cost": "O(n) time, O(h) space for a tree of height h",
+     "python": [
+      "best = 0",
+      "",
+      "def dfs(node: TreeNode | None) -> int:",
+      "    global best",
+      "    if node is None:",
+      "        return 0  # empty tree answer",
+      "    left = dfs(node.left)",
+      "    right = dfs(node.right)",
+      "    # answer that bends through this node",
+      "    best = max(best, left + right)",
+      "    # one value the parent can extend",
+      "    return 1 + max(left, right)"
+     ]
     },
     {
      "name": "Level order with queue",
@@ -3454,7 +4268,28 @@ AlgoLab.TOPICS = {
       "    return res;",
       "}"
      ],
-     "cost": "O(n) time, O(w) space for the widest level w"
+     "cost": "O(n) time, O(w) space for the widest level w",
+     "python": [
+      "from collections import deque",
+      "",
+      "def levels(root: TreeNode | None) -> list[list[int]]:",
+      "    res = []",
+      "    if root is None:",
+      "        return res",
+      "    q = deque([root])",
+      "    while q:",
+      "        size = len(q)  # nodes on this level",
+      "        level = []",
+      "        for _ in range(size):",
+      "            n = q.popleft()",
+      "            level.append(n.val)  # per node work goes here",
+      "            if n.left is not None:",
+      "                q.append(n.left)",
+      "            if n.right is not None:",
+      "                q.append(n.right)",
+      "        res.append(level)",
+      "    return res"
+     ]
     },
     {
      "name": "BST guided walk",
@@ -3471,7 +4306,20 @@ AlgoLab.TOPICS = {
       "    return null; // walked off the tree: not present",
       "}"
      ],
-     "cost": "O(h) time, O(1) space for a tree of height h"
+     "cost": "O(h) time, O(1) space for a tree of height h",
+     "python": [
+      "def find(root: TreeNode | None, target: int) -> TreeNode | None:",
+      "    cur = root",
+      "    while cur is not None:",
+      "        if target == cur.val:",
+      "            return cur  # found it",
+      "        # problem rule: record cur here if it is useful",
+      "        if target < cur.val:",
+      "            cur = cur.left",
+      "        else:",
+      "            cur = cur.right",
+      "    return None  # walked off the tree: not present"
+     ]
     }
    ],
    "mistakes": [
@@ -3588,7 +4436,32 @@ AlgoLab.TOPICS = {
       "    return cur; // whole word only if cur.end is true",
       "}"
      ],
-     "cost": "O(L) time per word of length L, O(total letters) space"
+     "cost": "O(L) time per word of length L, O(total letters) space",
+     "python": [
+      "class Node:",
+      "    def __init__(self):",
+      "        self.next = [None] * 26  # one slot per letter",
+      "        self.end = False         # a word stops here",
+      "",
+      "root = Node()",
+      "",
+      "def insert(word: str) -> None:",
+      "    cur = root",
+      "    for ch in word:",
+      "        i = ord(ch) - ord(\"a\")",
+      "        if cur.next[i] is None:",
+      "            cur.next[i] = Node()",
+      "        cur = cur.next[i]",
+      "    cur.end = True",
+      "",
+      "def walk(s: str) -> Node | None:  # None if nothing starts with s",
+      "    cur = root",
+      "    for ch in s:",
+      "        if cur is None:",
+      "            break",
+      "        cur = cur.next[ord(ch) - ord(\"a\")]",
+      "    return cur  # whole word only if cur.end is True"
+     ]
     },
     {
      "name": "Trie guided grid search",
@@ -3612,7 +4485,27 @@ AlgoLab.TOPICS = {
       "    g[r][c] = ch; // undo the mark for other paths",
       "}"
      ],
-     "cost": "O(cells * 4^L) time worst case, O(L) stack for word length L"
+     "cost": "O(cells * 4^L) time worst case, O(L) stack for word length L",
+     "python": [
+      "def dfs(g: list[list[str]], r: int, c: int, node: Node) -> None:",
+      "    if r < 0 or c < 0 or r == len(g):",
+      "        return",
+      "    if c == len(g[0]) or g[r][c] == \"#\":",
+      "        return",
+      "    ch = g[r][c]",
+      "    child = node.next[ord(ch) - ord(\"a\")]",
+      "    if child is None:",
+      "        return  # no word continues here",
+      "    if child.end:",
+      "        # problem rule: record the word found here",
+      "        child.end = False  # do not report it twice",
+      "    g[r][c] = \"#\"  # mark the cell as used on this path",
+      "    dfs(g, r + 1, c, child)",
+      "    dfs(g, r - 1, c, child)",
+      "    dfs(g, r, c + 1, child)",
+      "    dfs(g, r, c - 1, child)",
+      "    g[r][c] = ch  # undo the mark for other paths"
+     ]
     }
    ],
    "mistakes": [
@@ -3760,7 +4653,22 @@ AlgoLab.TOPICS = {
       "    return new int[0];",
       "}"
      ],
-     "cost": "O(n) time, O(1) space"
+     "cost": "O(n) time, O(1) space",
+     "python": [
+      "def pair_with_sum(sorted_nums: list[int], target: int) -> list[int]:",
+      "    left = 0",
+      "    right = len(sorted_nums) - 1",
+      "    while left < right:",
+      "        # problem-specific: the test on the two ends",
+      "        total = sorted_nums[left] + sorted_nums[right]",
+      "        if total == target:",
+      "            return [left, right]",
+      "        elif total < target:",
+      "            left += 1   # too small: try a bigger left item",
+      "        else:",
+      "            right -= 1  # too big: try a smaller right item",
+      "    return []"
+     ]
     },
     {
      "name": "Reader and writer",
@@ -3779,7 +4687,18 @@ AlgoLab.TOPICS = {
       "    return write; // how many items were kept",
       "}"
      ],
-     "cost": "O(n) time, O(1) space"
+     "cost": "O(n) time, O(1) space",
+     "python": [
+      "def keep_wanted(nums: list[int]) -> int:",
+      "    write = 0  # where the next kept item goes",
+      "    for read in range(len(nums)):",
+      "        # problem-specific: the rule for keeping an item",
+      "        keep = nums[read] != 0",
+      "        if keep:",
+      "            nums[write] = nums[read]",
+      "            write += 1",
+      "    return write  # how many items were kept"
+     ]
     }
    ],
    "mistakes": [

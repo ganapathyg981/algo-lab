@@ -185,6 +185,9 @@ with a small script (parse, change, write back) instead of by hand, so the JSON 
 - A new subtopic also needs a row in that topic's `guide.choose` (`{ "if": the clue, "then": the subtopic
   name }`), so the "Spot the pattern" tab leads to it.
 
+A topic's code templates (`guide.templates` in `topics.js`) carry the same code twice, as `java` and as `python`
+(arrays of lines). Change one and the other must follow; `node check.js` fails if either is missing.
+
 ### Hints
 
 Three per problem, each at most 40 words, each adding something new:
