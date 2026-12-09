@@ -15,18 +15,7 @@ require('./engine.js');
 global.AlgoLab = global.DPLab = window.AlgoLab;
 fs.readdirSync(at('problems')).filter(f => f.endsWith('.js')).forEach(f => require(at('problems/' + f)));
 
-const MARK = /\s*#@([\d,\s]+)$/;
-function parse(src) {
-  const all = src.replace(/\r/g, '').split('\n');
-  const cut = all.findIndex(l => /^# ---- tests/.test(l));
-  const shown = cut < 0 ? all : all.slice(0, cut);
-  while (shown.length && !shown[shown.length - 1].trim()) shown.pop();
-  while (shown.length && !shown[0].trim()) shown.shift();
-  return shown.map(l => {
-    const m = l.match(MARK);
-    return m ? [l.replace(MARK, ''), m[1].split(',').map(x => +x.trim())] : [l, []];
-  });
-}
+const { parse } = require('./pysrc.js');
 
 let bad = 0;
 const out = {};

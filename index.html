@@ -310,6 +310,8 @@ input.i-int { width: 96px !important; }
 .ln { counter-increment: ln; font: 400 13.5px/1.8 var(--font-mono); white-space: pre; padding: 0 20px 0 0; border-left: 4px solid transparent; }
 .ln::before { content: counter(ln); display: inline-block; width: 38px; padding-right: 14px; text-align: right; color: var(--muted); opacity: 0.6; }
 .tplh .langs { margin: 0 0 0 auto; }
+#langtop .langs { float: none; margin: 0; }
+#langtop .lang { padding: 7px 13px; font-size: 14px; }
 .langs { float: right; display: inline-flex; gap: 2px; margin: -5px 0; padding: 2px; background: var(--sunk); border-radius: 9px; }
 .lang { border: 0; background: none; border-radius: 7px; padding: 4px 12px; font: 500 13px var(--font-body); color: var(--muted); cursor: pointer; }
 .lang:hover { color: var(--ink); }
@@ -436,6 +438,7 @@ svg .w { fill: var(--ink); font-size: 11px; text-anchor: middle; dominant-baseli
   .top #browse { order: 5; }
   .top #q { order: 6; flex: 1 1 80px; max-width: none; min-width: 0; }
   .top #theme { order: 7; }
+  .top #langtop { order: 7; }
   .who .wn { display: none; }
   .tabs { flex-wrap: nowrap; overflow-x: auto; }
   .tab { white-space: nowrap; flex: none; }
@@ -472,6 +475,7 @@ svg .w { fill: var(--ink); font-size: 11px; text-anchor: middle; dominant-baseli
     <button id="browse" class="btn">All problems</button>
     <input id="q" type="search" placeholder="Search problems" autocomplete="off" spellcheck="false" aria-label="Search problems by name or technique">
     <span class="grow"></span>
+    <span id="langtop"></span>
     <button id="theme" class="btn" aria-label="Switch between light and dark mode"></button>
     <span id="streak" class="streak" hidden></span>
     <div id="who" class="who" hidden></div>

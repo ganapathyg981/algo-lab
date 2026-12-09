@@ -16,6 +16,9 @@ Live at https://algo-lab-rho.vercel.app. Every push to `main` deploys.
 - Every problem shows Java and Python, both complete and correct. The steps are written against the Java
   (`code.lines`); the Python lives in `python/<id>.py`, tied to the Java line by line, and `python.js` is
   generated from it. Compile the Java with `javac`, and run `node build-python.js --run` for the Python.
+- The whole page follows the chosen language: explanations, chips, labels, idea, hints and templates must
+  read correctly in both (`L(java, python)` inside `build`, `both(java, python)` elsewhere; see `AUTHORING.md`,
+  "Two languages, one run"). `node check.js` fails on Java wording in Python mode and the reverse.
 - Write for a beginner: short sentences, plain words, explain a term the first time it appears.
 - A problem's topic follows the solution the app teaches, not where a problem list happens to put it.
   A problem in "Binary Search" must be solved with binary search here.

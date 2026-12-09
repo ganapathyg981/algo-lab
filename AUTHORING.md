@@ -235,6 +235,40 @@ assert two_sum([2, 11, 7, 15], 9) == [0, 2]
 - `node build-python.js --check your-id --run` checks one file and writes nothing. Without arguments it checks
   all of them and writes `python.js`. Change the Java line numbers and the markers must follow.
 
+## Two languages, one run
+
+The learner picks Java or Python once (header, code panel or a template card) and the whole page follows:
+code, explanations, chips, picture labels, idea, hints. Everything a problem shows must read correctly in
+both. `node check.js` builds every preset in both languages and fails on wording from the wrong one.
+
+- `build(values, L)`: `L(javaValue, pythonValue)` returns the one for this run; `L.py` is true for Python.
+  Use it wherever the two differ: `html`, `recap`, view labels, chip names and values, pointer names, answers.
+  ```js
+  html: `<p>Look ${need} up: ${L('<code>containsKey</code>', '<code>in</code>')} asks "is this key stored?"</p>`
+      + `<div class="calc">${L(`seen.put(${x}, ${i})`, `seen[${x}] = ${i}`)}</div>`,
+  views: [{ type: 'vars', items: { [L('sum', 'total')]: sum, [L('q.size()', 'len(q)')]: q.length } }],
+  ```
+- Fields outside `build` take `both(javaText, pythonText)` (from `const { recorder, both } = AlgoLab`):
+  `subtitle`, `goal`, `complexity`, `idea`, `insight`, `answerHint`, legend / input / preset labels. A plain
+  string means "the same in both". For a long text with one differing phrase, write a small function of
+  that phrase and call it twice (see `problems/two-sum.js`).
+- Both languages record THE SAME steps: same count, same `lines` (always Java line numbers; the `#@`
+  markers carry them to Python), same phase, routine and done flags, same kinds of views in the same order.
+  Only wording and drawn values may differ, so a learner can switch language at any step.
+- Python wording uses the names in `python/<id>.py`, exactly: its function, variable and method names
+  (`two_sum`, `total`, `nxt`), `None` / `True` / `False`, `and` / `or` / `not`, `len(x)`, `x[i]`,
+  `x in seen`, `seen[k] = v`, `stack.append(x)` / `stack.pop()`, `queue.popleft()`,
+  `heapq.heappush(heap, x)`, `max(a, b)`, `float("inf")`, `i += 1`. No semicolons, no `new`, no types.
+- Name the structure the language really uses: Java `HashMap` / "the map" is a `dict` / "the dictionary" in
+  Python, `HashSet` a `set`, `ArrayDeque` a `deque` (or a list used as a stack), `PriorityQueue` a `heapq`
+  heap (a list), `StringBuilder` a list of pieces joined at the end, an array a list, a `TreeMap` whatever
+  the Python file uses. Generic words (hash map, stack, queue, heap, array, pointer) are fine as ideas.
+- The picture shows what the code in use holds. If the Python stores something different (negated numbers
+  in a max-heap, `(count, letter)` tuples, a dict of children instead of 26 slots, a sorted list instead of
+  a tree map), draw that in Python mode, with the same views in the same order.
+- If a fact differs (the time cost, an overflow remark that does not apply to Python's unbounded ints, a
+  "returns -1 as an int" detail), say what is true for each language.
+
 ## Check your work
 
 ```bash

@@ -147,7 +147,7 @@
   const all = () => A.problems();
   const meta = id => (A.META || {})[id] || {};
   const topicsInUse = () => { const have = new Set(all().map(p => p.category)); return [...ORDER, ...A.CATEGORIES.filter(c => !ORDER.includes(c))].filter(c => have.has(c)); };
-  const guide = c => (A.TOPICS || {})[c] || {};
+  const guide = c => A.tr((A.TOPICS || {})[c] || {});
   /* Subtopics of a topic: the guide's groups, limited to problems that exist; anything unlisted goes last. */
   function groups(c) {
     const mine = all().filter(p => p.category === c), by = new Map(mine.map(p => [p.id, p])), used = new Set(), out = [];
@@ -210,7 +210,7 @@
   }
 
   /* Search and filters: shown in place of the path while a search or a filter is on. */
-  const pats = id => { const t = (A.PATTERNS || {})[id]; return t ? [t.pattern, ...(t.also || [])].join(' ') : ''; };
+  const pats = id => { const t = A.tr((A.PATTERNS || {})[id]); return t ? [t.pattern, ...(t.also || [])].join(' ') : ''; };
   function results() {
     const chip = (f, label, on) => `<button class="fchip${on ? ' on' : ''}" data-f="${f}" aria-pressed="${on}">${label}</button>`;
     const words = filt.q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -274,7 +274,7 @@
       /* each template is shown in the language picked on any code panel (Java unless it has a Python version) */
       body = (s.templates || []).map(t => {
         const now = A.getLang() === 'Python' && t.python ? 'Python' : 'Java';
-        const sw = t.python ? `<span class="langs" role="group" aria-label="Language">${['Java', 'Python'].map(l => `<button type="button" class="lang${l === now ? ' on' : ''}" data-lang="${l}" aria-pressed="${l === now}">${l}</button>`).join('')}</span>` : '';
+        const sw = t.python ? A.langSwitch() : '';
         return `<div class="panel card"><div class="tplh"><h2>${esc(t.name)}</h2><span class="cx">${esc(t.cost || '')}</span>${sw}</div><p class="tplu">${esc(t.use || '')}</p><pre class="tplc">${(now === 'Python' ? t.python : t.java || []).map(x => A.hl(x, now)).join('\n')}</pre></div>`;
       }).join('');
     } else {
@@ -294,9 +294,8 @@
       <div class="tbody" ${tone(c)}>${body}</div>
       <nav class="tnav">${k > 0 ? `<a href="#${slug(ts[k - 1])}">← ${esc(ts[k - 1])}</a>` : '<span></span>'}${k < ts.length - 1 ? `<a href="#${slug(ts[k + 1])}">${esc(ts[k + 1])} →</a>` : ''}</nav>`;
     $('home').onclick = e => {
-      const t = e.target.closest('[data-tab]'), b = e.target.closest('[data-g]'), l = e.target.closest('[data-lang]');
-      if (l) { A.setLang(l.dataset.lang); topic(c); }
-      else if (t) { tt.tab = t.dataset.tab; tt.g = null; topic(c); }
+      const t = e.target.closest('[data-tab]'), b = e.target.closest('[data-g]');
+      if (t) { tt.tab = t.dataset.tab; tt.g = null; topic(c); }
       else if (b) { tt.tab = 'problems'; tt.g = +b.dataset.g; topic(c); const el = $('grp-' + tt.g); if (el) el.scrollIntoView({ block: 'start' }); }
     };
   }
@@ -323,7 +322,7 @@
   function tryPanel() {
     const u = me(), x = u && u.seen[openId], lab = $('lab');
     if (!x) return;
-    const hints = ((A.HINTS || {})[openId] || []).slice(0, 3), open = isDone(openId) || !!x.r;
+    const hints = A.tr((A.HINTS || {})[openId] || []).slice(0, 3), open = isDone(openId) || !!x.r;
     const shown = open ? hints.length : Math.min(x.h || 0, hints.length);
     const kinds = ['A nudge', 'The tool', 'The key step'];
     const items = hints.slice(0, shown).map((h, i) => `<li><span class="gk">Hint ${i + 1} · ${kinds[i]}</span><span>${esc(h)}</span></li>`).join('');
@@ -333,7 +332,7 @@
     $('ltabs').querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.t === labTab));
     $('try').hidden = false;
     if (open) {
-      const pat = (A.PATTERNS || {})[openId];
+      const pat = A.tr((A.PATTERNS || {})[openId]);
       $('try').innerHTML = (pat ? `<div class="patcard"><div><span class="gk">Pattern</span><p><b>${esc(pat.pattern)}</b>${(pat.also || []).length ? `<span class="also"> · also uses ${pat.also.map(esc).join(', ')}</span>` : ''}</p></div><div><span class="gk">How to spot it next time</span><p>${esc(pat.spot)}</p></div></div>` : '')
         + (hints.length ? `<details><summary>Hints for this problem (${hints.length})</summary><ol class="hints">${items}</ol></details>` : '')
         + `<div class="trybtns"><button class="btn primary big" id="gorun">Step through the code →</button></div>`;
@@ -505,6 +504,13 @@
       }
       const c = topicsInUse().find(t => slug(t) === id);
       document.title = c ? c + ' · Algo Lab' : 'Algo Lab';
+      if (c) topic(c); else home();
+    },
+    /* the language changed: redraw what this file draws, where it is */
+    lang(problem) {
+      if (!me()) return;
+      if (problem) { crumb(); tryPanel(); return; }
+      const c = topicsInUse().find(t => slug(t) === location.hash.slice(1));
       if (c) topic(c); else home();
     },
     resume(problem) { const u = me(), x = u && u.seen[problem.id]; return x && x.s > 0 ? x.s : 0; },

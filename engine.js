@@ -1,7 +1,7 @@
 /* Algo Lab engine. Knows nothing about any one problem. See AUTHORING.md for the problem contract.
  *
  * A problem file calls AlgoLab.register({ id, category, title, subtitle, goal, complexity, idea, insight,
- *   code: { lang, lines }, inputs, presets, legend, answerHint, openAt, build(values) }).
+ *   code: { lang, lines }, inputs, presets, legend, answerHint, openAt, build(values, L) }).
  * build() runs the algorithm once and returns { phases, steps } made with AlgoLab.recorder()
  * (any data structure) or AlgoLab.tracer() (2-D DP tables).
  * Each step carries `views`: plain objects the engine draws (array, grid, tree, graph, vars).
@@ -15,6 +15,26 @@
     Python: { comment: '#', kw: /\b(def|class|for|in|if|elif|else|while|return|and|or|not|is|break|continue|pass|import|from|as|lambda|yield|nonlocal|global|with|try|except|raise|None|True|False|self|range|len|max|min|sum|abs|sorted|reversed|enumerate|zip|int|str|bool|float|list|dict|set|tuple|deque|defaultdict|Counter|heapq)\b/g },
     Java: { comment: '//', kw: /\b(static|final|void|int|long|boolean|char|new|for|if|else|while|do|return|break|continue|class|null|true|false|this|String|StringBuilder|Math|List|ArrayList|Map|HashMap|Set|HashSet|Deque|ArrayDeque|Queue|LinkedList|PriorityQueue|Arrays|Integer|Character)\b/g },
   };
+
+  /* Two languages, Java and Python. Any text a problem shows may be written once (the same in both) or as
+   * both(javaText, pythonText). tr() picks the one for the language in use, at any depth of a value. */
+  let lang = 'Java';
+  try { lang = localStorage.getItem('algolab-lang') === 'Python' ? 'Python' : 'Java'; } catch (e) { /* no storage: Java */ }
+  const both = (java, python) => ({ Java: java, Python: python });
+  const isBoth = x => x != null && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length === 2 && 'Java' in x && 'Python' in x;
+  const tr = (x, l = lang) => isBoth(x) ? x[l] : Array.isArray(x) ? x.map(y => tr(y, l))
+    : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, tr(v, l)])) : x;
+  /* What build() gets as its second argument: L(javaValue, pythonValue) returns the one for this run; L.py is true for Python. */
+  const picker = l => Object.assign((java, python) => (l === 'Python' ? python : java), { py: l === 'Python', lang: l });
+  const TEXT = ['subtitle', 'goal', 'complexity', 'idea', 'insight', 'recurrence', 'answerHint', 'legend', 'inputs', 'presets'];
+  /* Registered problems read in the language in use: p.idea, p.legend... resolve on every read, and
+   * p.build(values) records the run for it (p.build(values, 'Python') forces one, for check.js). */
+  function register(p) {
+    const raw = { ...p };
+    TEXT.forEach(k => { if (raw[k] != null) Object.defineProperty(p, k, { get: () => tr(raw[k]), enumerable: true }); });
+    p.build = (values, l) => raw.build(values, picker(l || lang));
+    registry.set(p.id, p);
+  }
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -84,7 +104,7 @@
     };
     const ghost = (i, text) => `<div class="slotc"><div class="col"><div class="cell ghost">${text}</div>${ptrs(i)}</div></div>`;
     let h = '';
-    if (kind === 'linked' && v.leadNull) h += ghost(-1, 'null') + `<div class="lnk">${v.leadArrow === 'none' ? '&nbsp;' : '←'}</div>`;
+    if (kind === 'linked' && v.leadNull) h += ghost(-1, lang === 'Python' ? 'None' : 'null') + `<div class="lnk">${v.leadArrow === 'none' ? '&nbsp;' : '←'}</div>`;
     items.forEach((x, i) => {
       const win = v.window && i >= v.window[0] && i <= v.window[1];
       const tone = tc(marks[i]);
@@ -98,7 +118,7 @@
       h += `<div class="slotc${win ? ' win' : ''}"><div class="col">${box}${ix}${tags}${ptrs(i)}</div></div>`;
       if (i < n - 1 || !v.noTailNull) h += gap(i);
     });
-    if (kind === 'linked') { if (!v.noTailNull) h += ghost(n, 'null'); }
+    if (kind === 'linked') { if (!v.noTailNull) h += ghost(n, lang === 'Python' ? 'None' : 'null'); }
     else if (ptr[n]) h += ghost(n, '');
     return `<div class="arr k-${kind}${v.pointers ? ' has-ptr' : ''}">${h}</div>`;
   }
@@ -404,27 +424,45 @@
     return esc(code).replace(lang.kw, '<span class="kw">$1</span>') + (cm ? `<span class="cm">${esc(cm)}</span>` : '');
   }
 
-  /* The code panel shows the problem's Java, or its Python from python.js when the learner picks it.
+  /* The code panel shows the problem's Java, or its Python from python.js when that is the language in use.
    * A Python line is [text, javaLine, ...]: it lights up when a step highlights one of those Java lines. */
-  let lang = 'Java';
-  try { lang = localStorage.getItem('algolab-lang') || 'Java'; } catch (e) { /* no storage: Java */ }
   const pythonOf = p => (window.AlgoLab.PYTHON || {})[p.id];
-  const codeLang = () => (lang === 'Python' && problem && pythonOf(problem) ? 'Python' : problem.code.lang);
+  const codeLang = () => (lang === 'Python' && problem && pythonOf(problem) ? 'Python' : 'Java');
+  const langSwitch = () => `<span class="langs" role="group" aria-label="Language">${['Java', 'Python'].map(l => `<button type="button" class="lang${l === lang ? ' on' : ''}" data-lang="${l}" aria-pressed="${l === lang}">${l}</button>`).join('')}</span>`;
   function paintCode() {
     const now = codeLang(), py = pythonOf(problem);
-    const langs = py ? [problem.code.lang, 'Python'] : [problem.code.lang];
-    $('code-h').innerHTML = 'Code' + (langs.length > 1
-      ? `<span class="langs" role="group" aria-label="Language">${langs.map(l => `<button type="button" class="lang${l === now ? ' on' : ''}" data-lang="${l}" aria-pressed="${l === now}">${l}</button>`).join('')}</span>`
-      : ' · ' + esc(now));
+    $('code-h').innerHTML = 'Code' + langSwitch();
     const lines = now === 'Python' ? py.map(x => x[0]) : problem.code.lines;
     $('code').innerHTML = lines.map(line => `<li class="ln">${hl(line, now)}</li>`).join('');
-    [...$('code-h').querySelectorAll('.lang')].forEach(b => {
-      b.onclick = () => {
-        window.AlgoLab.setLang(b.dataset.lang);
-        paintCode();
-        if (run) render();
-      };
-    });
+  }
+  /* Everything on a problem page that is text and does not depend on the step. */
+  function paintText() {
+    $('sub').textContent = problem.subtitle || '';
+    $('goal').textContent = problem.goal || '';
+    $('cx').textContent = problem.complexity || '';
+    $('cx').hidden = !problem.complexity;
+    $('idea').innerHTML = problem.idea || '';
+    const insight = problem.insight || problem.recurrence;
+    $('rec').innerHTML = insight || '';
+    $('rec').hidden = !insight;
+    $('legend').innerHTML = (problem.legend || []).map(l =>
+      l.tone ? `<span><i class="lg${tc(l.tone)}"></i>${esc(l.label)}</span>` : `<span>${esc(l.label)}</span>`).join('');
+    paintCode();
+  }
+  /* Change language: the whole page follows, in place. An open run is recorded again for the new language
+   * and stays on the step it was on (both languages record the same steps). */
+  function setLang(l) {
+    if (l !== 'Java' && l !== 'Python' || l === lang) return;
+    lang = l;
+    try { localStorage.setItem('algolab-lang', l); } catch (e) { /* this visit only */ }
+    if ($('langtop')) $('langtop').innerHTML = langSwitch();
+    if (problem) {
+      paintText();
+      (problem.inputs || []).forEach(f => { const el = document.querySelector(`label[for="in-${f.id}"]`); if (el) el.textContent = f.label; });
+      (problem.presets || []).forEach((p, k) => { const el = $('presets').querySelector(`[data-k="${k}"]`); if (el) el.textContent = p.label; });
+      if (run) rebuild(vis[idx]);
+    }
+    hook('lang', problem);
   }
 
   function open(id, first) {
@@ -437,16 +475,8 @@
     hook('route', id, problem);
     if (!problem) { if (!first) window.scrollTo(0, 0); return; }
     $('title').textContent = problem.title;
-    $('sub').textContent = problem.subtitle || '';
-    $('goal').textContent = problem.goal || '';
-    $('cx').textContent = problem.complexity || '';
-    $('cx').hidden = !problem.complexity;
     $('df').innerHTML = diffTag(problem);
-    $('idea').innerHTML = problem.idea || '';
-    const insight = problem.insight || problem.recurrence;
-    $('rec').innerHTML = insight || '';
-    $('rec').hidden = !insight;
-    paintCode();
+    paintText();
     const inputs = problem.inputs || [], presets = problem.presets || [];
     $('fields').innerHTML = inputs.map(f =>
       `<div class="field"><label for="in-${f.id}">${esc(f.label)}</label><input id="in-${f.id}" class="i-${f.type || 'text'}" type="text" value="${esc(show(f.value ?? ''))}" autocomplete="off" spellcheck="false"></div>`).join('');
@@ -459,8 +489,6 @@
     });
     $('presets').innerHTML = presets.length ? '<span>Try</span>' + presets.map((p, k) => `<button class="chip" data-k="${k}">${esc(p.label)}</button>`).join('') : '';
     $('inputs').hidden = !inputs.length && !presets.length;
-    $('legend').innerHTML = (problem.legend || []).map(l =>
-      l.tone ? `<span><i class="lg${tc(l.tone)}"></i>${esc(l.label)}</span>` : `<span>${esc(l.label)}</span>`).join('');
     extras = {};
     preset = null;
     if (presets.length) applyPreset(0);
@@ -493,13 +521,15 @@
       else if (e.key === 'ArrowLeft') { e.preventDefault(); stop(); go(idx - 1); }
       else if (e.key === ' ' && t !== 'BUTTON' && t !== 'SELECT' && t !== 'A') { e.preventDefault(); play(); }
     });
+    if ($('langtop')) $('langtop').innerHTML = langSwitch();
+    document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (b) setLang(b.dataset.lang); });
     window.addEventListener('hashchange', () => open(location.hash.slice(1), false));
     open(location.hash.slice(1), true);
   }
 
   window.AlgoLab = window.DPLab = {
-    register: p => registry.set(p.id, p), problems: () => [...registry.values()],
+    register, both, tr, problems: () => [...registry.values()],
     recorder, tracer, esc, quote, start, renderView, valuesFor, CATEGORIES,
-    slug, diffTag, hl, getLang: () => lang, setLang: l => { lang = l; try { localStorage.setItem('algolab-lang', l); } catch (e) { /* this visit only */ } }, refreshMenu: () => menu(), reroute: () => open(location.hash.slice(1), false),
+    slug, diffTag, hl, getLang: () => lang, setLang, langSwitch, refreshMenu: () => menu(), reroute: () => open(location.hash.slice(1), false),
   };
 })();

@@ -10,36 +10,113 @@ files.forEach(f => require(path.resolve(__dirname, f)));
 
 let bad = 0;
 const fail = (p, msg) => { bad++; console.log(`  FAIL ${p.id}: ${msg}`); };
+const pysrc = require('./pysrc.js');
+
+/* ---- wording lint: text shown with Python selected must not speak Java, and the other way round ---- */
+const plain = h => String(h).replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+const codeBits = h => [...String(h).matchAll(/<code>([\s\S]*?)<\/code>|<div class="calc">([\s\S]*?)<\/div>/g)].map(m => plain(m[1] || m[2]));
+/* anywhere in Python-mode text, prose included */
+const JAVA_ANY = /\b(containsKey|getOrDefault|putIfAbsent|computeIfAbsent|charAt|substring|StringBuilder|toCharArray|HashMap|HashSet|ArrayDeque|PriorityQueue|TreeMap|TreeSet|ArrayList|LinkedList|LinkedHashSet|LinkedHashMap|Java)\b|\.equals\(|\.put\(|\.size\(\)|\w\.length\b|\.isEmpty\(\)|\.(poll|offer|peek)(First|Last)?\(|\.(add|remove|get)(First|Last)\(|\.push\(|\.contains\(|\bMath\.\w|\b(Integer|Long|Character|Arrays|Collections)\.\w|\bnew [A-Z]\w*[(\[<]|\bnew (int|long|boolean|char)\b|\b(int|long|char|boolean)\[\]|&&|\|\||\w\+\+|\+\+\w/;
+/* only inside code: <code>, .calc lines, variable chips, pointer names, answers */
+const JAVA_CODE = /\b(null|true|false|static|void|boolean|final|String)\b|\bthis\.|\belse if\b|\bint [a-zA-Z]|![a-zA-Z(]|;\s*$|\w--|--\w/;
+const PY_ANY = /\b(heapq|heappush|heappop|defaultdict|bisect_left|bisect_right|Python)\b|\bdict\b/;
+const PY_CODE = /\b(None|True|False|elif)\b|\bself\.|\blen\(|\/\/ ?\d|\bdef /;
+const JAVA_WORDS = new Set('static final void int long boolean char double new for if else while do return break continue class null true false this String private public import'.split(' '));
+/* names the Java code uses and the Python code does not (twoSum, sum when Python says total, tmp...) */
+function goneNames(p, py) {
+  const words = src => new Set(src.match(/[A-Za-z_]\w*/g) || []);
+  const jw = words(p.code.lines.join('\n').replace(/\/\/.*$/gm, '')), pw = words(py.map(x => x[0]).join('\n').replace(/#.*$/gm, ''));
+  const gone = n => [...n[0]].filter(w => w.length > 1 && !n[1].has(w) && !JAVA_WORDS.has(w));
+  return { java: gone([jw, pw]), py: gone([pw, jw]).filter(w => !/^(def|in|and|or|not|is|None|True|False|self|elif|pass|import|from|as|lambda|range|len|list|dict|set|tuple|str|enumerate|zip|sorted|reversed|sum|min|max|abs|float|inf|bool|nonlocal|global|with|del|yield|any|all|ord|chr|divmod|deque|heapq|defaultdict|Counter|bisect|collections|math|append|pop|popleft|appendleft|get|items|keys|values|add|remove|join|sort|extend|insert|heappush|heappop|heapify|setdefault|discard|isdigit|isalpha|isalnum|lower|upper|split|strip|index|count|copy|update|clear|reverse|init__|__init__|object)$/.test(w)) };
+}
+function lintRun(p, name, l, run, gone) {
+  const other = l === 'Python' ? 'Java' : 'Python', ANY = l === 'Python' ? JAVA_ANY : PY_ANY, CODE = l === 'Python' ? JAVA_CODE : PY_CODE;
+  const names = l === 'Python' ? gone.java : gone.py, nameRe = names.length ? new RegExp('(^|[^\\w.])(' + names.join('|') + ')(?![\\w])') : null;
+  const seen = new Set();
+  const say = (where, what, text) => { const k = what + '|' + where.replace(/\d+/g, 'N'); if (seen.has(k) || seen.size >= 8) return; seen.add(k); fail(p, `${name} [${l}] ${where}: ${other}-only wording "${what}" in: ${String(text).trim().slice(0, 90)}`); };
+  const prose = h => plain(String(h).replace(/<code>[\s\S]*?<\/code>|<div class="calc">[\s\S]*?<\/div>/g, ' … '));   /* code is checked on its own */
+  const anyText = (where, t) => { const x = prose(t), m = x.match(ANY); if (m) say(where, m[0], x.slice(Math.max(0, m.index - 30))); };
+  const codeText = (where, t) => {
+    t = String(t); let m = t.match(ANY) || t.match(CODE); if (m) say(where, m[0], t);
+    else if (nameRe && (m = t.match(nameRe))) say(where, m[2] + ` (a name only the ${other} code uses)`, t);
+  };
+  run.steps.forEach((s, i) => {
+    const at = 'step ' + i;
+    anyText(at + ' text', s.html); codeBits(s.html).forEach(b => codeText(at + ' code in text', b));
+    if (s.recap) { anyText(at + ' recap', s.recap); codeBits(s.recap).forEach(b => codeText(at + ' recap', b)); }
+    if (s.answer) [s.answer.label, s.answer.text, ...(s.answer.slots || [])].filter(x => typeof x === 'string').forEach(x => { anyText(at + ' answer', x); if (CODE.test(x) && /^(null|true|false|None|True|False)\b/.test(x.trim())) say(at + ' answer', x.trim().split(/\s/)[0], x); });
+    s.views.forEach(v => {
+      if (v.label) { anyText(at + ' view label', v.label); codeBits(v.label).forEach(b => codeText(at + ' view label', b)); }
+      if (v.type === 'vars') Object.entries(v.items || {}).forEach(([k, x]) => { codeText(at + ' chip name', k); if (typeof x === 'string') codeText(at + ' chip value', x); });
+      Object.keys(v.pointers || {}).forEach(k => codeText(at + ' pointer name', k));
+      [...(v.rowLabels || []), ...(v.colLabels || [])].filter(x => typeof x === 'string').forEach(x => anyText(at + ' grid label', x));
+      const cells = v.type === 'grid' ? (v.cells || []).flat() : v.type === 'tree' || v.type === 'graph' ? [...(v.nodes || []).map(n => n.label), ...Object.values(v.notes || {})] : (v.items || []);
+      (Array.isArray(cells) ? cells : []).filter(x => typeof x === 'string').forEach(x => { anyText(at + ' picture', x); if (/^(null|true|false|None|True|False)$/.test(x.trim()) && CODE.test(x)) say(at + ' picture', x.trim(), x); });
+    });
+  });
+}
+function lintStatic(p, l) {
+  const ANY = l === 'Python' ? JAVA_ANY : PY_ANY, other = l === 'Python' ? 'Java' : 'Python';
+  const t = { subtitle: p.subtitle, goal: p.goal, complexity: p.complexity, idea: p.idea, insight: p.insight, answerHint: p.answerHint,
+    legend: (p.legend || []).map(x => x.label).join(' · '), inputs: (p.inputs || []).map(x => x.label).join(' · '), presets: (p.presets || []).map(x => x.label).join(' · ') };
+  for (const [k, v] of Object.entries(t)) {
+    if (!v) continue;
+    const m = plain(v).match(ANY);
+    if (m) fail(p, `[${l}] ${k}: ${other}-only wording "${m[0]}" in: ${plain(v).slice(Math.max(0, m.index - 30), m.index + 60).replace(/\s+/g, ' ')}`);
+  }
+}
+
 for (const p of AlgoLab.problems()) {
   for (const k of ['id', 'category', 'title', 'subtitle', 'goal', 'idea', 'code', 'build']) if (!p[k]) fail(p, `missing ${k}`);
   if (!/^[a-z0-9-]+$/.test(p.id)) fail(p, 'id must be lowercase letters, digits, hyphens');
   if (!AlgoLab.CATEGORIES.includes(p.category)) fail(p, `unknown category "${p.category}"`);
   if (p.code.lang !== 'Java') fail(p, 'code.lang must be Java');
+  const py = pysrc.read(p.id);
+  if (!py) fail(p, `python/${p.id}.py is missing`);
+  const gone = py ? goneNames(p, py) : { java: [], py: [] };
   const runs = (p.presets && p.presets.length ? p.presets.map((_, k) => k) : [undefined]);
   const counts = [];
   for (const k of runs) {
     const name = k == null ? 'defaults' : `preset "${p.presets[k].label}"`;
-    try {
-      const run = p.build(AlgoLab.valuesFor(p, k));
-      if (!run.steps.length) fail(p, `${name}: no steps`);
-      if (run.steps.length > 220) fail(p, `${name}: ${run.steps.length} steps, keep under 220`);
-      if (!run.steps[run.steps.length - 1].done) fail(p, `${name}: last step needs done: true`);
-      const fa = run.steps[run.steps.length - 1].answer;
-      if (!fa || !fa.label || (fa.text == null && !fa.slots)) fail(p, `${name}: last step needs answer { label, text or slots }`);
-      run.steps.forEach((s, i) => {
-        if (!s.html) fail(p, `${name} step ${i}: no html`);
-        if (s.routine && !s.recap) fail(p, `${name} step ${i}: routine step needs a recap clause`);
-        if (!s.lines.length) fail(p, `${name} step ${i}: no code lines`);
-        s.lines.forEach(l => { if (!(l >= 1 && l <= p.code.lines.length) || !p.code.lines[l - 1].trim()) fail(p, `${name} step ${i}: line ${l} is out of range or blank`); });
-        if (!(s.phase >= 0 && s.phase < run.phases.length)) fail(p, `${name} step ${i}: bad phase`);
-        if (!s.views.length) fail(p, `${name} step ${i}: no views`);
-        s.views.forEach(v => AlgoLab.renderView(v));
-      });
-      const key = run.steps.filter((s, i) => !s.routine || i === 0 || i === run.steps.length - 1).length;
-      if (key > 45) fail(p, `${name}: ${key} key steps, mark repeats routine to get to 45 or fewer`);
-      counts.push(`${run.steps.length} (${key} key)`);
-    } catch (e) { fail(p, `${name}: ${e.stack.split('\n').slice(0, 3).join(' | ')}`); }
+    const got = {};
+    for (const l of ['Java', 'Python']) {
+      try {
+        const run = got[l] = p.build(AlgoLab.valuesFor(p, k), l);
+        if (!run.steps.length) fail(p, `${name} [${l}]: no steps`);
+        if (run.steps.length > 220) fail(p, `${name} [${l}]: ${run.steps.length} steps, keep under 220`);
+        if (!run.steps[run.steps.length - 1].done) fail(p, `${name} [${l}]: last step needs done: true`);
+        const fa = run.steps[run.steps.length - 1].answer;
+        if (!fa || !fa.label || (fa.text == null && !fa.slots)) fail(p, `${name} [${l}]: last step needs answer { label, text or slots }`);
+        run.steps.forEach((s, i) => {
+          if (!s.html) fail(p, `${name} [${l}] step ${i}: no html`);
+          if (s.routine && !s.recap) fail(p, `${name} [${l}] step ${i}: routine step needs a recap clause`);
+          if (!s.lines.length) fail(p, `${name} [${l}] step ${i}: no code lines`);
+          s.lines.forEach(n => { if (!(n >= 1 && n <= p.code.lines.length) || !p.code.lines[n - 1].trim()) fail(p, `${name} [${l}] step ${i}: line ${n} is out of range or blank`); });
+          if (!(s.phase >= 0 && s.phase < run.phases.length)) fail(p, `${name} [${l}] step ${i}: bad phase`);
+          if (!s.views.length) fail(p, `${name} [${l}] step ${i}: no views`);
+          AlgoLab.setLang(l);
+          s.views.forEach(v => AlgoLab.renderView(v));
+        });
+        if (py) lintRun(p, name, l, run, gone);
+        if (l === 'Java') {
+          const key = run.steps.filter((s, i) => !s.routine || i === 0 || i === run.steps.length - 1).length;
+          if (key > 45) fail(p, `${name}: ${key} key steps, mark repeats routine to get to 45 or fewer`);
+          counts.push(`${run.steps.length} (${key} key)`);
+        }
+      } catch (e) { fail(p, `${name} [${l}]: ${e.stack.split('\n').slice(0, 3).join(' | ')}`); }
+    }
+    /* the two languages tell the same run: same steps, same lines, so a learner can switch at any step */
+    const J = got.Java, P = got.Python;
+    if (J && P) {
+      if (J.steps.length !== P.steps.length || J.phases.length !== P.phases.length) fail(p, `${name}: Java records ${J.steps.length} steps and Python ${P.steps.length}; they must match`);
+      else {
+        const d = J.steps.findIndex((s, i) => { const t = P.steps[i]; return s.lines.join() !== t.lines.join() || s.phase !== t.phase || !!s.routine !== !!t.routine || !!s.done !== !!t.done || s.views.length !== t.views.length || s.views.some((v, n) => v.type !== t.views[n].type); });
+        if (d >= 0) fail(p, `${name} step ${d}: Java and Python differ in lines, phase, routine, done or the kinds of views; only wording and drawn values may differ`);
+      }
+    }
   }
+  for (const l of ['Java', 'Python']) { AlgoLab.setLang(l); lintStatic(p, l); }
+  AlgoLab.setLang('Java');
   console.log(`${p.id} [${p.category}] steps per preset: ${counts.join(', ')}`);
 }
 
