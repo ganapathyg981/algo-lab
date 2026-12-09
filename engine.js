@@ -53,6 +53,7 @@
         steps.push({
           phase: o.phase ?? (steps.length ? steps[steps.length - 1].phase : 0),
           lines: o.lines || [], html: o.html || '', done: !!o.done, routine: !!o.routine, recap: o.recap || '',
+          own: !!o.own,                       /* a step only this language's run has (its library really does one more thing) */
           views: JSON.parse(JSON.stringify(o.views || [])),
           answer: o.answer ? JSON.parse(JSON.stringify(o.answer)) : undefined,
         });
@@ -351,7 +352,8 @@
     render();
   }
 
-  function rebuild(start) {
+  /* shared: when given, open at the shared-th step both languages have (used when the language changes) */
+  function rebuild(start, shared) {
     stop();
     let next, values;
     try {
@@ -369,6 +371,7 @@
     run = next;
     $('thisrun').innerHTML = runSummary(values);
     $('phases').innerHTML = run.phases.length > 1 ? run.phases.map((p, k) => `<button class="phase" data-k="${k}">${k + 1} · ${esc(p)}</button>`).join('') : '';
+    if (shared) { let n = 0; start = Math.max(0, run.steps.findIndex(s => !s.own && ++n === shared)); }
     setVis(start || 0);
     render();
   }
@@ -460,7 +463,7 @@
       paintText();
       (problem.inputs || []).forEach(f => { const el = document.querySelector(`label[for="in-${f.id}"]`); if (el) el.textContent = f.label; });
       (problem.presets || []).forEach((p, k) => { const el = $('presets').querySelector(`[data-k="${k}"]`); if (el) el.textContent = p.label; });
-      if (run) rebuild(vis[idx]);
+      if (run) rebuild(0, run.steps.slice(0, vis[idx] + 1).filter(s => !s.own).length);
     }
     hook('lang', problem);
   }

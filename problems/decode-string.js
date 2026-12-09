@@ -30,13 +30,26 @@
     const pl = t => '[' + [...t].map(ch => `"${ch}"`).join(', ') + ']';
     const sh = t => L(q(t), pl(t));                       /* a text as the code in use stores it */
     const shb = t => L(qb(t), `<b>${esc(pl(t))}</b>`);
+    /* on the stack a long Python list is cut short, with its size said, so one entry never runs off the panel */
+    const shStack = t => (L.py && t.length > 8 ? '[' + [...t].slice(0, 4).map(ch => `"${ch}"`).join(', ') + `, … ${t.length} letters in all]` : sh(t));
     const check = () => { if (cur.length > 40) throw new Error('The decoded text grows past 40 characters. Use smaller counts.'); };
 
+    /* cur gets its own picture, one cell per letter, wrapped at 12 per row so a long text never runs off the panel */
+    const PER = 12;
+    const curView = o => {
+      const ls = [...cur], rows = [];
+      for (let j = 0; j < ls.length; j += PER) rows.push(ls.slice(j, j + PER));
+      if (!rows.length) rows.push(['']);
+      const from = (o.hot || []).includes('cur') ? o.curFrom ?? 0 : ls.length;
+      return { type: 'grid', label: L('cur: the text built so far, one cell per letter', 'cur: the list of letters built so far, one cell per letter') + (ls.length ? '' : L(' (empty now: "")', ' (empty now: [])')),
+        cells: rows, marks: Object.fromEntries(ls.map((_, j) => [`${Math.floor(j / PER)},${j % PER}`, 'cur']).slice(from)) };
+    };
     const views = (i, o = {}) => [
       { type: 'array', label: 's', items: chars, marks: o.marks || {}, pointers: { i }, window: o.window },
-      { type: 'vars', items: [['c', i == null || i >= chars.length ? '–' : chars[i]], ['k', k], ['cur', sh(cur)]], hot: o.hot || [] },
+      { type: 'vars', items: [['c', i == null || i >= chars.length ? '–' : chars[i]], ['k', k]], hot: o.hot || [] },
+      curView(o),
       { type: 'array', kind: 'stack', label: 'counts: how many times each open group repeats', items: counts.slice(), marks: o.countMarks || {}, emptyText: '(empty)' },
-      { type: 'array', kind: 'stack', label: 'texts: what was written before each open "["', items: texts.map(sh), marks: o.textMarks || {}, emptyText: '(empty)' },
+      { type: 'array', kind: 'stack', label: 'texts: what was written before each open "["', items: texts.map(shStack), marks: o.textMarks || {}, emptyText: '(empty)' },
     ];
 
     r.step({
@@ -46,7 +59,7 @@
     });
     r.step({
       lines: [2, 3, 4, 5], views: views(null),
-      html: `<p><b>Reading the picture:</b> the row <code>s</code> is the input, with the pointer <b>i</b> on the character being read, also shown in the chip <code>c</code>. <code>k</code> is the number being read, and <code>cur</code> is the text built so far for the group we are inside (${L('a <code>StringBuilder</code> is a piece of text that can grow', 'a list of its letters, which starts empty as <code>[]</code>. A Python string cannot grow in place, so the code collects the letters in a list and joins them into one string at the very end')}). Below are two stacks, newest on top: <code>counts</code> holds the repeat number of every group still open, and <code>texts</code> holds what had been written just before each of those groups began.</p>`,
+      html: `<p><b>Reading the picture:</b> the row <code>s</code> is the input, with the pointer <b>i</b> on the character being read, also shown in the chip <code>c</code>. <code>k</code> is the number being read, and the row <code>cur</code> is the text built so far for the group we are inside, one cell per letter (${L('a <code>StringBuilder</code> is a piece of text that can grow', 'a list of its letters, which starts empty as <code>[]</code>. A Python string cannot grow in place, so the code collects the letters in a list and joins them into one string at the very end')}). Below are two stacks, newest on top: <code>counts</code> holds the repeat number of every group still open, and <code>texts</code> holds what had been written just before each of those groups began.</p>`,
     });
 
     let saidDigit = false, saidOpen = false, saidClose = false, saidLetter = false;
@@ -86,7 +99,7 @@
         const first = !saidClose;
         saidClose = true;
         r.step({
-          lines: [14, 15, 16, 17, 18], views: views(i, { marks: { [i]: 'cur' }, window: [from, i], hot: ['cur'] }),
+          lines: [14, 15, 16, 17, 18], views: views(i, { marks: { [i]: 'cur' }, window: [from, i], hot: ['cur'], curFrom: before.length }),
           html: `<p><b>]</b> closes the newest group, shaded in <code>s</code>. Its text is ${shb(inner)}. Pop its count, <b>${times}</b>, and the text saved before it, ${shb(before)}, then append the group to that text ${times} time${times === 1 ? '' : 's'}.</p><div class="calc">${esc(sh(before))} + ${esc(sh(inner))} × ${times} = <b>${esc(sh(cur))}</b></div>`
             + (first ? `<p>${L('', 'In the code, <code>cur * times</code> is the list of letters repeated, and <code>before.extend(...)</code> adds those letters to the end of <code>before</code>. Then <code>cur = before</code>. ')}The result becomes the new <code>cur</code>: it is now the text of ${counts.length ? 'the group around this one, which is still open' : 'the whole answer so far'}.</p>` : `<p>${counts.length ? `One group is closed; ${counts.length} ${counts.length === 1 ? 'is' : 'are'} still open.` : 'No group is open now.'}</p>`),
         });
@@ -97,7 +110,7 @@
       const first = !saidLetter;
       saidLetter = true;
       r.step({
-        lines: [6, 19, 20], views: views(i, { marks: { [i]: 'cur' }, hot: ['c', 'cur'] }),
+        lines: [6, 19, 20], views: views(i, { marks: { [i]: 'cur' }, hot: ['c', 'cur'], curFrom: cur.length - 1 }),
         html: `<p><b>${c}</b> is a plain letter. Append it to <code>cur</code>, which is now ${shb(cur)}.${first ? (counts.length ? ' It belongs to the group that is open, and will be repeated when that group closes.' : ' No group is open, so it goes straight into the answer.') : ''}</p>`,
       });
     });
@@ -160,7 +173,7 @@ letter  <span class="k">→ append to cur</span>`,
       { label: 'no brackets', values: { s: 'abc' } },
     ],
     legend: [
-      { tone: 'cur', label: 'working on now: the character being read, and anything just pushed' },
+      { tone: 'cur', label: 'working on now: the character being read, anything just pushed, and letters just added to cur' },
       { label: 'shaded band = the group being closed by "]"' },
     ],
     answerHint: both('The answer is cur after the last character.', 'The answer is the letters of cur, joined into one string, after the last character.'),

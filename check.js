@@ -108,17 +108,19 @@ for (const p of AlgoLab.problems()) {
         const raw = run.steps.map(x => [x.html, x.recap || '', JSON.stringify(x.answer || ''), (x.views || []).map(v => { try { return JSON.stringify(v); } catch (e) { return v.label || ''; } }).join(' ')].join(' ')).join(' '), slip = raw.match(/\$\{[^}]*\}|\bundefined\b|\[object Object\]|\bNaN\b/);
         if (slip) fail(p, `${name} [${l}]: unfilled text "${slip[0]}" near: ${raw.slice(Math.max(0, slip.index - 60), slip.index + 40)}`);
         if (py) lintRun(p, name, l, run, gone);
-        if (l === 'Java') {
+        {
           const key = run.steps.filter((s, i) => !s.routine || i === 0 || i === run.steps.length - 1).length;
-          if (key > 45) fail(p, `${name}: ${key} key steps, mark repeats routine to get to 45 or fewer`);
-          counts.push(`${run.steps.length} (${key} key)`);
+          if (key > 45) fail(p, `${name} [${l}]: ${key} key steps, mark repeats routine to get to 45 or fewer`);
+          if (l === 'Java') counts.push(`${run.steps.length} (${key} key)`);
         }
       } catch (e) { fail(p, `${name} [${l}]: ${e.stack.split('\n').slice(0, 3).join(' | ')}`); }
     }
     /* the two languages tell the same run: same steps, same lines, so a learner can switch at any step */
-    const J = got.Java, P = got.Python;
+    /* a step marked own exists in one language only (its library really does one more thing); the rest must pair up */
+    const shared = g => g && { phases: g.phases, steps: g.steps.filter(s => !s.own) };
+    const J = shared(got.Java), P = shared(got.Python);
     if (J && P) {
-      if (J.steps.length !== P.steps.length || J.phases.length !== P.phases.length) fail(p, `${name}: Java records ${J.steps.length} steps and Python ${P.steps.length}; they must match`);
+      if (J.steps.length !== P.steps.length || J.phases.length !== P.phases.length) fail(p, `${name}: Java records ${J.steps.length} shared steps and Python ${P.steps.length}; they must match`);
       else {
         const d = J.steps.findIndex((s, i) => { const t = P.steps[i]; return s.lines.join() !== t.lines.join() || s.phase !== t.phase || !!s.routine !== !!t.routine || !!s.done !== !!t.done || s.views.length !== t.views.length || s.views.some((v, n) => v.type !== t.views[n].type); });
         if (d >= 0) fail(p, `${name} step ${d}: Java and Python differ in lines, phase, routine, done or the kinds of views; only wording and drawn values may differ`);

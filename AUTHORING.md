@@ -255,6 +255,11 @@ both. `node check.js` builds every preset in both languages and fails on wording
 - Both languages record THE SAME steps: same count, same `lines` (always Java line numbers; the `#@`
   markers carry them to Python), same phase, routine and done flags, same kinds of views in the same order.
   Only wording and drawn values may differ, so a learner can switch language at any step.
+  The one exception: when a library really does more work in one language (Python's `heapq.heappop`
+  moves the gap down to a leaf and then sifts back up; Java's `PriorityQueue` stops early), record the
+  extra steps with `own: true`. Steps marked `own` exist in that language only; all the other steps must
+  still pair up one to one, and a language switch lands on the matching shared step. Never use `own`, or
+  filler steps, to hide a difference that is not real.
 - Python wording uses the names in `python/<id>.py`, exactly: its function, variable and method names
   (`two_sum`, `total`, `nxt`), `None` / `True` / `False`, `and` / `or` / `not`, `len(x)`, `x[i]`,
   `x in seen`, `seen[k] = v`, `stack.append(x)` / `stack.pop()`, `queue.popleft()`,
